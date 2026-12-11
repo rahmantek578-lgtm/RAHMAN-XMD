@@ -17,6 +17,15 @@ const requestWindows = new Map();
 let shuttingDown = false;
 const logger = pino({ level: 'silent' });
 const MAX_ACTIVE_SESSIONS = Math.max(1, Number(process.env.MAX_ACTIVE_SESSIONS || 5));
+const OWNER_NUMBER = String(process.env.OWNER_NUMBER || '').replace(/\\D/g, '');
+function isOwnerBrowser(req) {
+  if (!OWNER_NUMBER) return false;
+  const entry = sockets.get(req.owner.id);
+  const jid = entry && entry.socket && entry.socket.user && entry.socket.user.id;
+  if (!jid) return false;
+  const connectedNumber = String(jid).split('@')[0].split(':')[0].replace(/\\D/g, '');
+  return connectedNumber === OWNER_NUMBER;
+}
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -162,9 +171,38 @@ async function startSocket(userId, requestPairing) {
 }
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'RAHMAN-XMD multi-user connection service' }));
+app.get('/admin', ownerSession, (req, res) => {
+  if (!isOwnerBrowser(req)) return res.status(403).send('مالک باید ابتدا حساب واتساپ خودش را در همین مرورگر متصل کند. | Owner WhatsApp account must be connected in this browser first.');
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, '..', 'gift', 'admin.html'));
+});
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'gift', 'index.html')));
 app.use('/api', ownerSession);
 
+app.get('/api/admin/overview', async (req, res) => {
+  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  try {
+    const overview = await store.getAdminOverview();
+    res.set('Cache-Control', 'no-store');
+    res.json({ ...overview, liveSockets: sockets.size, maxSessions: MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
+  } catch (error) {
+    console.error('Admin overview failed:', error.message);
+    res.status(503).json({ message: 'Admin data is unavailable.' });
+  }
+});
+app.post('/api/admin/mode', async (req, res) => {
+  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  const mode = String(req.body && req.body.mode || '');
+  if (!['public', 'private'].includes(mode)) return res.status(400).json({ message: 'Mode must be public or private.' });
+  try {
+    await store.setBotMode(mode);
+    res.set('Cache-Control', 'no-store');
+    res.json({ mode });
+  } catch (error) {
+    console.error('Bot mode update failed:', error.message);
+    res.status(503).json({ message: 'Could not save bot mode.' });
+  }
+});
 app.get('/api/session', async (req, res) => {
   const user = await store.getUser(req.owner.id);
   res.set('Cache-Control', 'no-store');
