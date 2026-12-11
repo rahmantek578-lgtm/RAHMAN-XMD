@@ -2,9 +2,10 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-# Native build tools and Git are required by some npm dependencies.
+# Native build tools, Git, and trusted CA certificates are required by npm dependencies.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 make g++ git \
+    && apt-get install -y --no-install-recommends ca-certificates python3 make g++ git \
+    && update-ca-certificates \
     && git config --global url."https://github.com/".insteadOf "ssh://git@github.com/" \
     && git config --global --add url."https://github.com/".insteadOf "git@github.com:" \
     && rm -rf /var/lib/apt/lists/*
