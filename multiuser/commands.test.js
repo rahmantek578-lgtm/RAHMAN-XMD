@@ -96,6 +96,32 @@ test('unsupported commands receive an explicit response instead of silence', asy
   assert.match(h.sent[0].payload.text, /فعال نیست/);
 });
 
+test('link and ginfo aliases are routed to their group commands', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.ginfo', true, '12345@g.us');
+  assert.match(h.sent[0].payload.text, /Test Group/);
+  h.sent.length = 0;
+  await emitMessage(h, '.link', true, '12345@g.us');
+  assert.match(h.sent[0].payload.text, /chat\\.whatsapp\\.com\\/testInviteCode/);
+});
+
+test('font command returns styled text', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.font Hello');
+  assert.equal(h.sent[0].payload.text, '𝗛𝗲𝗹𝗹𝗼');
+});
+
+test('delete command deletes the replied-to message', async () => {
+  const h = makeHarness();
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.del', contextInfo: { stanzaId: 'quoted-message-id', participant: '15550000001@s.whatsapp.net' } } }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.sent[0].payload.delete.id, 'quoted-message-id');
+  assert.equal(h.sent[0].payload.delete.remoteJid, '12345@g.us');
+});
+
 test('group tagall mentions all group members', async () => {
   const h = makeHarness();
   await emitMessage(h, '.tagall', true, '12345@g.us');
