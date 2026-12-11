@@ -8,8 +8,10 @@
     "node": ">=22 <23"
   },
   "scripts": {
-    "start": "node index.js",
-    "start:multiuser": "node multiuser/server.js"
+    "start": "node multiuser/server.js",
+    "start:multiuser": "node multiuser/server.js",
+    "start:legacy": "node index.js",
+    "check:multiuser": "node --check multiuser/server.js && node --check multiuser/store.js"
   },
   "keywords": [
     "rahman-xmd",
