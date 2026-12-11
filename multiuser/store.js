@@ -32,6 +32,36 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });
+// A PostgreSQL session-level advisory lock elects exactly one Render instance
+// to own all WhatsApp sockets. The lock is released automatically if the process dies.
+let instanceLockClient = null;
+async function tryAcquireInstanceLock() {
+  if (instanceLockClient) return true;
+  const client = await pool.connect();
+  try {
+    const result = await client.query('SELECT pg_try_advisory_lock($1, $2) AS locked', [782431, 190578]);
+    if (!result.rows[0].locked) { client.release(); return false; }
+    instanceLockClient = client;
+    client.on('error', error => {
+      console.error('WhatsApp instance lock connection lost:', error.message);
+      if (instanceLockClient === client) instanceLockClient = null;
+    });
+    return true;
+  } catch (error) {
+    client.release();
+    throw error;
+  }
+}
+function hasInstanceLock() { return Boolean(instanceLockClient); }
+async function releaseInstanceLock() {
+  const client = instanceLockClient;
+  instanceLockClient = null;
+  if (!client) return;
+  try { await client.query('SELECT pg_advisory_unlock($1, $2)', [782431, 190578]); }
+  catch (error) { console.error('Could not release WhatsApp instance lock:', error.message); }
+  finally { client.release(); }
+}
+
 function seal(value) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', encryptionKey, iv);
@@ -188,4 +218,4 @@ function makeAuthState(userId, initAuthCreds) {
     return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
   })();
 }
-module.exports = { pool, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, getBotMode, setBotMode, getAdminOverview };
+module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, getBotMode, setBotMode, getAdminOverview };
