@@ -47,6 +47,7 @@ async function initStore() {
     'PRIMARY KEY (user_id, record_key))'
   );
   await pool.query('CREATE INDEX IF NOT EXISTS rahman_multi_users_status_idx ON rahman_multi_users(status)');
+  await pool.query('CREATE TABLE IF NOT EXISTS rahman_bot_config (config_key TEXT PRIMARY KEY, config_value JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
   await pool.query(
     'CREATE TABLE IF NOT EXISTS rahman_group_settings_v2 (' +
     'owner_id UUID NOT NULL REFERENCES rahman_multi_users(id) ON DELETE CASCADE, group_jid TEXT NOT NULL, settings JSONB NOT NULL DEFAULT \'{}\'::jsonb, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (owner_id, group_jid))'
@@ -111,6 +112,18 @@ async function setGroupSettings(ownerId, groupJid, settings) {
     [ownerId, groupJid, JSON.stringify(safe)]
   );
 }
+async function getBotMode() {
+  const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'mode'");
+  return r.rowCount ? r.rows[0].config_value.mode : 'public';
+}
+async function setBotMode(mode) {
+  if (!['public', 'private'].includes(mode)) throw new Error('Invalid bot mode.');
+  await pool.query("INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('mode', $1::jsonb) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()", [JSON.stringify({ mode })]);
+}
+async function getAdminOverview() {
+  const r = await pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'connected')::int AS connected FROM rahman_multi_users");
+  return { totalAccounts: r.rows[0].total, connectedAccounts: r.rows[0].connected, mode: await getBotMode() };
+}
 async function clearAuth(userId) {
   await pool.query('DELETE FROM rahman_multi_auth WHERE user_id = $1', [userId]);
 }
@@ -160,4 +173,4 @@ function makeAuthState(userId, initAuthCreds) {
     return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
   })();
 }
-module.exports = { pool, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings };
+module.exports = { pool, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, getBotMode, setBotMode, getAdminOverview };
