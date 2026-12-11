@@ -35,6 +35,7 @@
   <input class="phone" id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="937XXXXXXXX" aria-describedby="phoneHint">
   <p class="hint" id="phoneHint" data-fa="نمونه: کد کشور + شماره، به‌صورت عددی. فقط حسابی را متصل کن که مالک آن هستی." data-en="Example: country code followed by your number. Only connect an account you own.">نمونه: کد کشور + شماره، به‌صورت عددی. فقط حسابی را متصل کن که مالک آن هستی.</p>
   <button class="btn primary" id="pairBtn" type="button" data-fa="دریافت کد اتصال" data-en="Get pairing code">دریافت کد اتصال</button>
+  <button class="btn" id="disconnectBtn" type="button" style="display:none;margin-top:9px;width:100%" data-fa="قطع اتصال حساب من" data-en="Disconnect my account">قطع اتصال حساب من</button>
   <div class="result" id="result" aria-live="polite">
    <div id="resultTitle" data-fa="کد اتصال شما" data-en="Your pairing code">کد اتصال شما</div>
    <div class="code" id="pairCode">--------</div>
@@ -77,13 +78,13 @@
      if(!r.ok) return;
      const data = await r.json();
      if(data.status === 'connected') {
-       stopPolling(); $('statusDot').className='dot online';
+       stopPolling(); $('disconnectBtn').style.display='block'; $('statusDot').className='dot online';
        message('حساب واتساپ شما متصل است.','Your WhatsApp account is connected.');
        $('result').classList.remove('show');
      } else if(data.status === 'connecting') {
-       $('statusDot').className='dot'; message('در انتظار تأیید اتصال در واتساپ…','Waiting for confirmation in WhatsApp…');
-     } else if(data.status === 'disconnected') {
-       $('statusDot').className='dot'; message('اتصال فعال نیست.','No active connection.');
+       $('disconnectBtn').style.display='none'; $('statusDot').className='dot'; message('در انتظار تأیید اتصال در واتساپ…','Waiting for confirmation in WhatsApp…');
+     } else if(data.status === 'disconnected' || data.status === 'new' || data.status === 'error') {
+       $('disconnectBtn').style.display='none'; $('statusDot').className='dot'; message('اتصال فعال نیست.','No active connection.');
      }
    } catch (_) {}
  }
@@ -114,6 +115,19 @@
      $('pairBtn').disabled = false;
      $('pairBtn').textContent = lang === 'fa' ? 'دریافت کد اتصال' : 'Get pairing code';
    }
+ });
+ $('disconnectBtn').addEventListener('click', async () => {
+   $('disconnectBtn').disabled = true;
+   try {
+     const r = await fetch('/api/disconnect', {method:'POST',credentials:'same-origin',headers:{'Accept':'application/json'}});
+     if (!r.ok) throw new Error('Disconnect failed');
+     stopPolling(); $('result').classList.remove('show'); $('disconnectBtn').style.display='none';
+     message('اتصال حساب شما قطع شد.','Your account has been disconnected.');
+     $('statusDot').className='dot';
+   } catch (_) {
+     message('قطع اتصال انجام نشد؛ دوباره تلاش کن.','Could not disconnect. Please try again.');
+     $('statusDot').className='dot error';
+   } finally { $('disconnectBtn').disabled = false; }
  });
  $('copyBtn').addEventListener('click', async () => {
    const code=$('pairCode').textContent;
