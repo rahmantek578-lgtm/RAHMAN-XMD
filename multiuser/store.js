@@ -48,8 +48,8 @@ async function initStore() {
   );
   await pool.query('CREATE INDEX IF NOT EXISTS rahman_multi_users_status_idx ON rahman_multi_users(status)');
   await pool.query(
-    'CREATE TABLE IF NOT EXISTS rahman_group_settings (' +
-    'group_jid TEXT PRIMARY KEY, settings JSONB NOT NULL DEFAULT \'{}\'::jsonb, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())'
+    'CREATE TABLE IF NOT EXISTS rahman_group_settings_v2 (' +
+    'owner_id UUID NOT NULL REFERENCES rahman_multi_users(id) ON DELETE CASCADE, group_jid TEXT NOT NULL, settings JSONB NOT NULL DEFAULT \'{}\'::jsonb, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (owner_id, group_jid))'
   );
 }
 async function findOrCreateUser(tokenHash, newId) {
@@ -90,11 +90,11 @@ async function writeRecord(userId, key, value) {
     [userId, key, seal(value)]
   );
 }
-async function getGroupSettings(groupJid) {
-  const r = await pool.query('SELECT settings FROM rahman_group_settings WHERE group_jid = $1', [groupJid]);
+async function getGroupSettings(ownerId, groupJid) {
+  const r = await pool.query('SELECT settings FROM rahman_group_settings_v2 WHERE owner_id = $1 AND group_jid = $2', [ownerId, groupJid]);
   return Object.assign({ antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
 }
-async function setGroupSettings(groupJid, settings) {
+async function setGroupSettings(ownerId, groupJid, settings) {
   const safe = {
     antilink: Boolean(settings.antilink),
     antispam: Boolean(settings.antispam),
@@ -106,9 +106,9 @@ async function setGroupSettings(groupJid, settings) {
     language: settings.language === 'en' ? 'en' : 'fa'
   };
   await pool.query(
-    'INSERT INTO rahman_group_settings (group_jid, settings) VALUES ($1, $2::jsonb) ' +
-    'ON CONFLICT (group_jid) DO UPDATE SET settings = EXCLUDED.settings, updated_at = NOW()',
-    [groupJid, JSON.stringify(safe)]
+    'INSERT INTO rahman_group_settings_v2 (owner_id, group_jid, settings) VALUES ($1, $2, $3::jsonb) ' +
+    'ON CONFLICT (owner_id, group_jid) DO UPDATE SET settings = EXCLUDED.settings, updated_at = NOW()',
+    [ownerId, groupJid, JSON.stringify(safe)]
   );
 }
 async function clearAuth(userId) {
