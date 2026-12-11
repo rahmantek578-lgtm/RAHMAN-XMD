@@ -719,6 +719,8 @@ async function handleMessage(socket, message, store, ownerId) {
     if (mode !== 'private' || isOwner) {
       if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner)) return;
     }
+    // Do not moderate messages sent by this bot account.
+    if (message.key.fromMe) return;
     if (!isGroup) return;
     if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antiinsult) return;
     const botIdentities = socket.user
