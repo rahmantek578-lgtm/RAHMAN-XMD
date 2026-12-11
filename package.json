@@ -1,25 +1,22 @@
 {
-  "name": "JAWAD-MD",
+  "name": "rahman-xmd",
   "version": "7.0.0",
-  "description": "JAWAD-MD, a Multi Device Whatsapp Bot to Enhance Whatsapp Communication Experience",
+  "description": "RAHMAN-XMD - WhatsApp multi-device bot",
   "main": "./index.js",
   "type": "commonjs",
-  "--engines": {
-    "node": ">=20.0.0"
+  "engines": {
+    "node": ">=22 <23"
   },
   "scripts": {
-    "start": "pm2 start index.js --deep-monitoring --attach --name JAWAD-MD",
-    "stop": "pm2 stop JAWAD-MD",
-    "restart": "pm2 restart JAWAD-MD"
+    "start": "node index.js"
   },
   "keywords": [
-    "JAWAD-MD",
-    "JAWAD-MD",
-    "JAWAD-XMD",
+    "rahman-xmd",
+    "rahman-md",
     "whatsapp-bot",
-    "jawad-api"
+    "baileys"
   ],
-  "author": "JawadTechXD",
+  "author": "RAHMAN",
   "license": "MIT",
   "dependencies": {
     "@vitalets/google-translate-api": "^9.2.0",
@@ -31,7 +28,7 @@
     "dotenv": "^16.3.1",
     "cors": "latest",
     "body-parser": "latest",
-    "jimp":"latest",
+    "jimp": "latest",
     "translatte": "^3.0.1",
     "express": "^4.19.2",
     "ffmpeg": "0.0.4",
@@ -40,8 +37,8 @@
     "form-data": "^4.0.1",
     "fs": "^0.0.1-security",
     "fs-extra": "^11.1.0",
-    "sharp":"0.32.6", 
-    "@whiskeysockets/baileys":"7.0.0-rc.9",
+    "sharp": "0.32.6",
+    "@whiskeysockets/baileys": "7.0.0-rc.9",
     "gifted-dls": "*",
     "git": "0.1.5",
     "isolated-vm": "^5.0.3",
@@ -62,10 +59,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JawadTechXD/JAWAD-MD.git"
+    "url": "git+https://github.com/rahmantek578-lgtm/RAHMAN-XMD.git"
   },
   "bugs": {
-    "url": "https://github.com/JawadTechXD/JAWAD-MD/issues"
+    "url": "https://github.com/rahmantek578-lgtm/RAHMAN-XMD/issues"
   },
-  "homepage": "https://github.com/JawadTechXD/JAWAD-MD#readme"
+  "homepage": "https://github.com/rahmantek578-lgtm/RAHMAN-XMD#readme"
 }
