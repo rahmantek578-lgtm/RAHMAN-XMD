@@ -2,9 +2,11 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-# Native dependencies and Git are required by some npm packages.
+# Native build tools and Git are required by some npm dependencies.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 make g++ git \
+    && git config --global url."https://github.com/".insteadOf "ssh://git@github.com/" \
+    && git config --global --add url."https://github.com/".insteadOf "git@github.com:" \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
