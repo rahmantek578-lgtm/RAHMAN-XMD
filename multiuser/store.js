@@ -90,7 +90,7 @@ async function getUser(userId) {
 async function listRestorableUsers() {
   const r = await pool.query(
     "SELECT u.id FROM rahman_multi_users u JOIN rahman_multi_auth a " +
-    "ON a.user_id = u.id AND a.record_key = 'creds' WHERE u.status IN ('connected', 'connecting')"
+    "ON a.user_id = u.id AND a.record_key = 'creds'"
   );
   return r.rows.map(row => row.id);
 }
