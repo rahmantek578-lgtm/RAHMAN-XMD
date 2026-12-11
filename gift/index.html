@@ -21,6 +21,36 @@
 body[data-theme="light"]{background:#f3f1fa;color:#211d30}body[data-theme="light"] .top{background:#f7f5fbee;border-color:#ddd7e9}body[data-theme="light"] .brand small,body[data-theme="light"] .hero p,body[data-theme="light"] .section>p,body[data-theme="light"] .tile p,body[data-theme="light"] .footer{color:#625d70}body[data-theme="light"] .pair-card,body[data-theme="light"] .tile,body[data-theme="light"] .drawer-panel{background:#fff;border-color:#d7d0e6;color:#211d30}body[data-theme="light"] .server{background:#f1eef9;border-color:#d3cbea}body[data-theme="light"] .server-stats b{color:#211d30}body[data-theme="light"] .server-select,body[data-theme="light"] .phone{background:#fff;color:#211d30;border-color:#c9c1d7}body[data-theme="light"] .info{background:#e9f8f5;border-color:#a5d9ce}body[data-theme="light"] .info-main,body[data-theme="light"] .instructions{color:#344d4a}body[data-theme="light"] .faq details{background:#fff;border-color:#ded8e8}body[data-theme="light"] .faq summary,body[data-theme="light"] .drawer a{color:#211d30}body[data-theme="light"] .theme-menu{background:#fff;border-color:#ded8e8}body[data-theme="light"] .theme-menu button{color:#211d30}body[data-theme="light"] .result{background:#f4f1fa;color:#211d30}body[data-theme="light"] .secondary{background:#eeeaf7;color:#211d30}
 body[data-theme="dark"]{background:#090910}body[data-theme="dark"] .top{background:#0c0b14ed}body[data-theme="dark"] .pair-card,body[data-theme="dark"] .tile{background:#11101a}
 @media(max-width:680px){.top{height:70px;padding:0 16px}.brand strong{font-size:16px}.wrap{padding:17px 14px 0}.hero{padding-top:20px}.pair-card{padding:17px;border-radius:22px}.server{padding:14px;align-items:stretch;flex-direction:column}.server-stats{gap:17px}.server-select{width:100%}.grid{grid-template-columns:1fr}.section{margin:40px auto}.section h2{font-size:21px}.hero p{font-size:13px}}
+
+/* Reference-inspired responsive panel refinement */
+.hero{padding-top:30px}.hero .logo{border:1px solid #b5a6ff66;box-shadow:0 0 0 9px #8b78ef12,0 18px 48px #7357d955}
+.hero h1{letter-spacing:1.5px;text-shadow:0 8px 35px #8b78ef55}.hero p{font-size:14px}
+.pair-card{position:relative;overflow:hidden;padding:30px;box-shadow:0 25px 75px #05040d88,inset 0 1px #ffffff12}
+.pair-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#9b8aff,#4bd9c2,transparent)}
+.pair-title{font-size:20px;margin-bottom:25px}
+.server-wrap{padding:18px;border:1px solid #514779;border-radius:23px;background:linear-gradient(120deg,#28243c,#211d32);margin-bottom:18px}
+.server-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 16px}
+.eyebrow{display:block;color:#a99aff;font-size:10px;letter-spacing:2px;margin-bottom:7px;direction:ltr;text-align:right}
+.server-heading .server-title{font-size:17px;margin:0}.server-heading p{margin:5px 0 0;color:var(--muted);font-size:11px}
+.server-live{border:1px solid #16b99b55;color:#4de0c2;background:#13c9a614;padding:7px 11px;border-radius:30px;font-size:10px;letter-spacing:1px;direction:ltr}
+.server-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#35d9b7;margin-right:5px;box-shadow:0 0 10px #35d9b7}
+.server-wrap .server{margin:0;padding:17px;background:#171525;border-color:#ffffff18;display:flex;flex-wrap:wrap}
+.server-identity{display:flex;align-items:center;gap:12px;min-width:220px;flex:1}
+.server-symbol{height:45px;width:45px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#7565e8,#a04fc0);font-weight:900;font-size:22px;box-shadow:0 7px 20px #7558d955}
+.server-name{font-size:12px;font-weight:800;letter-spacing:1px;direction:ltr;text-align:right}
+.server-sub{font-size:11px;color:var(--muted);margin-top:6px}
+.server-wrap .server-stats{gap:18px}.server-wrap .server-stats>div{border-right:1px solid #ffffff16;padding-right:15px}
+.server-wrap .server-stats b{font-size:14px}
+.server-wrap .server-select{width:100%;margin-top:13px;min-width:0;padding:12px;border-radius:12px}
+.server-foot{display:flex;justify-content:space-between;gap:10px;color:#a9a2b8;font-size:10px;padding:12px 4px 0}
+.description{max-width:620px}
+.info{box-shadow:inset 0 1px #ffffff0a}
+.field-label{font-weight:bold}.phone{background:#211d30;border-color:#655a7d}
+.primary{position:relative;overflow:hidden;transition:transform .18s,filter .18s}.primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.tile{transition:transform .2s,border-color .2s}.tile:hover{transform:translateY(-4px);border-color:#8b78ef}
+.section h2{line-height:1.7}
+@media(max-width:680px){.pair-card{padding:17px}.server-wrap{padding:13px}.server-wrap .server{gap:14px}.server-identity{min-width:100%}.server-wrap .server-stats{width:100%;justify-content:flex-start}.server-foot{font-size:9px}.hero{padding-top:22px}}
+
 </style>
 </head>
 <body data-theme="original">
@@ -36,7 +66,7 @@ body[data-theme="dark"]{background:#090910}body[data-theme="dark"] .top{backgrou
 <section class="hero"><div class="logo">⚡</div><h1>RAHMAN-XMD</h1><p>کد جفت‌سازی واتساپ خود را ایجاد کنید<br>Generate Your WhatsApp Pairing Code</p></section>
 <section class="pair-card" id="pair">
 <div class="pair-title">ایجاد کد جفت‌سازی | Generate Your Pairing Code</div>
-<div class="server"><div><div class="server-title">انتخاب سرور | Select Server</div><div class="server-stats"><div><span>فعال | Active</span><b class="online" id="serverState">در حال بررسی…</b></div><div><span>ظرفیت | Limit</span><b id="serverCapacity">—</b></div></div></div><select class="server-select" id="serverSelect" aria-label="انتخاب سرور"><option value="main">سرور اصلی رحمان | RAHMAN Main Server</option></select></div>
+<div class="server-wrap"><div class="server-heading"><div><span class="eyebrow">01 / SERVER</span><div class="server-title">انتخاب سرور | Select Server</div><p>نقطه اتصال امن برای حساب واتساپ شما</p></div><span class="server-live"><i></i> LIVE</span></div><div class="server"><div class="server-identity"><div class="server-symbol">R</div><div><div class="server-name">RAHMAN MAIN SERVER</div><div class="server-sub">سرور اصلی رحمان · اتصال چندکاربره</div></div></div><div class="server-stats"><div><span>وضعیت | STATUS</span><b class="online" id="serverState">در حال بررسی…</b></div><div><span>نشست‌ها | SESSIONS</span><b id="serverCapacity">—</b></div></div><select class="server-select" id="serverSelect" aria-label="انتخاب سرور"><option value="main">سرور اصلی رحمان | RAHMAN Main Server</option></select></div><div class="server-foot"><span>● یک سرور فعال و واقعی</span><span>Real server · Live status</span></div></div>
 <p class="description">یک سرور را انتخاب کنید، شماره واتساپ خود را وارد کنید و روی ایجاد کد جفت‌سازی بزنید تا کد ۸ رقمی دریافت کنید.<br>Select a server, enter your WhatsApp number, and click Generate Pair Code to get your 8-character pairing code.</p>
 <div class="info"><button class="accordion-toggle" id="instructionsBtn">⌄ نمایش دستورالعمل‌ها | Show Instructions</button><div class="instructions" id="instructions"><p>مشکلی نیست؛ می‌توانید اتصال را به‌صورت دستی انجام دهید:</p><ol><li>واتساپ را در گوشی خود باز کنید.</li><li>اندروید: منوی سه‌نقطه را بزنید و «دستگاه‌های متصل» را انتخاب کنید.</li><li>آیفون: وارد تنظیمات و سپس «دستگاه‌های متصل» شوید.</li><li>«اتصال دستگاه» و سپس «اتصال با شماره تلفن» را انتخاب کنید.</li><li>کدی را که در پنل نمایش داده می‌شود در واتساپ خود وارد کنید.</li></ol><p>این کد خصوصی است؛ آن را با هیچ‌کس به اشتراک نگذارید.</p></div></div>
 <label class="field-label" for="phone">شماره واتساپ | WhatsApp Number</label><input class="phone" id="phone" type="tel" inputmode="numeric" maxlength="15" placeholder="937XXXXXXXX" autocomplete="tel"><p class="hint">کد کشور را نیز وارد کنید (مثلاً ۹۲ برای پاکستان). | Include country code (e.g., 92 for Pakistan).</p>
