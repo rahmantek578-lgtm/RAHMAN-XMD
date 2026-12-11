@@ -11,7 +11,7 @@ function makeHarness(initialMode = 'public') {
   const ev = new EventEmitter();
   const socket = {
     ev,
-    user: { id: '15550000000:1@s.whatsapp.net' },
+    user: { id: '15550000000@s.whatsapp.net' },
     async sendMessage(jid, payload) { sent.push({ jid, payload }); },
     async updateProfileName(name) { socket.profileName = name; },
     async groupMetadata() { return { subject: 'Test Group', participants: [ { id: '15550000000@s.whatsapp.net', admin: 'admin' }, { id: '15550000001@s.whatsapp.net', admin: null } ] }; },
