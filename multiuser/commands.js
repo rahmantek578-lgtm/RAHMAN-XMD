@@ -31,12 +31,28 @@ function getMentions(message) {
   return info && Array.isArray(info.mentionedJid) ? info.mentionedJid : [];
 }
 function normalizeJid(jid) {
-  return String(jid || '').replace(/:\d+(?=@)/, '');
+  return String(jid || '').trim().toLowerCase().replace(/:\d+(?=@)/, '');
+}
+function jidAliases(values) {
+  const aliases = new Set();
+  for (const value of (Array.isArray(values) ? values : [values])) {
+    if (value && typeof value === 'object') {
+      for (const field of ['id', 'jid', 'phoneNumber', 'phone_number']) {
+        if (value[field]) aliases.add(normalizeJid(value[field]));
+      }
+    } else if (value) {
+      aliases.add(normalizeJid(value));
+    }
+  }
+  return aliases;
 }
 function isAdmin(metadata, jid) {
-  const target = normalizeJid(jid);
-  const participant = (metadata && Array.isArray(metadata.participants) ? metadata.participants : [])
-    .find(item => normalizeJid(item.id || item.jid) === target);
+  const targets = jidAliases(jid);
+  const participants = metadata && Array.isArray(metadata.participants) ? metadata.participants : [];
+  const participant = participants.find(item => {
+    const aliases = jidAliases(item);
+    return [...targets].some(target => aliases.has(target));
+  });
   return Boolean(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
 }
 function bilingual(fa, en, language) {
@@ -640,9 +656,14 @@ async function handleMessage(socket, message, store, ownerId) {
     }
     if (!isGroup) return;
     if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antiinsult) return;
-    const botJid = socket.user && socket.user.id;
+    const botIdentities = socket.user
+      ? [socket.user.id, socket.user.lid, socket.user.phoneNumber]
+      : [];
     const metadata = await socket.groupMetadata(jid);
-    if (!botJid || !isAdmin(metadata, botJid)) return;
+    if (!botIdentities.some(Boolean) || !isAdmin(metadata, botIdentities)) {
+      console.warn('Group moderation skipped: bot admin identity did not match group participant metadata.');
+      return;
+    }
 
     const body = getText(message);
     if (settings.antisticker && message.message.stickerMessage) {
