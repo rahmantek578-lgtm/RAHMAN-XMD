@@ -21,6 +21,15 @@ function getText(message) {
     (body.videoMessage && body.videoMessage.caption) ||
     (body.documentMessage && body.documentMessage.caption) || '';
 }
+function getMentions(message) {
+  const body = message && message.message;
+  const info = body && (
+    body.extendedTextMessage && body.extendedTextMessage.contextInfo ||
+    body.imageMessage && body.imageMessage.contextInfo ||
+    body.videoMessage && body.videoMessage.contextInfo
+  );
+  return info && Array.isArray(info.mentionedJid) ? info.mentionedJid : [];
+}
 function isAdmin(metadata, jid) {
   const participant = metadata.participants.find(item => item.id === jid);
   return Boolean(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
@@ -107,12 +116,91 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   }
   if (['menu', 'help', 'راهنما'].includes(command)) {
     await sendText(socket, jid,
-      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.setwelcome متن — متن خوش‌آمد\n.mode public/private — حالت ربات (مالک)\n.botname نام — نام پروفایل (مالک)\n.settings — تنظیمات گروه',
-      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.setwelcome text — custom welcome text\n.mode public/private — bot mode (owner)\n.botname name — profile name (owner)\n.settings — group settings', language);
+      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.setwelcome متن — متن خوش‌آمد\n.mode public/private — حالت ربات (مالک)\n.botname نام — نام پروفایل (مالک)\n.tagall — تگ همه اعضا\n.hidetag متن — پیام با تگ مخفی\n.promote @کاربر — مدیر کردن\n.demote @کاربر — لغو مدیریت\n.kick @کاربر — حذف عضو\n.add شماره — افزودن عضو\n.groupname نام — تغییر نام گروه\n.groupdesc متن — تغییر توضیح گروه\n.linkgroup — لینک دعوت\n.settings — تنظیمات گروه',
+      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.setwelcome text — custom welcome text\n.mode public/private — bot mode (owner)\n.botname name — profile name (owner)\n.tagall — mention all members\n.hidetag text — hidden mention\n.promote @user — promote\n.demote @user — demote\n.kick @user — remove member\n.add number — add member\n.groupname name — rename group\n.groupdesc text — update description\n.linkgroup — invite link\n.settings — group settings', language);
     return true;
   }
   if (command === 'ping') {
     await sendText(socket, jid, '✅ ربات فعال است.', '✅ Bot is online.', language);
+    return true;
+  }
+  if (['tagall', 'hidetag'].includes(command)) {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط در گروه کار می‌کند.', '❌ This command only works in groups.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند همه را تگ کند.', '❌ Only group admins can tag members.', language);
+      return true;
+    }
+    const members = (metadata.participants || []).map(item => item.id || item.jid).filter(Boolean);
+    const note = args.join(' ').trim();
+    const mentions = members.filter(member => member !== socket.user?.id);
+    if (!mentions.length) {
+      await sendText(socket, jid, 'اعضای گروه پیدا نشدند.', 'No group members were found.', language);
+      return true;
+    }
+    await socket.sendMessage(jid, { text: (command === 'tagall' ? '📢 اعلامیه برای همه اعضا' : (note || '📢')), mentions });
+    return true;
+  }
+  if (['promote', 'demote', 'kick', 'add'].includes(command)) {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط در گروه کار می‌کند.', '❌ This command only works in groups.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند این کار را انجام دهد.', '❌ Only group admins can do this.', language);
+      return true;
+    }
+    const botJid = socket.user && socket.user.id;
+    if (!botJid || !isAdmin(metadata, botJid)) {
+      await sendText(socket, jid, '❌ ابتدا ربات را مدیر گروه کنید.', '❌ Make the bot a group admin first.', language);
+      return true;
+    }
+    let targets = getMentions(message);
+    if (!targets.length && command === 'add') {
+      const number = (args[0] || '').replace(/\D/g, '');
+      if (/^\d{8,15}$/.test(number)) targets = [number + '@s.whatsapp.net'];
+    }
+    if (!targets.length) {
+      await sendText(socket, jid, 'کاربر را با @ تگ کنید. برای افزودن، شماره با کد کشور را بنویسید.', 'Mention a user with @. For add, provide a phone number with country code.', language);
+      return true;
+    }
+    const action = command === 'kick' ? 'remove' : command;
+    await socket.groupParticipantsUpdate(jid, targets, action);
+    await sendText(socket, jid, '✅ درخواست انجام شد.', '✅ Action completed.', language);
+    return true;
+  }
+  if (['groupname', 'groupdesc'].includes(command)) {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط در گروه کار می‌کند.', '❌ This command only works in groups.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند مشخصات گروه را تغییر دهد.', '❌ Only group admins can edit group details.', language);
+      return true;
+    }
+    const value = args.join(' ').trim();
+    if (!value || value.length > (command === 'groupname' ? 100 : 500)) {
+      await sendText(socket, jid, command === 'groupname' ? 'نام گروه را بنویسید.' : 'توضیح گروه را بنویسید.', command === 'groupname' ? 'Provide a group name.' : 'Provide a group description.', language);
+      return true;
+    }
+    if (command === 'groupname') await socket.groupUpdateSubject(jid, value);
+    else await socket.groupUpdateDescription(jid, value);
+    await sendText(socket, jid, '✅ مشخصات گروه به‌روز شد.', '✅ Group details updated.', language);
+    return true;
+  }
+  if (command === 'linkgroup') {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط در گروه کار می‌کند.', '❌ This command only works in groups.', language);
+      return true;
+    }
+    if (!(await ensureAdmin()) || !isAdmin(metadata, socket.user && socket.user.id)) {
+      await sendText(socket, jid, '❌ برای دریافت لینک، ربات و شما باید مدیر گروه باشید.', '❌ Both you and the bot must be group admins to get the invite link.', language);
+      return true;
+    }
+    const code = await socket.groupInviteCode(jid);
+    await sendText(socket, jid, '🔗 لینک گروه: https://chat.whatsapp.com/' + code, '🔗 Group link: https://chat.whatsapp.com/' + code, language);
     return true;
   }
   if (command === 'groupinfo') {
