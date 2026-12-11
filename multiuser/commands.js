@@ -121,8 +121,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   }
   if (['menu', 'help', 'راهنما'].includes(command)) {
     await sendText(socket, jid,
-      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.antisticker on/off — ضد استیکر\n.antiinsult on/off — ضد واژه‌های ممنوع\n.badword add/remove واژه — مدیریت واژه‌ها\n.lang fa/en — تغییر زبان\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.setwelcome متن — متن خوش‌آمد\n.mode public/private — حالت ربات (مالک)\n.botname نام — نام پروفایل (مالک)\n.tagall — تگ همه اعضا\n.hidetag متن — پیام با تگ مخفی\n.promote @کاربر — مدیر کردن\n.demote @کاربر — لغو مدیریت\n.kick @کاربر — حذف عضو\n.add شماره — افزودن عضو\n.groupname نام — تغییر نام گروه\n.groupdesc متن — تغییر توضیح گروه\n.linkgroup — لینک دعوت\n.settings — تنظیمات گروه',
-      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.antisticker on/off — anti-sticker\n.antiinsult on/off — blocked-word filter\n.badword add/remove word — manage blocked words\n.lang fa/en — change language\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.setwelcome text — custom welcome text\n.mode public/private — bot mode (owner)\n.botname name — profile name (owner)\n.tagall — mention all members\n.hidetag text — hidden mention\n.promote @user — promote\n.demote @user — demote\n.kick @user — remove member\n.add number — add member\n.groupname name — rename group\n.groupdesc text — update description\n.linkgroup — invite link\n.settings — group settings', language);
+      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.antisticker on/off — ضد استیکر\n.antiinsult on/off — ضد واژه‌های ممنوع\n.badword add/remove واژه — مدیریت واژه‌ها\n.lang fa/en — تغییر زبان\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.setwelcome متن — متن خوش‌آمد\n.mode public/private — حالت ربات (مالک)\n.botname نام — نام پروفایل (مالک)\n.tagall — تگ همه اعضا\n.hidetag متن — پیام با تگ مخفی\n.promote @کاربر — مدیر کردن\n.demote @کاربر — لغو مدیریت\n.kick @کاربر — حذف عضو\n.add شماره — افزودن عضو\n.groupname نام — تغییر نام گروه\n.groupdesc متن — تغییر توضیح گروه\n.linkgroup — لینک دعوت\n.revoke — باطل کردن لینک دعوت\n.admins — فهرست مدیران\n.mute / .unmute — بستن/بازکردن ارسال پیام\n.leave — خروج ربات از گروه (مالک)\n.settings — تنظیمات گروه',
+      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.antisticker on/off — anti-sticker\n.antiinsult on/off — blocked-word filter\n.badword add/remove word — manage blocked words\n.lang fa/en — change language\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.setwelcome text — custom welcome text\n.mode public/private — bot mode (owner)\n.botname name — profile name (owner)\n.tagall — mention all members\n.hidetag text — hidden mention\n.promote @user — promote\n.demote @user — demote\n.kick @user — remove member\n.add number — add member\n.groupname name — rename group\n.groupdesc text — update description\n.linkgroup — invite link\n.revoke — revoke invite link\n.admins — list group admins\n.mute / .unmute — restrict/allow member messages\n.leave — make bot leave group (owner)\n.settings — group settings', language);
     return true;
   }
   if (command === 'ping') {
@@ -193,6 +193,47 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     if (command === 'groupname') await socket.groupUpdateSubject(jid, value);
     else await socket.groupUpdateDescription(jid, value);
     await sendText(socket, jid, '✅ مشخصات گروه به‌روز شد.', '✅ Group details updated.', language);
+    return true;
+  }
+  if (command === 'admins') {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط در گروه کار می‌کند.', '❌ This command only works in groups.', language);
+      return true;
+    }
+    metadata = metadata || await socket.groupMetadata(jid);
+    const admins = (metadata.participants || []).filter(item => item.admin === 'admin' || item.admin === 'superadmin');
+    const mentions = admins.map(item => item.id || item.jid).filter(Boolean);
+    await socket.sendMessage(jid, { text: '👮 مدیران گروه: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join('، '), mentions });
+    return true;
+  }
+  if (['mute', 'unmute', 'revoke'].includes(command)) {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط در گروه کار می‌کند.', '❌ This command only works in groups.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند این کار را انجام دهد.', '❌ Only group admins can do this.', language);
+      return true;
+    }
+    if (!isAdmin(metadata, socket.user && socket.user.id)) {
+      await sendText(socket, jid, '❌ ابتدا ربات را مدیر گروه کنید.', '❌ Make the bot a group admin first.', language);
+      return true;
+    }
+    if (command === 'mute' || command === 'unmute') {
+      await socket.groupSettingUpdate(jid, command === 'mute' ? 'announcement' : 'not_announcement');
+      await sendText(socket, jid, command === 'mute' ? '🔇 گروه فقط برای مدیران باز شد.' : '🔊 همه اعضا می‌توانند پیام بفرستند.', command === 'mute' ? '🔇 Only admins can send messages now.' : '🔊 All members can send messages now.', language);
+    } else {
+      await socket.groupRevokeInvite(jid);
+      await sendText(socket, jid, '✅ لینک دعوت قبلی باطل شد.', '✅ The previous invite link was revoked.', language);
+    }
+    return true;
+  }
+  if (command === 'leave') {
+    if (!isGroup || !isOwner) {
+      await sendText(socket, jid, '❌ این فرمان فقط برای مالک و داخل گروه است.', '❌ Only the owner can make the bot leave a group.', language);
+      return true;
+    }
+    await socket.groupLeave(jid);
     return true;
   }
   if (command === 'linkgroup') {
