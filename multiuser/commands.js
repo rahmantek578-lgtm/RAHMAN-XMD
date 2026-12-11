@@ -478,9 +478,9 @@ async function handleMessage(socket, message, store, ownerId) {
     const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\D/g, '');
     const isOwner = Boolean(message.key.fromMe || (ownerNumber && senderNumber === ownerNumber));
-    // In private/self chat, only the owner may run commands; public moderation
-    // is intentionally limited to group messages.
-    if (isPrivate && !isOwner) return;
+    // In public mode, any user can request the menu and use public commands in private chat.
+    // Private mode restricts private-chat commands to the owner.
+    if (isPrivate && !isOwner && mode === 'private') return;
     if (mode !== 'private' || isOwner) {
       if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner)) return;
     }
