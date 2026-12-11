@@ -109,12 +109,16 @@ async function startSocket(userId, requestPairing) {
     try {
       if (update.connection === 'open') {
         await store.updateUser(userId, { status: 'connected' });
+        console.log('WhatsApp session connected:', userId);
       } else if (update.connection === 'connecting') {
         await store.updateUser(userId, { status: 'connecting' });
+        console.log('WhatsApp session connecting:', userId);
       } else if (update.connection === 'close') {
         const code = update.lastDisconnect && update.lastDisconnect.error &&
           update.lastDisconnect.error.output && update.lastDisconnect.error.output.statusCode;
         const loggedOut = code === DisconnectReason.loggedOut;
+        console.warn('WhatsApp session closed:', userId, 'code:', code || 'unknown', 'loggedOut:', loggedOut,
+          'reason:', update.lastDisconnect && update.lastDisconnect.error ? update.lastDisconnect.error.message : 'unknown');
         await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
         sockets.delete(userId);
         if (!loggedOut && !shuttingDown) {
@@ -125,7 +129,7 @@ async function startSocket(userId, requestPairing) {
         }
       }
     } catch (error) {
-      console.error('Connection state update failed:', error.message);
+      console.error('Connection state update failed for session:', userId, error.message);
     }
   });
   if (requestPairing && !state.creds.registered) {
