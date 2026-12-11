@@ -120,8 +120,16 @@ test('group revoke resets the invite link', async () => {
   assert.equal(h.socket.revokedGroup, '12345@g.us');
 });
 
-test('non-owner private messages do not execute bot commands', async () => {
-  const h = makeHarness();
-  await emitMessage(h, '.ping', false);
+test('any user can request the menu in public mode', async () => {
+  const h = makeHarness('public');
+  await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
+  assert.match(h.sent[0].payload.text, /whatsapp.com\\/channel\\/0029Vb8rMeLIyPtOfckJw93J/);
+});
+
+test('non-owner private commands are blocked in private mode', async () => {
+  const h = makeHarness('private');
+  await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   assert.equal(h.sent.length, 0);
 });
