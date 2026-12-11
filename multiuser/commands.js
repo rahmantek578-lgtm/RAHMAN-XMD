@@ -5,12 +5,21 @@ const PREFIX = '.';
 const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/)/i;
 
 function getText(message) {
-  const body = message && message.message;
+  let body = message && message.message;
   if (!body) return '';
+  // Baileys may wrap group messages in ephemeral/view-once containers.
+  for (let i = 0; i < 5 && body; i++) {
+    const wrapped = body.ephemeralMessage || body.viewOnceMessage ||
+      body.viewOnceMessageV2 || body.viewOnceMessageV2Extension ||
+      body.documentWithCaptionMessage;
+    if (!wrapped) break;
+    body = wrapped.message || wrapped;
+  }
   return body.conversation ||
     (body.extendedTextMessage && body.extendedTextMessage.text) ||
     (body.imageMessage && body.imageMessage.caption) ||
-    (body.videoMessage && body.videoMessage.caption) || '';
+    (body.videoMessage && body.videoMessage.caption) ||
+    (body.documentMessage && body.documentMessage.caption) || '';
 }
 function isAdmin(metadata, jid) {
   const participant = metadata.participants.find(item => item.id === jid);
@@ -30,10 +39,15 @@ async function handleCommand(socket, message, settings, saveSettings) {
   const [rawCommand, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
   const command = (rawCommand || '').toLowerCase();
   const language = settings.language === 'en' ? 'en' : 'fa';
-  const metadata = await socket.groupMetadata(jid);
-  const senderAdmin = isAdmin(metadata, sender);
-  const botJid = socket.user && socket.user.id;
-  const botAdmin = botJid ? isAdmin(metadata, botJid) : false;
+  let metadata = null;
+  let senderAdmin = false;
+  const ensureAdmin = async () => {
+    if (!metadata) {
+      metadata = await socket.groupMetadata(jid);
+      senderAdmin = isAdmin(metadata, sender);
+    }
+    return senderAdmin;
+  };
 
   if (['menu', 'help', 'راهنما'].includes(command)) {
     await sendText(socket, jid,
@@ -46,6 +60,7 @@ async function handleCommand(socket, message, settings, saveSettings) {
     return true;
   }
   if (command === 'groupinfo') {
+    metadata = await socket.groupMetadata(jid);
     await sendText(socket, jid,
       '👥 نام گروه: ' + metadata.subject + '\n👤 اعضا: ' + metadata.participants.length,
       '👥 Group: ' + metadata.subject + '\n👤 Members: ' + metadata.participants.length, language);
@@ -70,7 +85,7 @@ async function handleCommand(socket, message, settings, saveSettings) {
     return true;
   }
   if (command === 'lang') {
-    if (!senderAdmin) {
+    if (!(await ensureAdmin())) {
       await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند زبان را تغییر دهند.', '❌ Only group admins can change the language.', language);
       return true;
     }
@@ -85,7 +100,7 @@ async function handleCommand(socket, message, settings, saveSettings) {
     return true;
   }
   if (command === 'badword') {
-    if (!senderAdmin) {
+    if (!(await ensureAdmin())) {
       await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند واژه‌ها را مدیریت کنند.', '❌ Only group admins can manage blocked words.', language);
       return true;
     }
@@ -107,7 +122,7 @@ async function handleCommand(socket, message, settings, saveSettings) {
     antilink: 'antilink', antispam: 'antispam', antisticker: 'antisticker', antiinsult: 'antiinsult', welcome: 'welcome', goodbye: 'goodbye'
   };
   if (Object.hasOwn(settingNames, command)) {
-    if (!senderAdmin) {
+    if (!(await ensureAdmin())) {
       await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند این تنظیم را تغییر دهند.', '❌ Only group admins can change this setting.', language);
       return true;
     }
@@ -133,7 +148,7 @@ async function handleMessage(socket, message, store, ownerId) {
     const mode = await store.getBotMode();
     const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\D/g, '');
-    const isOwner = Boolean(ownerNumber && senderNumber === ownerNumber);
+    const isOwner = Boolean(message.key.fromMe || (ownerNumber && senderNumber === ownerNumber));
     if (mode !== 'private' || isOwner) {
       if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next))) return;
     }
