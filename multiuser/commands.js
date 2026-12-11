@@ -112,10 +112,10 @@ function bilingual(fa, en, language) {
   return language === 'en' ? en : fa;
 }
 async function sendText(socket, jid, fa, en, language) {
-  const footer = language === 'en' ? '📢 RAHMAN-XMD official channel:
-https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' : '📢 کانال رسمی RAHMAN-XMD:
-https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
-  await socket.sendMessage(jid, { text: bilingual(fa, en, language) + '\\n\\n' + footer });
+  const footer = language === 'en'
+    ? '📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+    : '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+  await socket.sendMessage(jid, { text: bilingual(fa, en, language) + '\n\n' + footer });
 }
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
   const jid = message.key.remoteJid;
@@ -392,10 +392,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '◇ .mode public/private — حالت ربات',
       '◇ .botname نام — نام پروفایل',
       '━━━━━━━━━━━━━━━━━━━━',
-      '✦ کانال فرمان‌ها:',
-      'https://whatsapp.com/channel/0029Vb8rMeLIyPtOfckJw93J',
-      '✦ کانال ضد لینک:',
-      'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
+
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '      RAHMAN-XMD | RAIS RAHMAN'
     ].join('\n');
@@ -449,10 +446,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '◇ .mode public/private — Bot mode',
       '◇ .botname name — Profile name',
       '━━━━━━━━━━━━━━━━━━━━',
-      '✦ Commands channel:',
-      'https://whatsapp.com/channel/0029Vb8rMeLIyPtOfckJw93J',
-      '✦ Anti-link channel:',
-      'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
+
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '      RAHMAN-XMD | RAIS RAHMAN'
     ].join('\n');
