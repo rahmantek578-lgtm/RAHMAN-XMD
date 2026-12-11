@@ -1,0 +1,182 @@
+'use strict';
+const crypto = require('node:crypto');
+const path = require('node:path');
+const express = require('express');
+const pino = require('pino');
+const { default: makeWASocket, initAuthCreds, DisconnectReason } = require('@whiskeysockets/baileys');
+const store = require('./store');
+
+const app = express();
+const PORT = Number(process.env.PORT || 10000);
+const COOKIE_NAME = 'rahman_uid';
+const COOKIE_AGE = 30 * 24 * 60 * 60 * 1000;
+const sockets = new Map();
+const retryTimers = new Map();
+const requestWindows = new Map();
+const logger = pino({ level: 'silent' });
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '2kb' }));
+app.use(express.static(path.join(__dirname, '..', 'gift'), { index: false }));
+
+function sha(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
+function parseCookies(header) {
+  const out = {};
+  for (const part of (header || '').split(';')) {
+    const index = part.indexOf('=');
+    if (index > 0) out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return out;
+}
+function setOwnerCookie(res, token) {
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true, secure: process.env.COOKIE_SECURE !== 'false',
+    sameSite: 'strict', path: '/', maxAge: COOKIE_AGE
+  });
+}
+async function ownerSession(req, res, next) {
+  try {
+    let token = parseCookies(req.headers.cookie)[COOKIE_NAME];
+    if (!token || !/^[a-f0-9]{64}$/.test(token)) {
+      token = crypto.randomBytes(32).toString('hex');
+      setOwnerCookie(res, token);
+    }
+    req.owner = await store.findOrCreateUser(sha(token), crypto.randomUUID());
+    next();
+  } catch (error) {
+    console.error('Session initialization failed:', error.message);
+    res.status(503).json({ message: 'Session service unavailable.' });
+  }
+}
+function rateLimit(req, res, next) {
+  const now = Date.now(), key = req.ip + ':' + req.path;
+  const current = requestWindows.get(key) || { count: 0, reset: now + 600000 };
+  if (now > current.reset) { current.count = 0; current.reset = now + 600000; }
+  current.count++;
+  requestWindows.set(key, current);
+  if (current.count > 5) return res.status(429).json({ message: 'Too many requests. Try again later.' });
+  next();
+}
+function validPhone(value) { return typeof value === 'string' && /^\d{8,15}$/.test(value); }
+
+async function stopSocket(userId, logout) {
+  const entry = sockets.get(userId);
+  if (entry) {
+    sockets.delete(userId);
+    try {
+      if (logout) await entry.socket.logout();
+      else entry.socket.end(undefined);
+    } catch (_) {}
+  }
+  const timer = retryTimers.get(userId);
+  if (timer) clearTimeout(timer);
+  retryTimers.delete(userId);
+}
+async function startSocket(userId, requestPairing) {
+  await stopSocket(userId, false);
+  const auth = await store.makeAuthState(userId, initAuthCreds);
+  const state = auth.state;
+  const user = await store.getUser(userId);
+  if (!user) throw new Error('Session not found.');
+  const socket = makeWASocket({
+    auth, logger, printQRInTerminal: false, markOnlineOnConnect: false,
+    syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
+  });
+  sockets.set(userId, { socket });
+  socket.ev.on('creds.update', async () => {
+    try { await auth.saveCreds(); }
+    catch (error) { console.error('Encrypted auth save failed:', error.message); }
+  });
+  socket.ev.on('connection.update', async update => {
+    if (update.connection === 'open') {
+      await store.updateUser(userId, { status: 'connected' });
+    } else if (update.connection === 'connecting') {
+      await store.updateUser(userId, { status: 'connecting' });
+    } else if (update.connection === 'close') {
+      const code = update.lastDisconnect && update.lastDisconnect.error &&
+        update.lastDisconnect.error.output && update.lastDisconnect.error.output.statusCode;
+      const loggedOut = code === DisconnectReason.loggedOut;
+      await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
+      sockets.delete(userId);
+      if (!loggedOut) {
+        const timer = setTimeout(() => {
+          startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
+        }, code === 515 ? 1200 : 8000);
+        retryTimers.set(userId, timer);
+      }
+    }
+  });
+  if (requestPairing && !state.creds.registered) {
+    if (!validPhone(user.phone)) throw new Error('Invalid phone number.');
+    const code = await socket.requestPairingCode(user.phone);
+    return String(code).replace(/[^0-9]/g, '').slice(0, 8);
+  }
+  return null;
+}
+
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'RAHMAN-XMD multi-user connection service' }));
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'gift', 'jawad.html')));
+app.use('/api', ownerSession);
+
+app.get('/api/session', async (req, res) => {
+  const user = await store.getUser(req.owner.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({ status: user ? user.status : 'new', phone: user && user.phone ? user.phone.slice(0, 3) + '••••' + user.phone.slice(-2) : null });
+});
+app.post('/api/pair', rateLimit, async (req, res) => {
+  const phone = String(req.body && req.body.phone || '');
+  if (!validPhone(phone)) return res.status(400).json({ message: 'Enter 8–15 digits including country code.' });
+  try {
+    const existing = await store.getUser(req.owner.id);
+    if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
+    await store.clearAuth(req.owner.id);
+    await store.updateUser(req.owner.id, { phone, status: 'connecting' });
+    const pairingCode = await startSocket(req.owner.id, true);
+    res.set('Cache-Control', 'no-store');
+    res.json({ pairingCode });
+  } catch (error) {
+    await store.updateUser(req.owner.id, { status: 'error' });
+    console.error('Pairing request failed:', error.message);
+    res.status(502).json({ message: 'Could not create a pairing code. Check the number and try again later.' });
+  }
+});
+app.post('/api/disconnect', rateLimit, async (req, res) => {
+  try {
+    await stopSocket(req.owner.id, true);
+    await store.clearAuth(req.owner.id);
+    await store.updateUser(req.owner.id, { status: 'disconnected' });
+    res.json({ status: 'disconnected' });
+  } catch (error) {
+    console.error('Disconnect failed:', error.message);
+    res.status(500).json({ message: 'Could not disconnect this session.' });
+  }
+});
+app.use((error, _req, res, _next) => {
+  console.error('HTTP request failed:', error.message);
+  res.status(500).json({ message: 'Internal server error.' });
+});
+
+async function restoreSessions() {
+  const ids = await store.listRestorableUsers();
+  for (const id of ids) {
+    try { await startSocket(id, false); }
+    catch (error) { console.error('Session restore failed:', error.message); }
+  }
+}
+async function main() {
+  await store.initStore();
+  await restoreSessions();
+  app.listen(PORT, '0.0.0.0', () => console.log('RAHMAN-XMD multi-user service listening on ' + PORT));
+}
+main().catch(error => {
+  console.error('Multi-user service startup failed:', error.message);
+  process.exit(1);
+});
+async function shutdown() {
+  for (const id of sockets.keys()) await stopSocket(id, false);
+  await store.pool.end();
+  process.exit(0);
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
