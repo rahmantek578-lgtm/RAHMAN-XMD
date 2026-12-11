@@ -118,9 +118,13 @@ async function getUser(userId) {
   return r.rows[0] || null;
 }
 async function listRestorableUsers() {
+  // Restore only sessions that are still expected to be active. A WhatsApp
+  // 401 marks the account disconnected; its rejected credentials must not be
+  // retried on every server restart. The user can request a fresh pairing.
   const r = await pool.query(
     "SELECT u.id FROM rahman_multi_users u JOIN rahman_multi_auth a " +
-    "ON a.user_id = u.id AND a.record_key = 'creds'"
+    "ON a.user_id = u.id AND a.record_key = 'creds' " +
+    "WHERE u.status IN ('connecting', 'connected')"
   );
   return r.rows.map(row => row.id);
 }
