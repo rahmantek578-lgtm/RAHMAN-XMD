@@ -34,10 +34,13 @@ Commands use the dot prefix and can be sent in groups:
 - `.settings`
 - `.antilink on/off`
 - `.antispam on/off`
+- `.antisticker on/off` (deletes all stickers while enabled)
+- `.antiinsult on/off` and `.badword add/remove <word>` (admin-managed exact substring list)
+- `.lang fa/en`
 - `.welcome on/off`
 - `.goodbye on/off`
 
-Only group admins can change group protection settings. Link and repeated-message removal only run when the bot account is a group admin. Anti-spam is a basic repeated-message filter, not a complete moderation classifier.
+Only group admins can change group protection settings. Link and repeated-message removal only run when the bot account is a group admin. Anti-spam is a basic repeated-message filter, not a complete moderation classifier. Anti-sticker removes every sticker while enabled. Anti-insult only checks the exact custom words entered by group admins; it does not detect spelling variants or context.
 
 ## Not yet included
 
