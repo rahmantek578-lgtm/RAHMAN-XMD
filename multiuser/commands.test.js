@@ -51,14 +51,14 @@ test('owner can use menu in a private self chat', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu');
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
 });
 
 test('short .m command opens the same menu as .menu', async () => {
   const h = makeHarness();
   await emitMessage(h, '.m');
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
 });
 
 test('owner can switch bot mode from private chat', async () => {
@@ -78,7 +78,7 @@ test('alive command reports bot uptime', async () => {
 test('repo command returns the RAHMAN-XMD repository', async () => {
   const h = makeHarness();
   await emitMessage(h, '.repo');
-  assert.match(h.sent[0].payload.text, /github.com\/rahmantek578-lgtm\/RAHMAN-XMD/);
+  assert.match(h.sent[0].payload.text, /github.com\/rahmantek578-lgtm\/RAHMAN-MD/);
 });
 
 test('jid command returns the current chat identifier', async () => {
