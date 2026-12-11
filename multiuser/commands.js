@@ -59,6 +59,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   if (command === 'link') command = 'linkgroup';
   if (command === 'ginfo') command = 'groupinfo';
   if (command === 'del') command = 'delete';
+  if (command === 'gpt4') command = 'gpt';
   const language = settings.language === 'en' ? 'en' : 'fa';
   let metadata = null;
   let senderAdmin = false;
@@ -152,7 +153,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
         answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       }
       if (!answer) throw new Error('The AI provider returned an empty response');
-      await socket.sendMessage(jid, { text: '🤖 RAHMAN-MD AI\\n\\n' + answer.slice(0, 3500) });
+      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI\\n\\n' + answer.slice(0, 3500) });
     } catch (error) {
       console.error('AI command error:', error.message);
       const missing = error.message.includes('_API_KEY is not configured');
@@ -179,7 +180,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     try {
       if (typeof socket.profilePictureUrl !== 'function') throw new Error('Profile picture lookup unavailable');
       const url = await socket.profilePictureUrl(target, 'image');
-      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-MD | Profile photo' });
+      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-XMD | Profile photo' });
     } catch {
       await sendText(socket, jid, '❌ عکس پروفایل در دسترس نیست یا کاربر عکس عمومی ندارد.', '❌ Profile photo is unavailable or not public.', language);
     }
@@ -213,17 +214,16 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const mode = await store.getBotMode();
     const faMenu = [
       '╭━━━━━━━━━━━━━━━━━━━━╮',
-      '       ✦  RAHMAN-MD  ✦',
+      '       ✦  RAHMAN-XMD  ✦',
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '✧ Owner: RAIS RAHMAN',
-      '✧ Commands: 36',
       '✧ Runtime: ' + duration,
       '✧ Prefix: .',
       '✧ Mode: ' + mode,
       '✧ Version: 7.0.0',
       '━━━━━━━━━━━━━━━━━━━━',
       '【 AI & TOOLS 】',
-      '◇ .ai / .gpt سوال — هوش مصنوعی (نیازمند کلید API)',
+      '◇ .ai / .gpt / .gpt4 سوال — هوش مصنوعی (نیازمند کلید API)',
       '◇ .gemini سوال — هوش مصنوعی جمینای (نیازمند کلید API)',
       '◇ .font متن — تغییر فونت',
       '◇ .fullpp — عکس پروفایل',
@@ -265,14 +265,13 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '✦ کانال ضد لینک:',
       'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
       '╰━━━━━━━━━━━━━━━━━━━━╯',
-      '      RAHMAN-MD | RAIS RAHMAN'
+      '      RAHMAN-XMD | RAIS RAHMAN'
     ].join('\n');
     const enMenu = [
       '╭━━━━━━━━━━━━━━━━━━━━╮',
-      '       ✦  RAHMAN-MD  ✦',
+      '       ✦  RAHMAN-XMD  ✦',
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '✧ Owner: RAIS RAHMAN',
-      '✧ Commands: 36',
       '✧ Runtime: ' + duration,
       '✧ Prefix: .',
       '✧ Mode: ' + mode,
@@ -321,7 +320,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '✦ Anti-link channel:',
       'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
       '╰━━━━━━━━━━━━━━━━━━━━╯',
-      '      RAHMAN-MD | RAIS RAHMAN'
+      '      RAHMAN-XMD | RAIS RAHMAN'
     ].join('\n');
     await sendText(socket, jid, faMenu, enMenu, language);
     return true;
