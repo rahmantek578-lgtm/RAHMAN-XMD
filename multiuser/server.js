@@ -90,7 +90,7 @@ async function startSocket(userId, requestPairing) {
     syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
   });
   sockets.set(userId, { socket });
-  commands.attach(socket, store);
+  commands.attach(socket, store, userId);
   socket.ev.on('creds.update', async () => {
     try { await auth.saveCreds(); }
     catch (error) { console.error('Encrypted auth save failed:', error.message); }
