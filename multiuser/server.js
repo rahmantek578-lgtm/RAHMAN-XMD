@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const pino = require('pino');
-const { default: makeWASocket, initAuthCreds, DisconnectReason } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, initAuthCreds, DisconnectReason, jidNormalizedUser } = require('@whiskeysockets/baileys');
 const store = require('./store');
 const commands = require('./commands');
 
@@ -16,6 +16,9 @@ const retryTimers = new Map();
 const activationNotified = new Set();
 const requestWindows = new Map();
 let shuttingDown = false;
+let instanceLeader = false;
+let leadershipCheckRunning = false;
+let leadershipTimer = null;
 const logger = pino({ level: 'silent' });
 const activationLogo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPacAAAEp0lEQVR42u2dPY7UQBCFva0lXBGTsBLBBqQkHAYJrgEiRHANkDgMCSkBARIkHIALEIy0Gs36p35eV1Xbr+KZsed99ara7bb76tHN44mRF40SEAABMAiAABgEQACM+Lge6Fyf/vok//CfZ2+H+FNXlS/EVIoPyqMcAKDoQ8CoAiBA95ok8gHIpf/74qP8Z598fzcEhjQAEt1Vivt5pJBIALAuPVB0G4xgDNEAVtQPkF6IIZJBHIAl6YN1l5OIwRABACj9688fJB/78ub9KBi6A5hVXy79heJCZW3fWsLQlUFfAA/Vl0h/Lp8hl/0/+BBDPwa9ANgS/6QURHTnIcKs0AWANvHvM7Sr9IYjBlgBD0ClfkDKOw3RmwEYgFb9ROnlZ9KVARLAhfqVE99vBRQDGACV+qWkN1sBwgADQKh+wcTXniScAQCAXP3i0gvPFsugUf2lyYylaY+L/+i8ldSofi4DVwk6P7BN/d8/fyRKfHv3HFWLzIWoodJ/OPVPJ7B5Dis+gJig9Ss+xdX31yJIIWop6pcKSSr0Y+AdBY2uPtwH3QFsQt6l+vJ+oDVBw6b/oOrLG9IsA48Jmjn902+ml4pzNVQmaDb191d8nCYwF6LmB7770t+1EDVU+jNsijWmf64JAI8oHVB91SwFAAAHP/2GQ9ejpL9k5tI5vDGbwKNAU6U/A96Km9lfDIhKriZ82PYLbMWN7Te3FTemf64J+KqC5CCAwgDYAALagNEBbACoNsASlBzDvK5moGUsdMAuALADx/RhiwPYgYF9mCWIPYAAGByG6uLlv6+qz3+7eUUHIEMrqASY+ZYnSxB7wOAmuL17npX+o/YASCSKvpMS1KMT0AEHyv3BACypJn9B68kE1ea1OAoaEABkUSoqtBmtcowqbHOUiwDOH/3ud9L7Dsmj9HsoQXVMwB7AK2GaIAZAqT5cIcx3CdcAjNWHq5lA+DIb9gD2gGN3AjsAtgF/A9gGMNzlWBETyN9m5ipB+zCBk0H3pyTLXkOiTJBLdBvAKJsyJprAo553FFSzCoWZwL9Ks2kx7nVmFPW/tC8TBVwHHNYEkEXKDZIsBxwOzapvsJEUwIitOHc4JFSsoZLlUCZApb8OwCbSggx6mEBS+uUFo5ltxeGQZ/CDGQUNUYiwJgAWHyOAEQsRygTY4oO5Dpg912oMICZYUt9Zii0ALiAPwcCZWEL1DYN1owP8DFQrZP3LaT0m6Ke+qwRJjgdhkLWY+aSvcL7BfKEK28Rn2t0uSlPIbmKuJiwpROP2g5i93LyjoL0yCNtJj3tJ6k6y4l6SKgYTd1PtBGDifsLpACbuqJ0OYOKe8ukAtAzuVYgkITxib/V7AZgW3tC1OR8QYAjhIWbH0z3uy/YCYLPCRXqiYGh/MCDxgwCYrTCrnZyH7VuRiR8HYFp+YaBhhlJ4OW3wzdI1fO/lIBEA4BiwkSV9NIB1DPEkVu5kRS6CigYwbe0oEYBh/SZi8BK0BAASDHAYkju3Kav/0gCoSBh4yO+V5666zAegxQCMCgteqwCIJFFqoXE5AJ1glF3dXRqAh8co6+lHArDL4LsiCIAAGARAAAwCOGb8B1kaOQYXaelgAAAAAElFTkSuQmCC', 'base64');
 const MAX_ACTIVE_SESSIONS = Math.max(1, Number(process.env.MAX_ACTIVE_SESSIONS || 5));
@@ -116,7 +119,7 @@ async function startSocket(userId, requestPairing) {
         if (!activationNotified.has(userId) && socket.user && socket.user.id) {
           activationNotified.add(userId);
           try {
-            const selfJid = String(socket.user.id).split(':')[0];
+            const selfJid = jidNormalizedUser(socket.user.id);
             await socket.sendMessage(selfJid, {
               image: activationLogo,
               caption: '✅ RAHMAN-XMD فعال شد!\\n\\nربات با موفقیت به واتساپ شما متصل گردید.\\nاکنون می‌توانید از قابلیت‌های ربات استفاده کنید.\\n\\n✅ RAHMAN-XMD is now active!\\nYour WhatsApp connection is successful. The bot is ready to use.'
@@ -245,6 +248,7 @@ app.get('/api/session', async (req, res) => {
   res.json({ status: user ? user.status : 'new', phone: user && user.phone ? user.phone.slice(0, 3) + '••••' + user.phone.slice(-2) : null });
 });
 app.post('/api/pair', rateLimit, async (req, res) => {
+  if (!instanceLeader || !store.hasInstanceLock()) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
   const phone = String(req.body && req.body.phone || '');
   if (!validPhone(phone)) return res.status(400).json({ message: 'Enter 8–15 digits including country code.' });
   try {
@@ -264,6 +268,7 @@ app.post('/api/pair', rateLimit, async (req, res) => {
   }
 });
 app.post('/api/disconnect', rateLimit, async (req, res) => {
+  if (!instanceLeader || !store.hasInstanceLock()) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
   try {
     await stopSocket(req.owner.id, true);
     await store.clearAuth(req.owner.id);
@@ -286,10 +291,34 @@ async function restoreSessions() {
     catch (error) { console.error('Session restore failed:', error.message); }
   }
 }
+async function checkInstanceLeadership() {
+  if (leadershipCheckRunning || shuttingDown) return;
+  leadershipCheckRunning = true;
+  try {
+    if (instanceLeader && !store.hasInstanceLock()) {
+      instanceLeader = false;
+      console.error('WhatsApp instance lock was lost; stopping local sockets to prevent duplicate sessions.');
+      for (const id of [...sockets.keys()]) await stopSocket(id, false);
+    }
+    if (!instanceLeader) {
+      const acquired = await store.tryAcquireInstanceLock();
+      if (acquired) {
+        instanceLeader = true;
+        console.log('WhatsApp session manager lock acquired; this instance owns WhatsApp connections.');
+        await restoreSessions();
+      }
+    }
+  } catch (error) {
+    console.error('WhatsApp instance leadership check failed:', error.message);
+  } finally {
+    leadershipCheckRunning = false;
+  }
+}
 async function main() {
   await store.initStore();
-  await restoreSessions();
   app.listen(PORT, '0.0.0.0', () => console.log('RAHMAN-XMD multi-user service listening on ' + PORT));
+  await checkInstanceLeadership();
+  leadershipTimer = setInterval(checkInstanceLeadership, 5000);
 }
 main().catch(error => {
   console.error('Multi-user service startup failed:', error.message);
@@ -297,9 +326,11 @@ main().catch(error => {
 });
 async function shutdown() {
   shuttingDown = true;
+  if (leadershipTimer) clearInterval(leadershipTimer);
   for (const timer of retryTimers.values()) clearTimeout(timer);
   retryTimers.clear();
-  for (const id of sockets.keys()) await stopSocket(id, false);
+  for (const id of [...sockets.keys()]) await stopSocket(id, false);
+  await store.releaseInstanceLock();
   await store.pool.end();
   process.exit(0);
 }
