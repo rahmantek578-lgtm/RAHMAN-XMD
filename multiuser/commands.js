@@ -124,7 +124,7 @@ async function handleCommand(socket, message, settings, saveSettings) {
 }
 
 async function handleMessage(socket, message, store, ownerId) {
-  if (!message || !message.message || message.key.fromMe || !message.key.remoteJid) return;
+  if (!message || !message.message || !message.key.remoteJid) return;
   const jid = message.key.remoteJid;
   if (!jid.endsWith('@g.us')) return;
   const settings = await store.getGroupSettings(ownerId, jid);
