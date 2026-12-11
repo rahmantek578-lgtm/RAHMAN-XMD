@@ -123,13 +123,13 @@ async function handleCommand(socket, message, settings, saveSettings) {
   return false;
 }
 
-async function handleMessage(socket, message, store) {
+async function handleMessage(socket, message, store, ownerId) {
   if (!message || !message.message || message.key.fromMe || !message.key.remoteJid) return;
   const jid = message.key.remoteJid;
   if (!jid.endsWith('@g.us')) return;
-  const settings = await store.getGroupSettings(jid);
+  const settings = await store.getGroupSettings(ownerId, jid);
   try {
-    if (await handleCommand(socket, message, settings, store.setGroupSettings)) return;
+    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next))) return;
     if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antiinsult) return;
     const sender = message.key.participant || '';
     const botJid = socket.user && socket.user.id;
@@ -171,15 +171,15 @@ async function handleMessage(socket, message, store) {
   }
 }
 
-function attach(socket, store) {
+function attach(socket, store, ownerId) {
   socket.ev.on('messages.upsert', async event => {
     for (const message of event.messages || []) {
-      await handleMessage(socket, message, store);
+      await handleMessage(socket, message, store, ownerId);
     }
   });
   socket.ev.on('group-participants.update', async event => {
     try {
-      const settings = await store.getGroupSettings(event.id);
+      const settings = await store.getGroupSettings(ownerId, event.id);
       const action = event.action;
       if (action !== 'add' && action !== 'remove') return;
       const enabled = action === 'add' ? settings.welcome : settings.goodbye;
