@@ -35,7 +35,7 @@ function makeHarness(initialMode = 'public') {
 async function emitMessage(harness, text, fromMe = true, jid = '15550000000@s.whatsapp.net') {
   harness.socket.ev.emit('messages.upsert', {
     type: 'notify',
-    messages: [{ key: { remoteJid: jid, fromMe }, message: { conversation: text } }]
+    messages: [{ key: { remoteJid: jid, fromMe, ...(jid.endsWith('@g.us') ? { participant: '15550000000@s.whatsapp.net' } : {}) }, message: { conversation: text } }]
   });
   await new Promise(resolve => setImmediate(resolve));
 }
@@ -65,7 +65,21 @@ test('unsupported commands receive an explicit response instead of silence', asy
   assert.match(h.sent[0].payload.text, /فعال نیست/);
 });
 
-test('group tagall mentions all group members', async () => {\n  const h = makeHarness();\n  await emitMessage(h, '.tagall', true, '12345@g.us');\n  assert.equal(h.sent.length, 1);\n  assert.deepEqual(h.sent[0].payload.mentions, ['15550000000@s.whatsapp.net', '15550000001@s.whatsapp.net']);\n});\n\ntest('group promote calls the Baileys participant action', async () => {\n  const h = makeHarness();\n  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{ key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true }, message: { extendedTextMessage: { text: '.promote', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } } }] });\n  await new Promise(resolve => setImmediate(resolve));\n  assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'promote' });\n});\n\ntest('non-owner private messages do not execute bot commands', async () => {
+test('group tagall mentions all group members', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.tagall', true, '12345@g.us');
+  assert.equal(h.sent.length, 1);
+  assert.deepEqual(h.sent[0].payload.mentions, ['15550000001@s.whatsapp.net']);
+});
+
+test('group promote calls the Baileys participant action', async () => {
+  const h = makeHarness();
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{ key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true }, message: { extendedTextMessage: { text: '.promote', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } } }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'promote' });
+});
+
+test('non-owner private messages do not execute bot commands', async () => {
   const h = makeHarness();
   await emitMessage(h, '.ping', false);
   assert.equal(h.sent.length, 0);
