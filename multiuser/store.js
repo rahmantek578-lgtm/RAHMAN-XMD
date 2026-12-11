@@ -1,0 +1,135 @@
+'use strict';
+const crypto = require('node:crypto');
+const { Pool } = require('pg');
+const { BufferJSON } = require('@whiskeysockets/baileys');
+
+const databaseUrl = process.env.DATABASE_URL;
+const encryptionKey = Buffer.from(process.env.SESSION_ENCRYPTION_KEY || '', 'base64');
+if (!databaseUrl) throw new Error('DATABASE_URL is required for multi-user mode.');
+if (encryptionKey.length !== 32) throw new Error('SESSION_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
+
+const pool = new Pool({
+  connectionString: databaseUrl,
+  ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: false },
+  max: Number(process.env.DB_POOL_MAX || 10),
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+});
+function seal(value) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', encryptionKey, iv);
+  const plain = Buffer.from(JSON.stringify(value, BufferJSON.replacer), 'utf8');
+  const encrypted = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return [iv.toString('base64'), cipher.getAuthTag().toString('base64'), encrypted.toString('base64')].join('.');
+}
+function unseal(payload) {
+  const [iv, tag, body] = String(payload).split('.');
+  if (!iv || !tag || !body) throw new Error('Invalid encrypted session record.');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', encryptionKey, Buffer.from(iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(tag, 'base64'));
+  const plain = Buffer.concat([decipher.update(Buffer.from(body, 'base64')), decipher.final()]);
+  return JSON.parse(plain.toString('utf8'), BufferJSON.reviver);
+}
+async function initStore() {
+  await pool.query(
+    'CREATE TABLE IF NOT EXISTS rahman_multi_users (' +
+    'id UUID PRIMARY KEY, token_hash CHAR(64) UNIQUE NOT NULL, phone VARCHAR(20), ' +
+    "status VARCHAR(20) NOT NULL DEFAULT 'new', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), " +
+    'updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())'
+  );
+  await pool.query(
+    'CREATE TABLE IF NOT EXISTS rahman_multi_auth (' +
+    'user_id UUID NOT NULL REFERENCES rahman_multi_users(id) ON DELETE CASCADE, ' +
+    'record_key TEXT NOT NULL, payload TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
+    'PRIMARY KEY (user_id, record_key))'
+  );
+  await pool.query('CREATE INDEX IF NOT EXISTS rahman_multi_users_status_idx ON rahman_multi_users(status)');
+}
+async function findOrCreateUser(tokenHash, newId) {
+  const found = await pool.query('SELECT id, phone, status FROM rahman_multi_users WHERE token_hash = $1', [tokenHash]);
+  if (found.rowCount) return found.rows[0];
+  const inserted = await pool.query(
+    'INSERT INTO rahman_multi_users (id, token_hash) VALUES ($1, $2) ' +
+    'ON CONFLICT (token_hash) DO UPDATE SET updated_at = NOW() RETURNING id, phone, status',
+    [newId, tokenHash]
+  );
+  return inserted.rows[0];
+}
+async function updateUser(userId, patch) {
+  const fields = [], values = [userId];
+  if (Object.hasOwn(patch, 'phone')) { values.push(patch.phone); fields.push('phone = $' + values.length); }
+  if (Object.hasOwn(patch, 'status')) { values.push(patch.status); fields.push('status = $' + values.length); }
+  if (fields.length) await pool.query('UPDATE rahman_multi_users SET ' + fields.join(', ') + ', updated_at = NOW() WHERE id = $1', values);
+}
+async function getUser(userId) {
+  const r = await pool.query('SELECT id, phone, status FROM rahman_multi_users WHERE id = $1', [userId]);
+  return r.rows[0] || null;
+}
+async function listRestorableUsers() {
+  const r = await pool.query(
+    "SELECT u.id FROM rahman_multi_users u JOIN rahman_multi_auth a " +
+    "ON a.user_id = u.id AND a.record_key = 'creds' WHERE u.status IN ('connected', 'connecting')"
+  );
+  return r.rows.map(row => row.id);
+}
+async function readRecord(userId, key) {
+  const r = await pool.query('SELECT payload FROM rahman_multi_auth WHERE user_id = $1 AND record_key = $2', [userId, key]);
+  return r.rowCount ? unseal(r.rows[0].payload) : null;
+}
+async function writeRecord(userId, key, value) {
+  await pool.query(
+    'INSERT INTO rahman_multi_auth (user_id, record_key, payload) VALUES ($1, $2, $3) ' +
+    'ON CONFLICT (user_id, record_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()',
+    [userId, key, seal(value)]
+  );
+}
+async function clearAuth(userId) {
+  await pool.query('DELETE FROM rahman_multi_auth WHERE user_id = $1', [userId]);
+}
+function makeAuthState(userId, initAuthCreds) {
+  return (async () => {
+    const state = {
+      creds: await readRecord(userId, 'creds') || initAuthCreds(),
+      keys: {
+        async get(type, ids) {
+          const out = {};
+          if (!ids.length) return out;
+          const recordKeys = ids.map(id => type + ':' + id);
+          const r = await pool.query(
+            'SELECT record_key, payload FROM rahman_multi_auth WHERE user_id = $1 AND record_key = ANY($2::text[])',
+            [userId, recordKeys]
+          );
+          for (const row of r.rows) out[row.record_key.slice(type.length + 1)] = unseal(row.payload);
+          return out;
+        },
+        async set(data) {
+          const client = await pool.connect();
+          try {
+            await client.query('BEGIN');
+            for (const [type, entries] of Object.entries(data)) {
+              for (const [id, value] of Object.entries(entries)) {
+                const key = type + ':' + id;
+                if (value === null || value === undefined) {
+                  await client.query('DELETE FROM rahman_multi_auth WHERE user_id = $1 AND record_key = $2', [userId, key]);
+                } else {
+                  await client.query(
+                    'INSERT INTO rahman_multi_auth (user_id, record_key, payload) VALUES ($1, $2, $3) ' +
+                    'ON CONFLICT (user_id, record_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()',
+                    [userId, key, seal(value)]
+                  );
+                }
+              }
+            }
+            await client.query('COMMIT');
+          } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+          } finally { client.release(); }
+        },
+        async clear() { await clearAuth(userId); }
+      }
+    };
+    return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
+  })();
+}
+module.exports = { pool, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState };
