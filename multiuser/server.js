@@ -14,6 +14,7 @@ const sockets = new Map();
 const retryTimers = new Map();
 const requestWindows = new Map();
 const logger = pino({ level: 'silent' });
+const MAX_ACTIVE_SESSIONS = Math.max(1, Number(process.env.MAX_ACTIVE_SESSIONS || 5));
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -130,12 +131,14 @@ app.post('/api/pair', rateLimit, async (req, res) => {
   try {
     const existing = await store.getUser(req.owner.id);
     if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
+    if (!sockets.has(req.owner.id) && sockets.size >= MAX_ACTIVE_SESSIONS) return res.status(503).json({ message: 'The service is at its current session limit. Try again later.' });
     await store.clearAuth(req.owner.id);
     await store.updateUser(req.owner.id, { phone, status: 'connecting' });
     const pairingCode = await startSocket(req.owner.id, true);
     res.set('Cache-Control', 'no-store');
     res.json({ pairingCode });
   } catch (error) {
+    await stopSocket(req.owner.id, false);
     await store.updateUser(req.owner.id, { status: 'error' });
     console.error('Pairing request failed:', error.message);
     res.status(502).json({ message: 'Could not create a pairing code. Check the number and try again later.' });
@@ -159,7 +162,7 @@ app.use((error, _req, res, _next) => {
 
 async function restoreSessions() {
   const ids = await store.listRestorableUsers();
-  for (const id of ids) {
+  for (const id of ids.slice(0, MAX_ACTIVE_SESSIONS)) {
     try { await startSocket(id, false); }
     catch (error) { console.error('Session restore failed:', error.message); }
   }
