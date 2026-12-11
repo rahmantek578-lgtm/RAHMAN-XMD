@@ -2,9 +2,9 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-# Native dependencies such as isolated-vm need a C++ compiler and Python.
+# Native dependencies and Git are required by some npm packages.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 make g++ \
+    && apt-get install -y --no-install-recommends python3 make g++ git \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package*.json ./
