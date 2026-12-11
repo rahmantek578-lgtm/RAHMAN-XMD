@@ -22,7 +22,7 @@ npm test
 npm start
 ```
 
-The service serves the bilingual panel at `/`, a health endpoint at `/health`, and the session API under `/api`. PostgreSQL tables are created during startup. WhatsApp credentials and Signal keys are encrypted with AES-256-GCM before being stored. A random HttpOnly, Secure, SameSite cookie isolates each browser's session.
+The service serves the bilingual panel at `/`, a health endpoint at `/health`, and the session API under `/api`. PostgreSQL tables are created during startup. Group settings are isolated per connected account, so one account cannot overwrite another account's moderation configuration. WhatsApp credentials and Signal keys are encrypted with AES-256-GCM before being stored. A random HttpOnly, Secure, SameSite cookie isolates each browser's session.
 
 ## Group commands
 
