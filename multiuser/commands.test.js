@@ -18,7 +18,10 @@ function makeHarness(initialMode = 'public') {
     async groupParticipantsUpdate(jid, targets, action) { socket.lastGroupAction = { jid, targets, action }; },
     async groupUpdateSubject(jid, subject) { socket.lastSubject = subject; },
     async groupUpdateDescription(jid, description) { socket.lastDescription = description; },
-    async groupInviteCode() { return 'testInviteCode'; }
+    async groupInviteCode() { return 'testInviteCode'; },
+    async groupSettingUpdate(jid, setting) { socket.lastGroupSetting = { jid, setting }; },
+    async groupRevokeInvite(jid) { socket.revokedGroup = jid; },
+    async groupLeave(jid) { socket.leftGroup = jid; }
   };
   const store = {
     async getBotMode() { return mode; },
@@ -84,6 +87,18 @@ test('group promote calls the Baileys participant action', async () => {
   h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{ key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true }, message: { extendedTextMessage: { text: '.promote', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } } }] });
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'promote' });
+});
+
+test('group mute restricts messages to admins', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.mute', true, '12345@g.us');
+  assert.deepEqual(h.socket.lastGroupSetting, { jid: '12345@g.us', setting: 'announcement' });
+});
+
+test('group revoke resets the invite link', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.revoke', true, '12345@g.us');
+  assert.equal(h.socket.revokedGroup, '12345@g.us');
 });
 
 test('non-owner private messages do not execute bot commands', async () => {
