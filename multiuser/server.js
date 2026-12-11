@@ -14,6 +14,7 @@ const COOKIE_AGE = 30 * 24 * 60 * 60 * 1000;
 const sockets = new Map();
 const retryTimers = new Map();
 const requestWindows = new Map();
+let shuttingDown = false;
 const logger = pino({ level: 'silent' });
 const MAX_ACTIVE_SESSIONS = Math.max(1, Number(process.env.MAX_ACTIVE_SESSIONS || 5));
 
@@ -106,7 +107,7 @@ async function startSocket(userId, requestPairing) {
         const loggedOut = code === DisconnectReason.loggedOut;
         await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
         sockets.delete(userId);
-        if (!loggedOut) {
+        if (!loggedOut && !shuttingDown) {
           const timer = setTimeout(() => {
             startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
           }, code === 515 ? 1200 : 8000);
@@ -221,6 +222,9 @@ main().catch(error => {
   process.exit(1);
 });
 async function shutdown() {
+  shuttingDown = true;
+  for (const timer of retryTimers.values()) clearTimeout(timer);
+  retryTimers.clear();
   for (const id of sockets.keys()) await stopSocket(id, false);
   await store.pool.end();
   process.exit(0);
