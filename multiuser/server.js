@@ -95,22 +95,26 @@ async function startSocket(userId, requestPairing) {
     catch (error) { console.error('Encrypted auth save failed:', error.message); }
   });
   socket.ev.on('connection.update', async update => {
-    if (update.connection === 'open') {
-      await store.updateUser(userId, { status: 'connected' });
-    } else if (update.connection === 'connecting') {
-      await store.updateUser(userId, { status: 'connecting' });
-    } else if (update.connection === 'close') {
-      const code = update.lastDisconnect && update.lastDisconnect.error &&
-        update.lastDisconnect.error.output && update.lastDisconnect.error.output.statusCode;
-      const loggedOut = code === DisconnectReason.loggedOut;
-      await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
-      sockets.delete(userId);
-      if (!loggedOut) {
-        const timer = setTimeout(() => {
-          startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
-        }, code === 515 ? 1200 : 8000);
-        retryTimers.set(userId, timer);
+    try {
+      if (update.connection === 'open') {
+        await store.updateUser(userId, { status: 'connected' });
+      } else if (update.connection === 'connecting') {
+        await store.updateUser(userId, { status: 'connecting' });
+      } else if (update.connection === 'close') {
+        const code = update.lastDisconnect && update.lastDisconnect.error &&
+          update.lastDisconnect.error.output && update.lastDisconnect.error.output.statusCode;
+        const loggedOut = code === DisconnectReason.loggedOut;
+        await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
+        sockets.delete(userId);
+        if (!loggedOut) {
+          const timer = setTimeout(() => {
+            startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
+          }, code === 515 ? 1200 : 8000);
+          retryTimers.set(userId, timer);
+        }
       }
+    } catch (error) {
+      console.error('Connection state update failed:', error.message);
     }
   });
   if (requestPairing && !state.creds.registered) {
