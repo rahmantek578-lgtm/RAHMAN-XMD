@@ -82,6 +82,7 @@ async function startSocket(userId, requestPairing) {
   if (!user) throw new Error('Session not found.');
   const socket = makeWASocket({
     auth: state, logger, printQRInTerminal: false, markOnlineOnConnect: false,
+    browser: ['Ubuntu', 'Chrome', '20.0.04'],
     syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
   });
   sockets.set(userId, { socket });
@@ -133,7 +134,7 @@ async function startSocket(userId, requestPairing) {
           const code = String(await socket.requestPairingCode(user.phone)).toUpperCase();
           // Baileys pairing codes are 8-character Crockford-style codes, not
           // necessarily eight decimal digits. Preserve letters exactly.
-          if (!/^[0-9A-HJKMNP-TV-Z]{8}$/.test(code)) {
+          if (!/^[1-9A-HJKMNP-TV-Z]{8}$/.test(code)) {
             throw new Error('WhatsApp returned an invalid pairing code.');
           }
           finish(null, code);
