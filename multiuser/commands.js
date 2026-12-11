@@ -747,8 +747,15 @@ async function handleMessage(socket, message, store, ownerId) {
       }
       return;
     }
-    if (settings.antiinsult && body && (settings.blockedWords || []).some(word => word && body.toLowerCase().includes(word))) {
+    const blockedWords = (Array.isArray(settings.blockedWords) ? settings.blockedWords : [])
+      .map(word => String(word || '').trim().toLowerCase())
+      .filter(Boolean);
+    if (settings.antiinsult && body && blockedWords.some(word => body.toLowerCase().includes(word))) {
       await socket.sendMessage(jid, { delete: message.key });
+      await sendText(socket, jid,
+        '⚠️ هشدار ضد دشنام: لطفاً از واژه‌های توهین‌آمیز استفاده نکنید. پیام حذف شد.',
+        '⚠️ Anti-insult warning: Please avoid abusive words. The message was deleted.',
+        settings.language === 'en' ? 'en' : 'fa');
       return;
     }
     if (settings.antilink && LINK_PATTERN.test(body)) {
