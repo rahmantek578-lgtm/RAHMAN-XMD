@@ -123,13 +123,19 @@ async function startSocket(userId, requestPairing) {
         // conflict during Render rolling deploys. A conflict is recoverable and
         // must not erase the saved session or exclude it from session restore.
         const conflict = /conflict/i.test(reason);
-        const loggedOut = code === DisconnectReason.loggedOut && !conflict;
+        const explicitLogout = /logged out|device (was )?removed|session replaced/i.test(reason);
+        // Treat generic 401 "Connection Failure" as transient; only clear the
+        // retained session when WhatsApp explicitly reports a logout/revocation.
+        const loggedOut = code === DisconnectReason.loggedOut && explicitLogout && !conflict;
+        const disconnectError = update.lastDisconnect && update.lastDisconnect.error;
+        const output = disconnectError && disconnectError.output;
         console.warn('WhatsApp session closed:', userId, 'code:', code || 'unknown',
-          'loggedOut:', loggedOut, 'conflict:', conflict, 'reason:', reason);
+          'loggedOut:', loggedOut, 'conflict:', conflict, 'reason:', reason,
+          'details:', output ? JSON.stringify({ statusCode: output.statusCode, payload: output.payload }) : 'none');
         await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
         sockets.delete(userId);
         if (!loggedOut && !shuttingDown) {
-          const retryDelay = conflict ? 15000 : (code === 515 ? 1200 : 8000);
+          const retryDelay = conflict ? 15000 : (code === 401 ? 30000 : (code === 515 ? 1200 : 8000));
           const timer = setTimeout(() => {
             startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
           }, retryDelay);
