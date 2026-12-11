@@ -175,7 +175,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '      RAHMAN-MD | RAIS RAHMAN'
-    ].join('\\n');
+    ].join('\n');
     const enMenu = [
       '╭━━━━━━━━━━━━━━━━━━━━╮',
       '       ✦  RAHMAN-MD  ✦',
@@ -224,7 +224,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '      RAHMAN-MD | RAIS RAHMAN'
-    ].join('\\n');
+    ].join('\n');
     await sendText(socket, jid, faMenu, enMenu, language);
     return true;
   }
