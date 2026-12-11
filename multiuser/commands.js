@@ -677,6 +677,9 @@ async function handleMessage(socket, message, store, ownerId) {
       return;
     }
 
+    // Never moderate group admins: their links and messages are exempt.
+    if (isAdmin(metadata, sender)) return;
+
     const body = getText(message);
     if (settings.antisticker && message.message.stickerMessage) {
       await socket.sendMessage(jid, { delete: message.key });
