@@ -90,6 +90,7 @@ async function handleMessage(socket, message, store) {
   const settings = await store.getGroupSettings(jid);
   try {
     if (await handleCommand(socket, message, settings, store.setGroupSettings)) return;
+    if (!settings.antilink && !settings.antispam) return;
     const sender = message.key.participant || '';
     const botJid = socket.user && socket.user.id;
     const metadata = await socket.groupMetadata(jid);
