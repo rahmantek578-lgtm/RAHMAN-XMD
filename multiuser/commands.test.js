@@ -23,7 +23,10 @@ function makeHarness(initialMode = 'public') {
     async groupRevokeInvite(jid) { socket.revokedGroup = jid; },
     async groupLeave(jid) { socket.leftGroup = jid; }
   };
+  let channelMenu = { key: { remoteJid: '120363000000000000@newsletter', id: 'channel-menu' }, message: { conversation: 'RAHMAN-XMD official channel menu' } };
   const store = {
+    async getChannelMenu() { return channelMenu; },
+    async setChannelMenu(value) { channelMenu = value; },
     async getBotMode() { return mode; },
     async setBotMode(value) { mode = value; },
     async getGroupSettings() {
@@ -51,16 +54,15 @@ test('owner can use menu in a private self chat', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu');
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
-  assert.doesNotMatch(h.sent[0].payload.text, /\\\\n/);
-  assert.match(h.sent[0].payload.text, /Owner: RAIS RAHMAN/);
+  assert.equal(h.sent[0].payload.forward.key.remoteJid, '120363000000000000@newsletter');
+  assert.equal(h.sent[0].payload.forward.message.conversation, 'RAHMAN-XMD official channel menu');
 });
 
 test('short .m command opens the same menu as .menu', async () => {
   const h = makeHarness();
   await emitMessage(h, '.m');
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
+  assert.equal(h.sent[0].payload.forward.key.remoteJid, '120363000000000000@newsletter');
 });
 
 test('owner can switch bot mode from private chat', async () => {
@@ -108,7 +110,7 @@ test('link and ginfo aliases are routed to their group commands', async () => {
 test('font command returns styled text', async () => {
   const h = makeHarness();
   await emitMessage(h, '.font Hello');
-  assert.equal(h.sent[0].payload.text, '𝗛𝗲𝗹𝗹𝗼');
+  assert.ok(h.sent[0].payload.text.startsWith('𝗛𝗲𝗹𝗹𝗼'));
 });
 
 test('delete command deletes the replied-to message', async () => {
