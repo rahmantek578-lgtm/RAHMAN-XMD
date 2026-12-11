@@ -1,141 +1,46 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080914">
-<title>RAHMAN-XMD | Multi-User WhatsApp Panel</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11101b"><title>RAHMAN-XMD | پنل اتصال واتساپ</title>
 <style>
-:root{color-scheme:dark;--bg:#080914;--panel:#111426;--line:#292e49;--cyan:#58e8ff;--violet:#a78bfa;--muted:#a7afc5;--green:#49dda6;--amber:#f5c66c;--red:#ff8294}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 82% -8%,#29204d 0,transparent 38%),radial-gradient(ellipse at 0 48%,#102c3b 0,transparent 36%),var(--bg);color:#f5f6ff;font-family:Tahoma,"Segoe UI",sans-serif}
-.shell{width:min(1060px,100%);margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border:1px solid var(--line);border-radius:18px;background:#111426e8}
-.brand{display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#08101b;font-weight:1000;font-size:19px}.brand h1{font-size:18px;margin:0;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:5px;direction:ltr}
-.actions{display:flex;align-items:center;gap:9px}.lang,.btn{border:1px solid #3b4261;border-radius:11px;padding:10px 13px;background:#1a2037;color:#f4f5ff;font-weight:700;cursor:pointer}.lang{font-size:12px}.hero{margin:20px 0;padding:28px;border:1px solid #3b3558;border-radius:22px;background:linear-gradient(115deg,#151a30ed,#17132bed 65%,#25152ded);box-shadow:0 18px 55px #0005}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--cyan);direction:ltr}.hero h2{font-size:clamp(24px,5vw,36px);margin:12px 0}.hero p{color:#c0c7da;line-height:2;font-size:13px;max-width:700px;margin:0}
-.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.card{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#15192b,#101322);padding:20px}.card h3{font-size:16px;margin:0 0 8px}.sub{color:var(--muted);font-size:11px;line-height:1.9;margin:0 0 17px}.field{display:block;color:#dce2f4;font-size:12px;margin:0 0 8px}.phone{width:100%;border:1px solid #39415f;background:#090d1b;color:white;border-radius:12px;padding:15px;font-size:16px;outline:none;direction:ltr;text-align:left}.phone:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #58e8ff18}.hint{font-size:10px;color:var(--muted);line-height:1.8;margin:8px 0 15px}.btn.primary{width:100%;border:0;background:linear-gradient(100deg,var(--cyan),#aaa2ff);color:#07121b;padding:14px}.btn:disabled{opacity:.55;cursor:not-allowed}.result{display:none;margin-top:15px;border:1px solid #34415b;background:#0c1222;border-radius:13px;padding:15px}.result.show{display:block}.code{font-size:27px;letter-spacing:7px;font-weight:900;text-align:center;color:var(--cyan);direction:ltr;margin:12px 0}.status{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#0d1221;margin-top:14px;font-size:12px}.dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px currentColor}.dot.online{background:var(--green)}.dot.error{background:var(--red)}.smallbtn{border:1px solid #3b4261;background:#1b223a;color:#f4f5ff;padding:9px 12px;border-radius:10px;font-size:11px;cursor:pointer}.steps{display:grid;gap:12px}.step{display:flex;gap:12px;align-items:flex-start}.num{width:27px;height:27px;flex:0 0 27px;border-radius:9px;display:grid;place-items:center;background:#202c46;color:var(--cyan);font-weight:bold;font-size:12px}.step b{display:block;font-size:12px;margin:2px 0 5px}.step span{display:block;color:var(--muted);font-size:10px;line-height:1.8}.notice{margin-top:15px;padding:13px 15px;border:1px solid #5a4b2e;background:#211d15;border-radius:13px;color:#e9d29a;font-size:10px;line-height:1.9}.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.links a{color:var(--cyan);font-size:11px;text-decoration:none}footer{text-align:center;color:#747e98;font-size:10px;padding:24px 8px 8px;line-height:2}
-[dir=ltr] .phone{text-align:left}[dir=ltr] .hero p,[dir=ltr] .sub,[dir=ltr] .hint,[dir=ltr] .notice{text-align:left}
-@media(max-width:760px){.shell{padding:12px}.top{padding:11px}.brand h1{font-size:15px}.layout{grid-template-columns:1fr}.hero{padding:22px 18px}.card{padding:17px}}
+:root{color-scheme:dark;--bg:#11101b;--panel:#191726;--panel2:#211c31;--line:#39334d;--purple:#8b78ef;--purple2:#6444a7;--text:#f5f1ff;--muted:#aaa4b9;--green:#13c9a6;--red:#ff7185;--gold:#ffbd55}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 20% 30%,#28244c 0,transparent 38%),radial-gradient(ellipse at 82% 78%,#4a2144 0,transparent 42%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif;min-height:100vh}
+button,input{font:inherit}a{color:inherit;text-decoration:none}.top{height:78px;position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1120px)/2));background:#151321ed;border-bottom:1px solid #ffffff18;backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:13px}.logo{height:52px;width:52px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,#7776ed,#914fc0);box-shadow:0 8px 28px #7560df55;font-size:27px;font-weight:bold}.brand strong{font-size:18px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.actions{display:flex;gap:10px}.round{height:46px;width:46px;border-radius:50%;border:1px solid #ffffff20;background:#ffffff0b;color:white;font-size:20px;cursor:pointer}.wrap{width:min(1080px,100%);margin:auto;padding:28px 22px 0}.hero{text-align:center;padding:28px 10px 18px}.hero .logo{height:88px;width:88px;border-radius:50%;font-size:42px;margin:0 auto 16px}.hero h1{font-size:clamp(26px,5vw,38px);margin:0 0 9px;color:#9b8aff}.hero p{color:#c5bfd2;line-height:2;margin:0 auto;max-width:650px;font-size:14px}
+.pair-card{max-width:760px;margin:24px auto 30px;padding:26px;border:1px solid #6455a0;border-radius:28px;background:linear-gradient(145deg,#191728f5,#211a31f5);box-shadow:0 18px 60px #0005}.server{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px;border:1px solid #5a4c85;border-radius:22px;background:#28243c;margin-bottom:20px}.server-title{font-size:17px;font-weight:bold;margin-bottom:10px}.server-stats{display:flex;gap:22px;color:var(--muted);font-size:12px}.server-stats b{display:block;color:white;font-size:17px;margin-top:5px}.online{color:var(--green)}.server-pill{border:1px solid #5d5279;border-radius:14px;padding:13px 16px;background:#ffffff0b;white-space:nowrap;font-size:13px}.info{border:1px solid #176d66;border-radius:19px;background:#102c31a8;margin:16px 0 22px;overflow:hidden}.info-main{display:flex;gap:13px;padding:17px;line-height:2;color:#d8d4e2;font-size:13px}.info-icon{color:var(--green);font-size:21px}.accordion-toggle{width:100%;border:0;border-top:1px solid #ffffff15;background:#ffffff08;color:#42d8bc;padding:14px;cursor:pointer}.instructions{display:none;padding:4px 20px 18px;color:#d4cfdf;font-size:12px;line-height:2.2}.instructions.open{display:block}.field-label{display:block;margin:17px 0 9px;font-size:14px}.phone{width:100%;padding:18px;border:1px solid #554b62;border-radius:18px;background:#302638;color:white;font-size:17px;direction:ltr;text-align:left;outline:none}.phone:focus{border-color:#9b82ef;box-shadow:0 0 0 3px #9b82ef20}.hint{font-size:12px;color:var(--muted);margin:9px 0 18px;line-height:1.9}.primary{width:100%;border:0;border-radius:17px;padding:18px;background:linear-gradient(100deg,#7565e8,#71429e);color:white;font-weight:bold;font-size:17px;cursor:pointer;box-shadow:0 9px 28px #7357d955}.primary:disabled{opacity:.55}.result{display:none;margin-top:16px;padding:17px;border:1px solid #61518b;border-radius:16px;background:#100f19;text-align:center}.result.show{display:block}.code{font-size:28px;letter-spacing:7px;color:#a99aff;font-weight:bold;margin:13px 0;direction:ltr}.secondary{border:1px solid #554b70;border-radius:10px;background:#28243a;color:white;padding:10px 16px;cursor:pointer}.status{display:flex;align-items:center;gap:9px;margin-top:15px;color:var(--muted);font-size:12px}.dot{height:9px;width:9px;border-radius:50%;background:var(--gold)}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.section{margin:54px auto;max-width:900px}.section h2{text-align:center;font-size:24px;margin:0 0 12px}.section>p{text-align:center;color:var(--muted);line-height:2;font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:22px}.tile{padding:22px;border:1px solid #51456f;border-radius:20px;background:#1b1728d9}.tile .ico{width:48px;height:48px;border-radius:14px;background:#30294a;display:grid;place-items:center;color:#9a8aff;font-size:22px;margin-bottom:15px}.tile h3{font-size:16px;margin:0 0 9px}.tile p{font-size:12px;line-height:2;color:var(--muted);margin:0}.faq{max-width:760px;margin:20px auto}.faq details{border:1px solid #ffffff18;background:#ffffff08;border-radius:15px;margin:10px 0;padding:16px 18px}.faq summary{cursor:pointer;font-size:14px}.faq p{color:var(--muted);font-size:12px;line-height:2;margin:13px 0 0}.footer{border-top:1px solid #ffffff18;text-align:center;padding:28px 15px 38px;color:#aaa2b4;font-size:12px;line-height:2}.drawer{position:fixed;inset:0;z-index:30;display:none;background:#0009}.drawer.open{display:block}.drawer-panel{margin-right:auto;width:min(340px,86vw);height:100%;padding:25px;background:#171522;border-left:1px solid #ffffff20;box-shadow:0 0 40px #0008}.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}.drawer a{display:block;padding:17px 10px;border-bottom:1px solid #ffffff10;color:#e8e2f2}.drawer a span{color:#9787ef;margin-left:10px}
+@media(max-width:680px){.top{height:70px;padding:0 16px}.brand strong{font-size:16px}.wrap{padding:18px 14px 0}.hero{padding-top:22px}.pair-card{padding:17px;border-radius:22px}.server{padding:14px;align-items:flex-start;flex-direction:column}.server-stats{gap:17px}.server-pill{width:100%;text-align:center}.grid{grid-template-columns:1fr}.section{margin:42px auto}.section h2{font-size:21px}.hero p{font-size:13px}}
 </style>
 </head>
 <body>
-<div class="shell">
-<header class="top">
- <div class="brand"><div class="mark">RX</div><div><h1>RAHMAN-XMD</h1><small>WHATSAPP MULTI-USER PLATFORM</small></div></div>
- <div class="actions"><button class="lang" id="langBtn" type="button">English</button></div>
-</header>
-<section class="hero">
- <div class="eyebrow">SMART • PRIVATE • MULTI-DEVICE</div>
- <h2 data-fa="پنل اتصال ربات واتساپ رحمان" data-en="RAHMAN WhatsApp Connection Panel">پنل اتصال ربات واتساپ رحمان</h2>
- <p data-fa="شمارهٔ واتساپ خودت را وارد کن و حساب خودت را به‌صورت جداگانه متصل کن. اطلاعات هر کاربر باید مستقل و خصوصی نگهداری شود." data-en="Enter your own WhatsApp number and connect your account separately. Each user's session must remain isolated and private.">شمارهٔ واتساپ خودت را وارد کن و حساب خودت را به‌صورت جداگانه متصل کن. اطلاعات هر کاربر باید مستقل و خصوصی نگهداری شود.</p>
+<header class="top"><a class="brand" href="#"><div class="logo">⚡</div><div><strong>RAHMAN-XMD</strong><small>دستیار هوشمند واتساپ | WhatsApp Assistant</small></div></a><div class="actions"><button class="round" id="themeBtn" aria-label="تغییر رنگ">◐</button><button class="round" id="menuBtn" aria-label="باز کردن منو">☰</button></div></header>
+<div class="drawer" id="drawer"><div class="drawer-panel"><div class="drawer-head"><b>منو | MENU</b><button class="round" id="closeMenu">×</button></div><a href="#pair"><span>⚡</span>جفت‌سازی واتساپ</a><a href="#services"><span>◈</span>خدمات</a><a href="#faq"><span>?</span>پرسش‌های متداول</a><a href="#about"><span>ⓘ</span>درباره ما</a><a href="https://github.com/rahmantek578-lgtm/RAHMAN-XMD" target="_blank"><span>⌘</span>مخزن گیت‌هاب</a></div></div>
+<main class="wrap">
+<section class="hero"><div class="logo">⚡</div><h1>RAHMAN-XMD</h1><p>ربات هوشمند و چندکاربره واتساپ رحمان<br>Smart, Secure & Bilingual WhatsApp Bot</p></section>
+<section class="pair-card" id="pair">
+<div class="server"><div><div class="server-title">وضعیت سرور | Server Status</div><div class="server-stats"><div><span>وضعیت</span><b class="online" id="serverState">در حال بررسی</b></div><div><span>ظرفیت نشست‌ها</span><b id="serverCapacity">—</b></div></div></div><div class="server-pill">🖥 سرور اصلی رندر | Main Render Server</div></div>
+<div class="info"><div class="info-main"><span class="info-icon">●</span><span>شماره واتساپ خود را وارد کنید تا کد جفت‌سازی اختصاصی دریافت کنید. کد فقط برای حساب خودتان است و آن را با کسی شریک نسازید.</span></div><button class="accordion-toggle" id="instructionsBtn">⌄ نمایش دستورالعمل‌ها | Show instructions</button><div class="instructions" id="instructions"><ol><li>واتساپ خود را باز کنید.</li><li>به بخش «دستگاه‌های متصل» بروید.</li><li>گزینه «اتصال با شماره تلفن» را انتخاب کنید.</li><li>کد نمایش‌داده‌شده را فقط در واتساپ خود وارد کنید.</li></ol></div></div>
+<label class="field-label" for="phone">شماره واتساپ | WhatsApp Number</label><input class="phone" id="phone" type="tel" inputmode="numeric" maxlength="15" placeholder="937XXXXXXXX" autocomplete="tel"><p class="hint">کد کشور را نیز وارد کنید؛ فقط عدد، بدون علامت + یا فاصله. | Include country code, digits only.</p>
+<button class="primary" id="pairBtn">🔑 ایجاد کد جفت‌سازی | Generate Pair Code</button>
+<div class="result" id="result" aria-live="polite"><div>کد جفت‌سازی شما | Your Pairing Code</div><div class="code" id="pairCode">--------</div><button class="secondary" id="copyBtn">کپی کد | Copy code</button><p class="hint">این کد را فقط در واتساپ خود وارد کنید؛ آن را برای هیچ‌کس نفرستید.</p></div>
+<div class="status"><span class="dot" id="statusDot"></span><span id="statusText">وضعیت حساب بررسی می‌شود…</span></div><button class="secondary" id="disconnectBtn" style="display:none;margin-top:12px">قطع اتصال حساب | Disconnect</button>
 </section>
-<div class="layout">
- <section class="card">
-  <h3 data-fa="اتصال حساب واتساپ" data-en="Connect your WhatsApp">اتصال حساب واتساپ</h3>
-  <p class="sub" data-fa="شماره را همراه با کد کشور وارد کن؛ فقط عدد، بدون + یا فاصله." data-en="Enter your number with country code; digits only, no + sign or spaces.">شماره را همراه با کد کشور وارد کن؛ فقط عدد، بدون + یا فاصله.</p>
-  <label class="field" for="phone" data-fa="شمارهٔ واتساپ" data-en="WhatsApp phone number">شمارهٔ واتساپ</label>
-  <input class="phone" id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="937XXXXXXXX" aria-describedby="phoneHint">
-  <p class="hint" id="phoneHint" data-fa="نمونه: کد کشور + شماره، به‌صورت عددی. فقط حسابی را متصل کن که مالک آن هستی." data-en="Example: country code followed by your number. Only connect an account you own.">نمونه: کد کشور + شماره، به‌صورت عددی. فقط حسابی را متصل کن که مالک آن هستی.</p>
-  <button class="btn primary" id="pairBtn" type="button" data-fa="دریافت کد اتصال" data-en="Get pairing code">دریافت کد اتصال</button>
-  <button class="btn" id="disconnectBtn" type="button" style="display:none;margin-top:9px;width:100%" data-fa="قطع اتصال حساب من" data-en="Disconnect my account">قطع اتصال حساب من</button>
-  <div class="result" id="result" aria-live="polite">
-   <div id="resultTitle" data-fa="کد اتصال شما" data-en="Your pairing code">کد اتصال شما</div>
-   <div class="code" id="pairCode">--------</div>
-   <button class="smallbtn" id="copyBtn" type="button" data-fa="کپی کد" data-en="Copy code">کپی کد</button>
-   <p class="hint" data-fa="این کد را فقط در بخش دستگاه‌های متصل واتساپ خود وارد کن. آن را با دیگران شریک نساز." data-en="Enter this code only in Linked Devices on your own WhatsApp. Do not share it.">این کد را فقط در بخش دستگاه‌های متصل واتساپ خود وارد کن. آن را با دیگران شریک نساز.</p>
-  </div>
-  <div class="status" id="statusBox"><span class="dot" id="statusDot"></span><span id="statusText" data-fa="هنوز حسابی متصل نشده است." data-en="No account connected yet.">هنوز حسابی متصل نشده است.</span></div>
-  <div class="links"><a href="https://whatsapp.com/channel/0029Vb8rMeLIyPtOfckJw93J" target="_blank" rel="noopener">کانال فرمان‌ها | Commands</a><a href="https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m" target="_blank" rel="noopener">کانال امنیت | Security</a></div>
- </section>
- <aside class="card">
-  <h3 data-fa="روش اتصال" data-en="How to connect">روش اتصال</h3>
-  <p class="sub" data-fa="مراحل اتصال حساب شخصی شما" data-en="Steps to connect your personal account">مراحل اتصال حساب شخصی شما</p>
-  <div class="steps">
-   <div class="step"><div class="num">1</div><div><b data-fa="شماره را وارد کن" data-en="Enter your number">شماره را وارد کن</b><span data-fa="شمارهٔ واتساپ خودت را با کد کشور بنویس." data-en="Type your WhatsApp number with its country code.">شمارهٔ واتساپ خودت را با کد کشور بنویس.</span></div></div>
-   <div class="step"><div class="num">2</div><div><b data-fa="کد ۸ نویسه‌ای را بگیر" data-en="Get an 8-character code">کد ۸ نویسه‌ای را بگیر</b><span data-fa="کد باید از سرور واقعی دریافت شود؛ این صفحه کد ساختگی تولید نمی‌کند." data-en="The code must come from the real server; this page never fabricates a code.">کد باید از سرور واقعی دریافت شود؛ این صفحه کد ساختگی تولید نمی‌کند.</span></div></div>
-   <div class="step"><div class="num">3</div><div><b data-fa="در واتساپ تأیید کن" data-en="Confirm in WhatsApp">در واتساپ تأیید کن</b><span data-fa="واتساپ ← دستگاه‌های متصل ← اتصال با شماره تلفن." data-en="WhatsApp → Linked Devices → Link with phone number.">واتساپ ← دستگاه‌های متصل ← اتصال با شماره تلفن.</span></div></div>
-  </div>
-  <div class="notice" data-fa="هشدار امنیتی: کد اتصال و نشست واتساپ مانند کلید خصوصی حساب شماست. آن را به هیچ‌کس نده. استفاده از کتابخانه‌های غیررسمی ممکن است با شرایط واتساپ سازگار نباشد و اتصال حساب را محدود کند." data-en="Security: Your pairing code and WhatsApp session are private account credentials. Never share them. Unofficial libraries may not comply with WhatsApp terms and can lead to account restrictions.">هشدار امنیتی: کد اتصال و نشست واتساپ مانند کلید خصوصی حساب شماست. آن را به هیچ‌کس نده. استفاده از کتابخانه‌های غیررسمی ممکن است با شرایط واتساپ سازگار نباشد و اتصال حساب را محدود کند.</div>
- </aside>
-</div>
-<footer>RAHMAN-XMD · Powerful, Smart & Secure · فارسی | English</footer>
-</div>
+<section class="section" id="about"><h2>درباره RAHMAN-XMD</h2><p>یک پروژه چندکاربره برای اتصال حساب‌های شخصی واتساپ و مدیریت امکانات ربات، با رابط فارسی و انگلیسی.<br>A multi-user WhatsApp bot connection panel with Persian and English interface.</p></section>
+<section class="section" id="services"><h2>خدمات | Services</h2><div class="grid"><article class="tile"><div class="ico">◉</div><h3>پشتیبانی و راهنما</h3><p>راهنمای اتصال و وضعیت حساب در همین پنل نمایش داده می‌شود.</p></article><article class="tile"><div class="ico">♧</div><h3>مدیریت گروه</h3><p>امکانات مدیریتی و امنیت گروه پس از اتصال ربات و افزودن آن به گروه در دسترس است.</p></article><article class="tile"><div class="ico">⌘</div><h3>دستورات ربات</h3><p>دستورهای موجود ربات با پیشوند نقطه و راهنمای فارسی و انگلیسی.</p></article></div></section>
+<section class="section" id="faq"><h2>سؤالات متداول | FAQ</h2><div class="faq"><details><summary>چگونه کد جفت‌سازی بسازم؟</summary><p>شماره واتساپ خود را همراه کد کشور وارد کنید و دکمه ایجاد کد را بزنید.</p></details><details><summary>آیا کد جفت‌سازی را باید به کسی بدهم؟</summary><p>خیر. کد اتصال خصوصی است و باید فقط در برنامه واتساپ خودتان وارد شود.</p></details><details><summary>چرا کد دریافت نمی‌شود؟</summary><p>ممکن است سرور موقتاً در دسترس نباشد یا ظرفیت نشست‌ها تکمیل شده باشد. چند دقیقه بعد دوباره تلاش کنید.</p></details></div></section>
+</main><footer class="footer">RAHMAN-XMD · ساخته‌شده توسط RAHMAN<br>فارسی | English · تمام حقوق محفوظ است</footer>
 <script>
-(() => {
- const $ = id => document.getElementById(id);
- let lang = 'fa', pollHandle = null;
- function setLanguage(next) {
-   lang = next;
-   document.documentElement.lang = next;
-   document.documentElement.dir = next === 'fa' ? 'rtl' : 'ltr';
-   document.querySelectorAll('[data-fa][data-en]').forEach(el => { el.textContent = el.dataset[next]; });
-   $('langBtn').textContent = next === 'fa' ? 'English' : 'فارسی';
- }
- $('langBtn').addEventListener('click', () => setLanguage(lang === 'fa' ? 'en' : 'fa'));
- function message(fa,en) { $('statusText').textContent = lang === 'fa' ? fa : en; }
- function stopPolling(){ if(pollHandle){clearInterval(pollHandle);pollHandle=null;} }
- async function checkStatus(){
-   try {
-     const r = await fetch('/api/session', {credentials:'same-origin',headers:{'Accept':'application/json'}});
-     if(!r.ok) return;
-     const data = await r.json();
-     if(data.status === 'connected') {
-       stopPolling(); $('disconnectBtn').style.display='block'; $('statusDot').className='dot online';
-       message('حساب واتساپ شما متصل است.','Your WhatsApp account is connected.');
-       $('result').classList.remove('show');
-     } else if(data.status === 'connecting') {
-       $('disconnectBtn').style.display='none'; $('statusDot').className='dot'; message('در انتظار تأیید اتصال در واتساپ…','Waiting for confirmation in WhatsApp…');
-     } else if(data.status === 'disconnected' || data.status === 'new' || data.status === 'error') {
-       $('disconnectBtn').style.display='none'; $('statusDot').className='dot'; message('اتصال فعال نیست.','No active connection.');
-     }
-   } catch (_) {}
- }
- $('pairBtn').addEventListener('click', async () => {
-   const phone = $('phone').value.trim();
-   if(!/^\d{8,15}$/.test(phone)) {
-     message('شماره را با کد کشور و فقط به شکل عدد وارد کن.','Enter 8–15 digits including the country code.');
-     $('statusDot').className='dot error'; return;
-   }
-   $('pairBtn').disabled = true;
-   $('pairBtn').textContent = lang === 'fa' ? 'در حال درخواست…' : 'Requesting…';
-   $('result').classList.remove('show');
-   try {
-     const r = await fetch('/api/pair', {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({phone})});
-     const data = await r.json().catch(()=>({}));
-     if(!r.ok) throw new Error(data.message || 'Pairing service is not ready.');
-     if(!/^[1-9A-HJKMNP-TV-Z]{8}$/i.test(String(data.pairingCode || ''))) throw new Error('The server did not return a valid 8-character code.');
-     $('pairCode').textContent = data.pairingCode;
-     $('result').classList.add('show');
-     $('statusDot').className='dot';
-     message('کد دریافت شد؛ آن را در واتساپ وارد کن.','Code received; enter it in WhatsApp.');
-     stopPolling(); pollHandle=setInterval(checkStatus,4000);
-   } catch (e) {
-     $('statusDot').className='dot error';
-     message('سرویس اتصال هنوز آماده نیست یا خطایی رخ داد.','Pairing service is not ready or an error occurred.');
-     console.error('Pairing request failed:', e.message);
-   } finally {
-     $('pairBtn').disabled = false;
-     $('pairBtn').textContent = lang === 'fa' ? 'دریافت کد اتصال' : 'Get pairing code';
-   }
- });
- $('disconnectBtn').addEventListener('click', async () => {
-   $('disconnectBtn').disabled = true;
-   try {
-     const r = await fetch('/api/disconnect', {method:'POST',credentials:'same-origin',headers:{'Accept':'application/json'}});
-     if (!r.ok) throw new Error('Disconnect failed');
-     stopPolling(); $('result').classList.remove('show'); $('disconnectBtn').style.display='none';
-     message('اتصال حساب شما قطع شد.','Your account has been disconnected.');
-     $('statusDot').className='dot';
-   } catch (_) {
-     message('قطع اتصال انجام نشد؛ دوباره تلاش کن.','Could not disconnect. Please try again.');
-     $('statusDot').className='dot error';
-   } finally { $('disconnectBtn').disabled = false; }
- });
- $('copyBtn').addEventListener('click', async () => {
-   const code=$('pairCode').textContent;
-   try { await navigator.clipboard.writeText(code); $('copyBtn').textContent=lang==='fa'?'کپی شد':'Copied'; }
-   catch (_) { $('copyBtn').textContent=lang==='fa'?'کپی نشد':'Copy failed'; }
- });
- checkStatus();
+(()=>{const $=id=>document.getElementById(id);let poll=null;
+$('menuBtn').onclick=()=>$('drawer').classList.add('open');$('closeMenu').onclick=()=>$('drawer').classList.remove('open');$('drawer').onclick=e=>{if(e.target===$('drawer'))$('drawer').classList.remove('open')};
+$('themeBtn').onclick=()=>{document.body.classList.toggle('light');document.body.style.filter=document.body.classList.contains('light')?'brightness(1.18)':'none'};
+$('instructionsBtn').onclick=()=>{$('instructions').classList.toggle('open');$('instructionsBtn').textContent=$('instructions').classList.contains('open')?'⌃ پنهان‌کردن دستورالعمل‌ها':'⌄ نمایش دستورالعمل‌ها | Show instructions'};
+const msg=(fa,en)=>$('statusText').textContent=fa;
+async function status(){try{const [a,b]=await Promise.all([fetch('/api/session',{credentials:'same-origin'}),fetch('/health')]);if(b.ok){const h=await b.json();$('serverState').textContent='فعال | Online';$('serverCapacity').textContent=(h.activeSessions??'—')+' / '+(h.maxSessions??'—')}if(a.ok){const d=await a.json();if(d.status==='connected'){$('statusDot').className='dot ok';msg('حساب واتساپ متصل است.','Connected');$('disconnectBtn').style.display='inline-block'}else if(d.status==='connecting'){msg('در انتظار تأیید واتساپ…','Waiting');}else{msg('هنوز حسابی متصل نشده است.','Not connected')}}}catch(e){$('serverState').textContent='در دسترس نیست';$('statusDot').className='dot bad';msg('ارتباط با سرور برقرار نشد.','Server unavailable')}}
+$('pairBtn').onclick=async()=>{const phone=$('phone').value.trim();if(!/^\d{8,15}$/.test(phone)){$('statusDot').className='dot bad';msg('شماره را با کد کشور و فقط به شکل عدد وارد کنید.','Enter digits with country code');return}
+$('pairBtn').disabled=true;$('pairBtn').textContent='در حال دریافت کد…';$('result').classList.remove('show');try{const r=await fetch('/api/pair',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({phone})});const d=await r.json();if(!r.ok)throw Error(d.message||'Pairing failed');if(!/^[1-9A-HJKMNP-TV-Z]{8}$/i.test(String(d.pairingCode||'')))throw Error('Invalid code');$('pairCode').textContent=d.pairingCode;$('result').classList.add('show');$('statusDot').className='dot';msg('کد دریافت شد؛ آن را در واتساپ خود وارد کنید.','Code received');if(poll)clearInterval(poll);poll=setInterval(status,4000)}catch(e){$('statusDot').className='dot bad';msg('دریافت کد انجام نشد؛ بعداً دوباره تلاش کنید.','Could not get code. Try later.');console.error(e.message)}finally{$('pairBtn').disabled=false;$('pairBtn').textContent='🔑 ایجاد کد جفت‌سازی | Generate Pair Code'}};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('pairCode').textContent);$('copyBtn').textContent='کپی شد | Copied'}catch(e){$('copyBtn').textContent='کپی نشد | Copy failed'}};
+$('disconnectBtn').onclick=async()=>{try{const r=await fetch('/api/disconnect',{method:'POST',credentials:'same-origin'});if(!r.ok)throw Error();$('result').classList.remove('show');$('disconnectBtn').style.display='none';msg('اتصال قطع شد.','Disconnected');$('statusDot').className='dot'}catch(e){msg('قطع اتصال انجام نشد.','Disconnect failed')}};
+status();setInterval(status,15000);
 })();
-</script>
-</body>
-</html>
+</script></body></html>
