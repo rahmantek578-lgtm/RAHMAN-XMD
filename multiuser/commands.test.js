@@ -13,7 +13,12 @@ function makeHarness(initialMode = 'public') {
     ev,
     user: { id: '15550000000:1@s.whatsapp.net' },
     async sendMessage(jid, payload) { sent.push({ jid, payload }); },
-    async updateProfileName(name) { socket.profileName = name; }
+    async updateProfileName(name) { socket.profileName = name; },
+    async groupMetadata() { return { subject: 'Test Group', participants: [ { id: '15550000000@s.whatsapp.net', admin: 'admin' }, { id: '15550000001@s.whatsapp.net', admin: null } ] }; },
+    async groupParticipantsUpdate(jid, targets, action) { socket.lastGroupAction = { jid, targets, action }; },
+    async groupUpdateSubject(jid, subject) { socket.lastSubject = subject; },
+    async groupUpdateDescription(jid, description) { socket.lastDescription = description; },
+    async groupInviteCode() { return 'testInviteCode'; }
   };
   const store = {
     async getBotMode() { return mode; },
@@ -60,7 +65,7 @@ test('unsupported commands receive an explicit response instead of silence', asy
   assert.match(h.sent[0].payload.text, /فعال نیست/);
 });
 
-test('non-owner private messages do not execute bot commands', async () => {
+test('group tagall mentions all group members', async () => {\n  const h = makeHarness();\n  await emitMessage(h, '.tagall', true, '12345@g.us');\n  assert.equal(h.sent.length, 1);\n  assert.deepEqual(h.sent[0].payload.mentions, ['15550000000@s.whatsapp.net', '15550000001@s.whatsapp.net']);\n});\n\ntest('group promote calls the Baileys participant action', async () => {\n  const h = makeHarness();\n  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{ key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true }, message: { extendedTextMessage: { text: '.promote', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } } }] });\n  await new Promise(resolve => setImmediate(resolve));\n  assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'promote' });\n});\n\ntest('non-owner private messages do not execute bot commands', async () => {
   const h = makeHarness();
   await emitMessage(h, '.ping', false);
   assert.equal(h.sent.length, 0);
