@@ -154,8 +154,9 @@ test('any user can request the menu in public mode', async () => {
   const h = makeHarness('public');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
-  assert.match(h.sent[0].payload.text, /whatsapp\.com\/channel\/0029Vb8rMeLIyPtOfckJw93J/);
+  assert.equal(h.sent[0].payload.forward.key.remoteJid, '120363000000000000@newsletter');
+  assert.equal(h.sent[0].payload.forward.message.conversation, 'RAHMAN-XMD official channel menu');
+  assert.doesNotMatch(JSON.stringify(h.sent[0].payload.forward.message), /0029Vb8rMeLIyPtOfckJw93J/);
 });
 
 test('non-owner private commands are blocked in private mode', async () => {
