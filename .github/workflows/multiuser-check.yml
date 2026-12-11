@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/rahman-xmd-clean-core]
+    branches: [main, feature/rahman-xmd-clean-core]
 
 jobs:
   test:
