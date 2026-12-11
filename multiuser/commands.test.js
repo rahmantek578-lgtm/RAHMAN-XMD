@@ -52,6 +52,8 @@ test('owner can use menu in a private self chat', async () => {
   await emitMessage(h, '.menu');
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
+  assert.doesNotMatch(h.sent[0].payload.text, /\\\\n/);
+  assert.match(h.sent[0].payload.text, /Owner: RAIS RAHMAN/);
 });
 
 test('short .m command opens the same menu as .menu', async () => {
