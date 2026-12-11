@@ -116,6 +116,7 @@ async function startSocket(userId, requestPairing) {
     // pairing-code mode; never request a code immediately after socket creation.
     return await new Promise((resolve, reject) => {
       let settled = false;
+      let pairingRequested = false;
       const finish = (error, value) => {
         if (settled) return;
         settled = true;
@@ -129,7 +130,10 @@ async function startSocket(userId, requestPairing) {
         if (update.connection === 'close') {
           return finish(new Error('WhatsApp connection closed before pairing was ready.'));
         }
-        if (!update.qr) return;
+        // Baileys documents either the initial "connecting" state or the QR
+        // update as a valid readiness signal. Guard against duplicate events.
+        if (pairingRequested || (!update.qr && update.connection !== 'connecting')) return;
+        pairingRequested = true;
         try {
           const code = String(await socket.requestPairingCode(user.phone)).toUpperCase();
           // Baileys pairing codes are 8-character Crockford-style codes, not
