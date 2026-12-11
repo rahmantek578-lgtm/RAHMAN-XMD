@@ -122,7 +122,7 @@ async function startSocket(userId, requestPairing) {
             const selfJid = jidNormalizedUser(socket.user.id);
             await socket.sendMessage(selfJid, {
               image: activationLogo,
-              caption: '✅ RAHMAN-XMD فعال شد!\\n\\nربات با موفقیت به واتساپ شما متصل گردید.\\nاکنون می‌توانید از قابلیت‌های ربات استفاده کنید.\\n\\n✅ RAHMAN-XMD is now active!\\nYour WhatsApp connection is successful. The bot is ready to use.'
+              caption: '✅ RAHMAN-XMD فعال شد!\n\nربات با موفقیت به واتساپ شما متصل شد.\nاکنون می‌توانید از قابلیت‌های ربات استفاده کنید.\n\n✅ RAHMAN-XMD is now active!\nYour WhatsApp account is connected successfully. The bot is ready to use.'
             });
             console.log('Activation notice sent to connected WhatsApp account.');
           } catch (noticeError) {
