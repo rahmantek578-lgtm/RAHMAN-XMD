@@ -80,7 +80,7 @@ async function startSocket(userId, requestPairing) {
   const user = await store.getUser(userId);
   if (!user) throw new Error('Session not found.');
   const socket = makeWASocket({
-    auth, logger, printQRInTerminal: false, markOnlineOnConnect: false,
+    auth: state, logger, printQRInTerminal: false, markOnlineOnConnect: false,
     syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
   });
   sockets.set(userId, { socket });
