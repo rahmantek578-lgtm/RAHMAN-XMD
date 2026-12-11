@@ -8,10 +8,13 @@ const encryptionKey = Buffer.from(process.env.SESSION_ENCRYPTION_KEY || '', 'bas
 if (!databaseUrl) throw new Error('DATABASE_URL is required for multi-user mode.');
 if (encryptionKey.length !== 32) throw new Error('SESSION_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
 
+// Render's internal PostgreSQL URL is on a private network and does not need TLS.
+// Set PGSSL=require only when connecting through an external URL.
+const ssl = process.env.PGSSL === 'require' ? { rejectUnauthorized: true } : false;
 const pool = new Pool({
   connectionString: databaseUrl,
-  ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
-  max: Number(process.env.DB_POOL_MAX || 10),
+  ssl,
+  max: Number(process.env.DB_POOL_MAX || 5),
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });
