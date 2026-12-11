@@ -121,8 +121,28 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   }
   if (['menu', 'help', 'راهنما'].includes(command)) {
     await sendText(socket, jid,
-      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.antisticker on/off — ضد استیکر\n.antiinsult on/off — ضد واژه‌های ممنوع\n.badword add/remove واژه — مدیریت واژه‌ها\n.lang fa/en — تغییر زبان\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.setwelcome متن — متن خوش‌آمد\n.mode public/private — حالت ربات (مالک)\n.botname نام — نام پروفایل (مالک)\n.tagall — تگ همه اعضا\n.hidetag متن — پیام با تگ مخفی\n.promote @کاربر — مدیر کردن\n.demote @کاربر — لغو مدیریت\n.kick @کاربر — حذف عضو\n.add شماره — افزودن عضو\n.groupname نام — تغییر نام گروه\n.groupdesc متن — تغییر توضیح گروه\n.linkgroup — لینک دعوت\n.revoke — باطل کردن لینک دعوت\n.admins — فهرست مدیران\n.mute / .unmute — بستن/بازکردن ارسال پیام\n.leave — خروج ربات از گروه (مالک)\n.settings — تنظیمات گروه',
-      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.antisticker on/off — anti-sticker\n.antiinsult on/off — blocked-word filter\n.badword add/remove word — manage blocked words\n.lang fa/en — change language\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.setwelcome text — custom welcome text\n.mode public/private — bot mode (owner)\n.botname name — profile name (owner)\n.tagall — mention all members\n.hidetag text — hidden mention\n.promote @user — promote\n.demote @user — demote\n.kick @user — remove member\n.add number — add member\n.groupname name — rename group\n.groupdesc text — update description\n.linkgroup — invite link\n.revoke — revoke invite link\n.admins — list group admins\n.mute / .unmute — restrict/allow member messages\n.leave — make bot leave group (owner)\n.settings — group settings', language);
+      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.alive / .uptime — وضعیت و زمان فعالیت\n.repo — لینک مخزن ربات\n.jid — شناسه گفتگو\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.antisticker on/off — ضد استیکر\n.antiinsult on/off — ضد واژه‌های ممنوع\n.badword add/remove واژه — مدیریت واژه‌ها\n.lang fa/en — تغییر زبان\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.setwelcome متن — متن خوش‌آمد\n.mode public/private — حالت ربات (مالک)\n.botname نام — نام پروفایل (مالک)\n.tagall — تگ همه اعضا\n.hidetag متن — پیام با تگ مخفی\n.promote @کاربر — مدیر کردن\n.demote @کاربر — لغو مدیریت\n.kick @کاربر — حذف عضو\n.add شماره — افزودن عضو\n.groupname نام — تغییر نام گروه\n.groupdesc متن — تغییر توضیح گروه\n.linkgroup — لینک دعوت\n.revoke — باطل کردن لینک دعوت\n.admins — فهرست مدیران\n.mute / .unmute — بستن/بازکردن ارسال پیام\n.leave — خروج ربات از گروه (مالک)\n.settings — تنظیمات گروه',
+      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.alive / .uptime — status and uptime\n.repo — source repository\n.jid — chat identifier\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.antisticker on/off — anti-sticker\n.antiinsult on/off — blocked-word filter\n.badword add/remove word — manage blocked words\n.lang fa/en — change language\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.setwelcome text — custom welcome text\n.mode public/private — bot mode (owner)\n.botname name — profile name (owner)\n.tagall — mention all members\n.hidetag text — hidden mention\n.promote @user — promote\n.demote @user — demote\n.kick @user — remove member\n.add number — add member\n.groupname name — rename group\n.groupdesc text — update description\n.linkgroup — invite link\n.revoke — revoke invite link\n.admins — list group admins\n.mute / .unmute — restrict/allow member messages\n.leave — make bot leave group (owner)\n.settings — group settings', language);
+    return true;
+  }
+  if (command === 'alive' || command === 'uptime') {
+    const total = Math.floor(process.uptime());
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const duration = [days + 'd', hours + 'h', minutes + 'm', seconds + 's'].join(' ');
+    await sendText(socket, jid, '🟢 RAHMAN-XMD فعال است.\n⏱ زمان فعالیت: ' + duration,
+      '🟢 RAHMAN-XMD is online.\n⏱ Uptime: ' + duration, language);
+    return true;
+  }
+  if (command === 'repo' || command === 'script') {
+    await sendText(socket, jid, '📦 مخزن اصلی ربات:\nhttps://github.com/rahmantek578-lgtm/RAHMAN-XMD',
+      '📦 Bot source repository:\nhttps://github.com/rahmantek578-lgtm/RAHMAN-XMD', language);
+    return true;
+  }
+  if (command === 'jid') {
+    await sendText(socket, jid, '🆔 شناسهٔ این گفتگو: ' + jid, '🆔 This chat JID: ' + jid, language);
     return true;
   }
   if (command === 'ping') {
