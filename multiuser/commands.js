@@ -39,7 +39,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   const isPrivate = Boolean(jid && (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')));
   if ((!isGroup && !isPrivate) || !text.startsWith(PREFIX)) return false;
   const [rawCommand, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
-  const command = (rawCommand || '').toLowerCase();
+  let command = (rawCommand || '').toLowerCase();
+  // .m is a short alias for the public command menu.
+  if (command === 'm') command = 'menu';
   const language = settings.language === 'en' ? 'en' : 'fa';
   let metadata = null;
   let senderAdmin = false;
