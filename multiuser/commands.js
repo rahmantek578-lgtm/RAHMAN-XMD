@@ -55,16 +55,56 @@ async function handleCommand(socket, message, settings, saveSettings) {
     await sendText(socket, jid,
       'تنظیمات گروه:\nضد لینک: ' + (settings.antilink ? 'روشن' : 'خاموش') +
       '\nضد اسپم: ' + (settings.antispam ? 'روشن' : 'خاموش') +
+      '\nضد استیکر: ' + (settings.antisticker ? 'روشن' : 'خاموش') +
+      '\nضد توهین: ' + (settings.antiinsult ? 'روشن' : 'خاموش') +
+      '\nواژه‌های ممنوع: ' + (settings.blockedWords || []).length +
       '\nخوش‌آمد: ' + (settings.welcome ? 'روشن' : 'خاموش') +
       '\nخداحافظی: ' + (settings.goodbye ? 'روشن' : 'خاموش'),
       'Group settings:\nAnti-link: ' + (settings.antilink ? 'ON' : 'OFF') +
       '\nAnti-spam: ' + (settings.antispam ? 'ON' : 'OFF') +
+      '\nAnti-sticker: ' + (settings.antisticker ? 'ON' : 'OFF') +
+      '\nAnti-insult: ' + (settings.antiinsult ? 'ON' : 'OFF') +
+      '\nBlocked words: ' + (settings.blockedWords || []).length +
       '\nWelcome: ' + (settings.welcome ? 'ON' : 'OFF') +
       '\nGoodbye: ' + (settings.goodbye ? 'ON' : 'OFF'), language);
     return true;
   }
+  if (command === 'lang') {
+    if (!senderAdmin) {
+      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند زبان را تغییر دهند.', '❌ Only group admins can change the language.', language);
+      return true;
+    }
+    const selected = (args[0] || '').toLowerCase();
+    if (!['fa', 'en'].includes(selected)) {
+      await sendText(socket, jid, 'روش استفاده: .lang fa یا .lang en', 'Usage: .lang fa or .lang en', language);
+      return true;
+    }
+    settings.language = selected;
+    await saveSettings(jid, settings);
+    await sendText(socket, jid, selected === 'fa' ? '✅ زبان فارسی فعال شد.' : '✅ English enabled.', selected === 'fa' ? '✅ زبان فارسی فعال شد.' : '✅ English enabled.', selected);
+    return true;
+  }
+  if (command === 'badword') {
+    if (!senderAdmin) {
+      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند واژه‌ها را مدیریت کنند.', '❌ Only group admins can manage blocked words.', language);
+      return true;
+    }
+    const action = (args[0] || '').toLowerCase();
+    const word = args.slice(1).join(' ').trim().toLowerCase();
+    if (!['add', 'remove'].includes(action) || word.length < 2 || word.length > 40) {
+      await sendText(socket, jid, 'روش استفاده: .badword add واژه یا .badword remove واژه', 'Usage: .badword add word or .badword remove word', language);
+      return true;
+    }
+    const words = Array.isArray(settings.blockedWords) ? settings.blockedWords : [];
+    if (action === 'add' && !words.includes(word) && words.length < 50) words.push(word);
+    if (action === 'remove') settings.blockedWords = words.filter(item => item !== word);
+    else settings.blockedWords = words;
+    await saveSettings(jid, settings);
+    await sendText(socket, jid, '✅ فهرست واژه‌ها به‌روز شد.', '✅ Blocked-word list updated.', language);
+    return true;
+  }
   const settingNames = {
-    antilink: 'antilink', antispam: 'antispam', welcome: 'welcome', goodbye: 'goodbye'
+    antilink: 'antilink', antispam: 'antispam', antisticker: 'antisticker', antiinsult: 'antiinsult', welcome: 'welcome', goodbye: 'goodbye'
   };
   if (Object.hasOwn(settingNames, command)) {
     if (!senderAdmin) {
@@ -97,6 +137,14 @@ async function handleMessage(socket, message, store) {
     if (!botJid || !isAdmin(metadata, botJid)) return;
 
     const body = getText(message);
+    if (settings.antisticker && message.message.stickerMessage) {
+      await socket.sendMessage(jid, { delete: message.key });
+      return;
+    }
+    if (settings.antiinsult && body && (settings.blockedWords || []).some(word => word && body.toLowerCase().includes(word))) {
+      await socket.sendMessage(jid, { delete: message.key });
+      return;
+    }
     if (settings.antilink && LINK_PATTERN.test(body)) {
       await socket.sendMessage(jid, { delete: message.key });
       return;
