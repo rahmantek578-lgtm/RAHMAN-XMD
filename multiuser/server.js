@@ -119,14 +119,14 @@ async function startSocket(userId, requestPairing) {
         const reason = update.lastDisconnect && update.lastDisconnect.error
           ? String(update.lastDisconnect.error.message || update.lastDisconnect.error)
           : 'unknown';
-        // WhatsApp uses 401 for both a real logout and a temporary multi-device
-        // conflict during Render rolling deploys. A conflict is recoverable and
-        // must not erase the saved session or exclude it from session restore.
+        // A multi-device conflict is recoverable and must retain the saved
+        // session. A 401 Unauthorized without a conflict means WhatsApp rejected
+        // the stored credentials: stop reconnecting and let the user explicitly
+        // request a fresh pairing code. Credentials are retained until that action.
         const conflict = /conflict/i.test(reason);
         const explicitLogout = /logged out|device (was )?removed|session replaced/i.test(reason);
-        // Treat generic 401 "Connection Failure" as transient; only clear the
-        // retained session when WhatsApp explicitly reports a logout/revocation.
-        const loggedOut = code === DisconnectReason.loggedOut && explicitLogout && !conflict;
+        const authRejected = code === 401 && !conflict;
+        const loggedOut = (authRejected || (code === DisconnectReason.loggedOut && explicitLogout)) && !conflict;
         const disconnectError = update.lastDisconnect && update.lastDisconnect.error;
         const output = disconnectError && disconnectError.output;
         console.warn('WhatsApp session closed:', userId, 'code:', code || 'unknown',
