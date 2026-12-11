@@ -303,7 +303,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '◇ .delete — حذف پیام با پاسخ',
       '━━━━━━━━━━━━━━━━━━━━',
       '【 GROUP & SECURITY 】',
-      '◇ .antilink on/off  — ضد لینک',
+      '◇ .antilink on/off — فعال/خاموش',
+      '◇ .antilink warn — هشدار لینک',
+      '◇ .antilink kick — اخراج فرستنده لینک',
       '◇ .antispam on/off  — ضد اسپم',
       '◇ .antisticker on/off — ضد استیکر',
       '◇ .antiinsult on/off — فیلتر واژه ممنوع',
@@ -358,7 +360,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '◇ .delete — Delete a replied message',
       '━━━━━━━━━━━━━━━━━━━━',
       '【 GROUP & SECURITY 】',
-      '◇ .antilink on/off — Anti-link',
+      '◇ .antilink on/off — Enable/disable',
+      '◇ .antilink warn — Warn on links',
+      '◇ .antilink kick — Remove link sender',
       '◇ .antispam on/off — Anti-spam',
       '◇ .antisticker on/off — Anti-sticker',
       '◇ .antiinsult on/off — Blocked words',
@@ -559,14 +563,14 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       return true;
     }
     await sendText(socket, jid,
-      'تنظیمات گروه:\nضد لینک: ' + (settings.antilink ? 'روشن' : 'خاموش') +
+      'تنظیمات گروه:\nضد لینک: ' + (settings.antilink ? 'روشن' : 'خاموش') + '\nحالت ضد لینک: ' + ((settings.antiLinkMode || 'warn') === 'kick' ? 'اخراج' : 'هشدار') +
       '\nضد اسپم: ' + (settings.antispam ? 'روشن' : 'خاموش') +
       '\nضد استیکر: ' + (settings.antisticker ? 'روشن' : 'خاموش') +
       '\nضد توهین: ' + (settings.antiinsult ? 'روشن' : 'خاموش') +
       '\nواژه‌های ممنوع: ' + (settings.blockedWords || []).length +
       '\nخوش‌آمد: ' + (settings.welcome ? 'روشن' : 'خاموش') +
       '\nخداحافظی: ' + (settings.goodbye ? 'روشن' : 'خاموش'),
-      'Group settings:\nAnti-link: ' + (settings.antilink ? 'ON' : 'OFF') +
+      'Group settings:\nAnti-link: ' + (settings.antilink ? 'ON' : 'OFF') + '\nAnti-link mode: ' + ((settings.antiLinkMode || 'warn') === 'kick' ? 'Kick' : 'Warn') +
       '\nAnti-spam: ' + (settings.antispam ? 'ON' : 'OFF') +
       '\nAnti-sticker: ' + (settings.antisticker ? 'ON' : 'OFF') +
       '\nAnti-insult: ' + (settings.antiinsult ? 'ON' : 'OFF') +
@@ -618,12 +622,20 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       return true;
     }
     if (!['on', 'off'].includes((args[0] || '').toLowerCase())) {
-      await sendText(socket, jid, 'روش استفاده: .' + command + ' on/off', 'Usage: .' + command + ' on/off', language);
+      await sendText(socket, jid, 'روش استفاده: .antilink on/off یا .antilink warn یا .antilink kick', 'Usage: .antilink on/off, .antilink warn, or .antilink kick', language);
       return true;
     }
-    settings[settingNames[command]] = args[0].toLowerCase() === 'on';
+    const selected = args[0].toLowerCase();
+    if (command === 'antilink' && ['warn', 'kick'].includes(selected)) {
+      settings.antilink = true;
+      settings.antiLinkMode = selected;
+    } else {
+      settings[settingNames[command]] = selected === 'on';
+    }
     await saveSettings(jid, settings);
-    await sendText(socket, jid, '✅ تنظیم ذخیره شد.', '✅ Setting saved.', language);
+    const modeLabelFa = command === 'antilink' && ['warn', 'kick'].includes(selected) ? (selected === 'warn' ? 'حالت هشدار' : 'حالت اخراج') : 'تنظیم';
+    const modeLabelEn = command === 'antilink' && ['warn', 'kick'].includes(selected) ? (selected === 'warn' ? 'warning mode' : 'kick mode') : 'setting';
+    await sendText(socket, jid, '✅ ' + modeLabelFa + ' ذخیره شد.', '✅ Anti-link ' + modeLabelEn + ' saved.', language);
     return true;
   }
   await sendText(socket, jid,
@@ -676,6 +688,15 @@ async function handleMessage(socket, message, store, ownerId) {
     }
     if (settings.antilink && LINK_PATTERN.test(body)) {
       await socket.sendMessage(jid, { delete: message.key });
+      const mode = settings.antiLinkMode || 'warn';
+      if (mode === 'kick') {
+        await socket.groupParticipantsUpdate(jid, [sender], 'remove');
+      } else {
+        await sendText(socket, jid,
+          '⚠️ اخطار ضد لینک! ارسال لینک در این گروه مجاز نیست. لطفاً قوانین گروه را رعایت کنید.',
+          '⚠️ Anti-link warning! Links are not allowed in this group. Please follow the group rules.',
+          settings.language === 'en' ? 'en' : 'fa');
+      }
       return;
     }
     if (settings.antispam && body.length > 0 && sender) {
