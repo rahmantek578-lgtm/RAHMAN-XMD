@@ -1,4 +1,4 @@
-name: Multi-user syntax check
+name: RAHMAN-XMD checks
 
 on:
   pull_request:
@@ -7,17 +7,18 @@ on:
     branches: [feature/rahman-xmd-clean-core]
 
 jobs:
-  syntax:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: Get repository
+      - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Node.js
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
-        run: |
-          node --check multiuser/server.js
-          node --check multiuser/store.js
-          node -e "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8'))"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check syntax
+        run: npm run check:multiuser
+      - name: Run tests
+        run: npm test
