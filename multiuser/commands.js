@@ -30,8 +30,13 @@ function getMentions(message) {
   );
   return info && Array.isArray(info.mentionedJid) ? info.mentionedJid : [];
 }
+function normalizeJid(jid) {
+  return String(jid || '').replace(/:\\d+(?=@)/, '');
+}
 function isAdmin(metadata, jid) {
-  const participant = metadata.participants.find(item => item.id === jid);
+  const target = normalizeJid(jid);
+  const participant = (metadata && Array.isArray(metadata.participants) ? metadata.participants : [])
+    .find(item => normalizeJid(item.id || item.jid) === target);
   return Boolean(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
 }
 function bilingual(fa, en, language) {
