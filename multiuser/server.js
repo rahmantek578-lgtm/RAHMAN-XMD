@@ -170,7 +170,7 @@ async function startSocket(userId, requestPairing) {
   return null;
 }
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'RAHMAN-XMD multi-user connection service' }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'RAHMAN-XMD multi-user connection service', activeSessions: sockets.size, maxSessions: MAX_ACTIVE_SESSIONS }));
 app.get('/admin', ownerSession, (req, res) => {
   if (!isOwnerBrowser(req)) return res.status(403).send('مالک باید ابتدا حساب واتساپ خودش را در همین مرورگر متصل کند. | Owner WhatsApp account must be connected in this browser first.');
   res.set('Cache-Control', 'no-store');
