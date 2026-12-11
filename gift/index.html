@@ -1,8 +1,7 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
-<head>
+<html lang="fa" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#11101b"><title>RAHMAN-XMD | WhatsApp Automation Bot</title>
+<meta name="theme-color" content="#11101b"><title>RAHMAN-XMD | WhatsApp Bot</title>
 <style>
 :root{color-scheme:dark;--bg:#11101b;--panel:#191726;--panel2:#211c31;--line:#39334d;--purple:#8b78ef;--purple2:#6444a7;--text:#f5f1ff;--muted:#aaa4b9;--green:#13c9a6;--gold:#ffbd55}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 20% 30%,#28244c 0,transparent 38%),radial-gradient(ellipse at 82% 78%,#4a2144 0,transparent 42%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}a{color:inherit;text-decoration:none}
@@ -22,115 +21,87 @@ body[data-theme="light"]{background:#f3f1fa;color:#211d30}body[data-theme="light
 body[data-theme="dark"]{background:#090910}body[data-theme="dark"] .top{background:#0c0b14ed}body[data-theme="dark"] .pair-card,body[data-theme="dark"] .tile{background:#11101a}
 @media(max-width:680px){.top{height:70px;padding:0 16px}.brand strong{font-size:16px}.wrap{padding:17px 14px 0}.hero{padding-top:20px}.pair-card{padding:17px;border-radius:22px}.server{padding:14px;align-items:stretch;flex-direction:column}.server-stats{gap:17px}.server-select{width:100%}.grid{grid-template-columns:1fr}.section{margin:40px auto}.section h2{font-size:21px}.hero p{font-size:13px}}
 
-/* Reference-inspired responsive panel refinement */
-.hero{padding-top:30px}.hero .logo{border:1px solid #b5a6ff66;box-shadow:0 0 0 9px #8b78ef12,0 18px 48px #7357d955}
-.hero h1{letter-spacing:1.5px;text-shadow:0 8px 35px #8b78ef55}.hero p{font-size:14px}
-.pair-card{position:relative;overflow:hidden;padding:30px;box-shadow:0 25px 75px #05040d88,inset 0 1px #ffffff12}
-.pair-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#9b8aff,#4bd9c2,transparent)}
-.pair-title{font-size:20px;margin-bottom:25px}
-.server-wrap{padding:18px;border:1px solid #514779;border-radius:23px;background:linear-gradient(120deg,#28243c,#211d32);margin-bottom:18px}
-.server-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 16px}
-.eyebrow{display:block;color:#a99aff;font-size:10px;letter-spacing:2px;margin-bottom:7px;direction:ltr;text-align:right}
-.server-heading .server-title{font-size:17px;margin:0}.server-heading p{margin:5px 0 0;color:var(--muted);font-size:11px}
-.server-live{border:1px solid #16b99b55;color:#4de0c2;background:#13c9a614;padding:7px 11px;border-radius:30px;font-size:10px;letter-spacing:1px;direction:ltr}
-.server-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#35d9b7;margin-right:5px;box-shadow:0 0 10px #35d9b7}
-.server-wrap .server{margin:0;padding:17px;background:#171525;border-color:#ffffff18;display:flex;flex-wrap:wrap}
-.server-identity{display:flex;align-items:center;gap:12px;min-width:220px;flex:1}
-.server-symbol{height:45px;width:45px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#7565e8,#a04fc0);font-weight:900;font-size:22px;box-shadow:0 7px 20px #7558d955}
-.server-name{font-size:12px;font-weight:800;letter-spacing:1px;direction:ltr;text-align:right}
-.server-sub{font-size:11px;color:var(--muted);margin-top:6px}
-.server-wrap .server-stats{gap:18px}.server-wrap .server-stats>div{border-right:1px solid #ffffff16;padding-right:15px}
-.server-wrap .server-stats b{font-size:14px}
-.server-wrap .server-select{width:100%;margin-top:13px;min-width:0;padding:12px;border-radius:12px}
-.server-foot{display:flex;justify-content:space-between;gap:10px;color:#a9a2b8;font-size:10px;padding:12px 4px 0}
-.description{max-width:620px}
-.info{box-shadow:inset 0 1px #ffffff0a}
-.field-label{font-weight:bold}.phone{background:#211d30;border-color:#655a7d}
-.primary{position:relative;overflow:hidden;transition:transform .18s,filter .18s}.primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.tile{transition:transform .2s,border-color .2s}.tile:hover{transform:translateY(-4px);border-color:#8b78ef}
-.section h2{line-height:1.7}
-@media(max-width:680px){.pair-card{padding:17px}.server-wrap{padding:13px}.server-wrap .server{gap:14px}.server-identity{min-width:100%}.server-wrap .server-stats{width:100%;justify-content:flex-start}.server-foot{font-size:9px}.hero{padding-top:22px}}
 
-
-/* Full visual redesign: editorial hero + focused pairing workspace */
-.top{height:82px;padding-left:max(24px,calc((100vw - 1180px)/2));padding-right:max(24px,calc((100vw - 1180px)/2));background:rgba(13,12,24,.88)}
-.top:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#927cf0aa,#42d8c0aa,transparent)}
-.brand .logo{border-radius:15px;background:linear-gradient(145deg,#8b7aff,#5735a7);box-shadow:0 8px 32px #8065ff66}
-.hero-layout{width:min(1180px,100%);margin:38px auto 24px;padding:0 24px;display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);gap:38px;align-items:center;direction:ltr}
-.hero-layout>.hero,.hero-layout>.pair-card{direction:rtl;width:100%;max-width:none;margin:0}
-.hero-layout>.hero{text-align:right;padding:30px 10px 30px 24px;position:relative}
-.hero-orbit{height:118px;width:118px;border-radius:38px;display:grid;place-items:center;position:relative;margin:0 0 27px;background:linear-gradient(145deg,#29234a,#171527);border:1px solid #9b88ff55;box-shadow:0 0 0 12px #8b78ef0b,0 24px 65px #0006}
-.hero-orbit .logo{height:76px;width:76px;margin:0;border-radius:25px;font-size:35px;background:linear-gradient(145deg,#9d8cff,#6844b9);box-shadow:0 12px 35px #7455d977}
-.orbit-dot{position:absolute;width:15px;height:15px;border-radius:50%;background:#38dfbd;border:3px solid #171527;right:-4px;top:14px;box-shadow:0 0 18px #38dfbd}
-.hero-kicker{font-size:10px;letter-spacing:2.5px;color:#51d9c0;margin-bottom:13px;direction:ltr;text-align:right}
-.hero-layout .hero h1{font-size:clamp(34px,4.6vw,55px);letter-spacing:1px;line-height:1.2;margin-bottom:18px}
-.hero-layout .hero p{font-size:14px;line-height:2.2;margin:0;max-width:460px;color:#c9c3d8}
-.hero-points{display:flex;flex-wrap:wrap;gap:9px;margin:24px 0}
-.hero-points span{font-size:11px;padding:9px 12px;border:1px solid #ffffff20;border-radius:30px;background:#ffffff08;color:#ddd6f2}
-.hero-cta{display:inline-flex;align-items:center;gap:25px;padding:14px 20px;border-radius:14px;background:linear-gradient(105deg,#7867ed,#6844a5);box-shadow:0 12px 32px #7256d344;font-size:13px;font-weight:bold}
-.hero-cta b{font-size:18px;direction:ltr}
-.hero-note{margin-top:28px;color:#79718e;font-size:9px;letter-spacing:3px;direction:ltr;text-align:right}
-.hero-layout .pair-card{padding:30px;border-radius:27px;background:linear-gradient(145deg,rgba(31,27,49,.98),rgba(20,18,33,.98));border-color:#7665a555;box-shadow:0 30px 90px #0008,0 0 55px #8064df12}
-.pair-title{text-align:right;font-size:19px;padding:0 2px 18px;border-bottom:1px solid #ffffff15;margin-bottom:20px}
-.pair-title:before{content:"02 / CONNECT";display:block;color:#4edbc0;font-size:9px;letter-spacing:2px;margin-bottom:8px;direction:ltr;text-align:right}
-.server-wrap{border-radius:19px;background:linear-gradient(120deg,#282440,#211d32);border-color:#71618e88}
-.server-wrap .server{border-radius:15px}
-.field-label{margin-top:20px}
-.phone{padding:19px 20px;background:#171525;border-color:#655a80}
-.primary{padding:19px;border-radius:14px;background:linear-gradient(100deg,#806ef4,#653caa);letter-spacing:.2px}
-.trust-strip{width:min(1080px,calc(100% - 48px));margin:20px auto 55px;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #ffffff17;border-radius:18px;background:linear-gradient(100deg,#211d32,#191627);overflow:hidden}
-.trust-strip>div{display:flex;align-items:center;gap:14px;padding:20px 23px;border-left:1px solid #ffffff13}
-.trust-strip>div:last-child{border-left:0}
-.trust-strip b{font-size:22px;color:#8e7df0;direction:ltr}
-.trust-strip span{font-size:12px;color:#d0c9df}
-.section{margin-top:65px}
-.section h2{font-size:27px}
-.tile{background:linear-gradient(145deg,#211c32,#191626);padding:25px}
-.tile .ico{background:linear-gradient(145deg,#3b315f,#29213e);border:1px solid #8d7ae933}
-.footer{margin-top:70px;background:#0d0c16}
-@media(max-width:900px){.hero-layout{grid-template-columns:1fr;gap:22px;max-width:720px;margin-top:22px}.hero-layout>.hero{text-align:center;padding:18px 8px}.hero-orbit{margin:0 auto 22px}.hero-layout .hero p{margin:auto}.hero-points{justify-content:center}.hero-note{text-align:center}.hero-layout .pair-card{margin:0}.trust-strip{margin-bottom:35px}}
-@media(max-width:560px){.top{height:70px;padding:0 14px}.hero-layout{padding:0 13px;gap:13px;margin-top:12px}.hero-layout>.hero{padding:18px 5px}.hero-orbit{height:90px;width:90px;border-radius:29px;margin-bottom:20px}.hero-orbit .logo{height:60px;width:60px;border-radius:19px}.hero-layout .hero h1{font-size:34px}.hero-layout .hero p{font-size:12px}.hero-points{gap:6px;margin:17px 0}.hero-points span{font-size:10px;padding:8px}.hero-layout .pair-card{padding:16px}.pair-title{font-size:16px}.trust-strip{width:calc(100% - 26px);grid-template-columns:1fr;margin-top:14px}.trust-strip>div{padding:13px 17px;border-left:0;border-bottom:1px solid #ffffff13}.trust-strip>div:last-child{border-bottom:0}.section{margin:42px auto}.section h2{font-size:22px}}
-
-</style>
-</head>
+/* RAHMAN-XMD reference layout */
+.hero{padding:24px 10px 10px}.hero .logo{height:78px;width:78px;margin:0 auto 12px}
+.hero h1{font-size:clamp(28px,5vw,36px);margin:0 0 8px}
+.hero p{font-size:13px;line-height:2}
+.pair-card{margin:22px auto 42px;max-width:760px}
+.pair-title{text-align:center;font-size:19px;margin-bottom:22px}
+.server-wrap{padding:15px;border:1px solid #514779;border-radius:18px;background:#28243c;margin-bottom:18px}
+.server-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.server-title{font-size:16px;font-weight:bold}
+.server-live{font-size:11px;color:#42d8bc}
+.server{margin:0;padding:15px;border-radius:14px;background:#171525;border:1px solid #ffffff18;display:flex;flex-wrap:wrap}
+.server-identity{display:flex;align-items:center;gap:10px;flex:1}
+.server-symbol{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#7776ed,#914fc0);font-weight:bold}
+.server-name{font-size:12px;direction:ltr}.server-sub{font-size:11px;color:var(--muted);margin-top:5px}
+.server-stats{gap:18px}.server-stats b{font-size:14px}
+.server-select{width:100%;margin-top:13px;min-width:0}
+.server-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;padding:10px 3px 0}
+.section{margin:48px auto}.section h2{font-size:24px}
+.tile{transition:none}.tile:hover{transform:none}
+.footer{margin-top:48px}
+@media(max-width:680px){.pair-card{padding:17px}.server{gap:12px}.server-identity{min-width:100%}.server-stats{width:100%}.grid{grid-template-columns:1fr}}
+</style></head>
 <body data-theme="original">
 <header class="top">
-<a class="brand" href="#"><div class="logo">⚡</div><div><strong>RAHMAN-XMD</strong><small>دستیار هوشمند واتساپ | WhatsApp Automation Bot</small></div></a>
-<div class="actions"><button class="round" id="themeBtn" aria-label="انتخاب پوسته">🎨</button><div class="theme-menu" id="themeMenu"><button data-theme="original">اصلی | Original</button><button data-theme="light">پوسته روشن | Light Theme</button><button data-theme="dark">پوسته تیره | Dark Theme</button></div><button class="round" id="menuBtn" aria-label="باز کردن منو">☰</button></div>
-</header>
-<div class="drawer" id="drawer"><div class="drawer-panel"><div class="drawer-head"><b>منو | MENU</b><button class="round" id="closeMenu">×</button></div>
-<div class="drawer-label">خدمات | SERVICES</div><a href="#pair"><span>◉</span>جفت‌سازی واتساپ</a><a href="#services"><span>✦</span>پشتیبانی فوری</a><a href="#services"><span>♧</span>مدیریت گروه</a><a href="#services"><span>▣</span>اتوماسیون سفارش</a>
-<div class="drawer-label">منابع | RESOURCES</div><a href="#about"><span>ⓘ</span>درباره ما</a><a href="#services"><span>◈</span>وبلاگ‌ها</a><a href="#services"><span>▤</span>فروشگاه</a><a href="#faq"><span>▶</span>آموزش‌های ویدیویی</a>
-<div class="drawer-label">پشتیبانی | SUPPORT</div><a href="#faq"><span>✉</span>تماس</a><a href="#about"><span>⬡</span>سیاست حفظ حریم خصوصی</a><a href="#about"><span>ⓘ</span>شرایط استفاده</a></div></div>
+<a class="brand" href="#"><div class="logo">⚡</div><div><strong>RAHMAN-XMD</strong><small>ربات واتساپ | WhatsApp Bot</small></div></a>
+<div class="actions">
+<button class="round" id="themeBtn" aria-label="انتخاب پوسته">🎨</button>
+<div class="theme-menu" id="themeMenu"><button data-theme="original">اصلی | Original</button><button data-theme="light">پوسته روشن | Light Theme</button><button data-theme="dark">پوسته تیره | Dark Theme</button></div>
+<button class="round" id="menuBtn" aria-label="باز کردن منو">☰</button></div></header>
+<div class="drawer" id="drawer"><div class="drawer-panel">
+<div class="drawer-head"><b>منو | MENU</b><button class="round" id="closeMenu">×</button></div>
+<div class="drawer-label">خدمات | SERVICES</div>
+<a href="#services"><span>◉</span>پشتیبانی فوری | Instant Support</a>
+<a href="#services"><span>✦</span>مدیریت پیام‌ها | Message Management</a>
+<a href="#services"><span>▣</span>خودکارسازی سفارش | Order Automation</a>
+<div class="drawer-label">منابع | RESOURCES</div>
+<a href="#about"><span>ⓘ</span>درباره ما | About Us</a>
+<a href="#services"><span>◈</span>وبلاگ‌ها | Blogs</a>
+<a href="#services"><span>▤</span>فروشگاه | Store</a>
+<a href="#faq"><span>▶</span>آموزش ویدیویی | Video Tutorials</a>
+<div class="drawer-label">پشتیبانی | SUPPORT</div>
+<a href="mailto:support@rahman-xmd.example"><span>✉</span>تماس | Contact</a>
+<a href="#disclaimer"><span>⬡</span>حریم خصوصی | Privacy Policy</a>
+<a href="#disclaimer"><span>ⓘ</span>شرایط استفاده | Terms of Use</a>
+</div></div>
 <main class="wrap">
-<div class="hero-layout"><section class="hero"><div class="hero-orbit"><div class="logo">R</div><span class="orbit-dot"></span></div><div class="hero-kicker">SECURE MULTI-DEVICE WHATSAPP</div><h1>RAHMAN-XMD</h1><p>اتصال هوشمند، مدیریت آسان و تجربه‌ای امن برای حساب واتساپ شما.<br>Smart connection, simple management, and a secure WhatsApp experience.</p><div class="hero-points"><span>✦ اتصال چندکاربره</span><span>◉ وضعیت زنده</span><span>⌁ فارسی و انگلیسی</span></div><a class="hero-cta" href="#pair">شروع اتصال | Start Pairing <b>←</b></a><div class="hero-note">YOUR WHATSAPP. YOUR CONTROL.</div></section>
+<section class="hero"><div class="logo">R</div><h1>RAHMAN-XMD</h1>
+<p>ربات هوشمند واتساپ | Powerful WhatsApp Bot<br>برای اتصال حساب واتساپ خود، کد جفت‌سازی را دریافت کنید.<br>Generate a pairing code to connect your WhatsApp account.</p></section>
 <section class="pair-card" id="pair">
 <div class="pair-title">ایجاد کد جفت‌سازی | Generate Your Pairing Code</div>
-<div class="server-wrap"><div class="server-heading"><div><span class="eyebrow">01 / SERVER</span><div class="server-title">انتخاب سرور | Select Server</div><p>نقطه اتصال امن برای حساب واتساپ شما</p></div><span class="server-live"><i></i> LIVE</span></div><div class="server"><div class="server-identity"><div class="server-symbol">R</div><div><div class="server-name">RAHMAN MAIN SERVER</div><div class="server-sub">سرور اصلی رحمان · اتصال چندکاربره</div></div></div><div class="server-stats"><div><span>وضعیت | STATUS</span><b class="online" id="serverState">در حال بررسی…</b></div><div><span>نشست‌ها | SESSIONS</span><b id="serverCapacity">—</b></div></div><select class="server-select" id="serverSelect" aria-label="انتخاب سرور"><option value="main">سرور اصلی رحمان | RAHMAN Main Server</option></select></div><div class="server-foot"><span>● یک سرور فعال و واقعی</span><span>Real server · Live status</span></div></div>
-<p class="description">یک سرور را انتخاب کنید، شماره واتساپ خود را وارد کنید و روی ایجاد کد جفت‌سازی بزنید تا کد ۸ رقمی دریافت کنید.<br>Select a server, enter your WhatsApp number, and click Generate Pair Code to get your 8-character pairing code.</p>
-<div class="info"><button class="accordion-toggle" id="instructionsBtn">⌄ نمایش دستورالعمل‌ها | Show Instructions</button><div class="instructions" id="instructions"><p>مشکلی نیست؛ می‌توانید اتصال را به‌صورت دستی انجام دهید:</p><ol><li>واتساپ را در گوشی خود باز کنید.</li><li>اندروید: منوی سه‌نقطه را بزنید و «دستگاه‌های متصل» را انتخاب کنید.</li><li>آیفون: وارد تنظیمات و سپس «دستگاه‌های متصل» شوید.</li><li>«اتصال دستگاه» و سپس «اتصال با شماره تلفن» را انتخاب کنید.</li><li>کدی را که در پنل نمایش داده می‌شود در واتساپ خود وارد کنید.</li></ol><p>این کد خصوصی است؛ آن را با هیچ‌کس به اشتراک نگذارید.</p></div></div>
-<label class="field-label" for="phone">شماره واتساپ | WhatsApp Number</label><input class="phone" id="phone" type="tel" inputmode="numeric" maxlength="15" placeholder="937XXXXXXXX" autocomplete="tel"><p class="hint">کد کشور را نیز وارد کنید (مثلاً ۹۲ برای پاکستان). | Include country code (e.g., 92 for Pakistan).</p>
+<div class="server-wrap"><div class="server-heading"><div><div class="server-title">انتخاب سرور | Select Server</div><small style="color:var(--muted)">سرور اتصال ربات | Bot Connection Server</small></div><span class="server-live">● LIVE</span></div>
+<div class="server"><div class="server-identity"><div class="server-symbol">R</div><div><div class="server-name">RAHMAN MAIN SERVER</div><div class="server-sub">سرور اصلی رحمان | Main Server</div></div></div>
+<div class="server-stats"><div><span>وضعیت | STATUS</span><b class="online" id="serverState">در حال بررسی…</b></div><div><span>نشست‌ها | SESSIONS</span><b id="serverCapacity">—</b></div></div>
+<select class="server-select" id="serverSelect" aria-label="انتخاب سرور"><option value="main">سرور اصلی رحمان | RAHMAN Main Server</option></select>
+</div><div class="server-foot"><span>یک سرور پیکربندی‌شده</span><span>One configured server</span></div></div>
+<p class="description">سرور را انتخاب کنید، شماره واتساپ خود را وارد کنید و روی ایجاد کد جفت‌سازی بزنید تا کد ۸ رقمی دریافت کنید.<br>Select a server, enter your WhatsApp number, and click Generate Pair Code to receive your 8-character code.</p>
+<div class="info"><div class="info-main"><span class="info-icon">ⓘ</span><span>برای اتصال، دستورالعمل زیر را دنبال کنید. | Follow the instructions below to connect.</span></div>
+<button class="accordion-toggle" id="instructionsBtn">⌄ نمایش دستورالعمل‌ها | Show Instructions</button>
+<div class="instructions" id="instructions"><p>اندروید | Android:</p><ol><li>واتساپ را باز کنید و منوی سه‌نقطه را انتخاب کنید.</li><li>دستگاه‌های متصل | Linked Devices را باز کنید.</li><li>اتصال دستگاه | Link a Device را بزنید.</li><li>اتصال با شماره تلفن را انتخاب و کد را وارد کنید.</li></ol><p>آیفون | iPhone:</p><ol><li>تنظیمات واتساپ را باز کنید.</li><li>دستگاه‌های متصل را انتخاب کنید.</li><li>اتصال دستگاه و سپس اتصال با شماره تلفن را بزنید.</li><li>کد نمایش‌داده‌شده را وارد کنید.</li></ol><p>کد جفت‌سازی را محرمانه نگه دارید. | Keep your pairing code private.</p></div></div>
+<label class="field-label" for="phone">شماره واتساپ | WhatsApp Number</label>
+<input class="phone" id="phone" type="tel" inputmode="numeric" maxlength="15" placeholder="937XXXXXXXX" autocomplete="tel">
+<p class="hint">شماره را همراه کد کشور و فقط به شکل عدد وارد کنید. | Enter your number with country code, digits only.</p>
 <button class="primary" id="pairBtn">🔑 ایجاد کد جفت‌سازی | Generate Pair Code</button>
-<div class="result" id="result" aria-live="polite"><div>کد جفت‌سازی شما | Your Pairing Code</div><div class="code" id="pairCode">--------</div><button class="secondary" id="copyBtn">کپی کد | Copy Code</button><p class="hint">کد را فقط در واتساپ خود وارد کنید؛ آن را برای کسی نفرستید.</p></div>
+<div class="result" id="result" aria-live="polite"><div>کد جفت‌سازی شما | Your Pairing Code</div><div class="code" id="pairCode">--------</div><button class="secondary" id="copyBtn">کپی کد | Copy Code</button><p class="hint">کد را فقط در واتساپ خود وارد کنید. | Enter this code only in your WhatsApp.</p></div>
 <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">وضعیت حساب در حال بررسی است…</span></div>
 <button class="secondary" id="disconnectBtn" style="display:none;margin-top:12px">قطع اتصال | Disconnect</button>
-</section></div>
-<section class="trust-strip"><div><b>01</b><span>اتصال با کد | Pair by Code</span></div><div><b>02</b><span>حساب شخصی شما | Your Own Account</span></div><div><b>03</b><span>وضعیت زنده | Live Status</span></div></section>
-<section class="section" id="about"><h2>RAHMAN-XMD چیست؟ | What is RAHMAN-XMD?</h2><p>RAHMAN-XMD یک پروژه ربات واتساپ چندکاربره است که با کد جفت‌سازی به حساب واتساپ شما متصل می‌شود. برای شروع، شماره خود را وارد کنید و کد را در برنامه واتساپ خود ثبت کنید.<br>RAHMAN-XMD is a multi-user WhatsApp bot project. Connect your own WhatsApp account using a pairing code.</p></section>
-<section class="section" id="faq"><h2>سؤالات متداول | Frequently Asked Questions</h2><div class="faq">
-<details><summary>چگونه کد جفت‌سازی واتساپ بسازم؟</summary><p>شماره خود را همراه کد کشور وارد کنید و دکمه «ایجاد کد جفت‌سازی» را بزنید. کد پس از آماده‌شدن اتصال نمایش داده می‌شود.</p></details>
-<details><summary>آیا RAHMAN-XMD رایگان است؟</summary><p>استفاده از این پنل در حال حاضر هزینه‌ای از طرف این پروژه دریافت نمی‌کند؛ دسترس‌پذیری سرویس به وضعیت میزبان بستگی دارد.</p></details>
-<details><summary>با کد جفت‌سازی چه کار کنم؟</summary><p>در واتساپ، بخش دستگاه‌های متصل را باز کنید و گزینه اتصال با شماره تلفن را انتخاب کنید؛ سپس کد نمایش‌داده‌شده را وارد کنید.</p></details>
-<details><summary>چرا کد جفت‌سازی دریافت نمی‌شود؟</summary><p>شماره و کد کشور را بررسی کنید. ممکن است سرویس موقتاً در دسترس نباشد یا ظرفیت نشست‌ها تکمیل شده باشد.</p></details>
+</section>
+<section class="section" id="about"><h2>درباره RAHMAN-XMD | About RAHMAN-XMD</h2><p>RAHMAN-XMD یک ربات واتساپ چندکاربره است که به حساب واتساپ شما متصل می‌شود.<br>RAHMAN-XMD is a multi-user WhatsApp bot that connects to your own WhatsApp account.</p></section>
+<section class="section" id="faq"><h2>پرسش‌های متداول | Frequently Asked Questions</h2><div class="faq">
+<details><summary>چگونه کد جفت‌سازی بسازم؟ | How do I generate a pairing code?</summary><p>شماره خود را همراه کد کشور وارد کنید و دکمه ایجاد کد را بزنید. | Enter your number with country code and select Generate Pair Code.</p></details>
+<details><summary>چگونه کد را در واتساپ وارد کنم؟ | Where do I enter the code?</summary><p>از بخش دستگاه‌های متصل، گزینه اتصال با شماره تلفن را انتخاب کنید. | Open Linked Devices and choose Link with phone number.</p></details>
+<details><summary>چرا کد دریافت نمی‌شود؟ | Why am I not receiving a code?</summary><p>شماره را بررسی کنید و دوباره تلاش کنید؛ ممکن است سرور موقتاً در دسترس نباشد. | Check your number and retry; the server may be temporarily unavailable.</p></details>
 </div></section>
-<div class="disclaimer"><b>سلب مسئولیت | Disclaimer</b><br>این پروژه برای استفاده مجاز و مدیریت حسابی که مالک آن هستید در نظر گرفته شده است. از آن برای پیام‌های ناخواسته، مزاحمت یا نقض شرایط استفاده واتساپ استفاده نکنید. مسئولیت نحوه استفاده از حساب بر عهده صاحب حساب است.</div>
-<section class="section" id="services"><h2>گفتگوها را خودکار کنید، در زمان صرفه‌جویی کنید<br>Automate Chats, Save Time</h2><p>با امکانات مدیریتی و خودکارسازی RAHMAN-XMD بیشتر آشنا شوید.</p><div class="grid">
-<article class="tile"><div class="ico">♧</div><h3>پشتیبانی فوری | Instant Support</h3><p>ابزارهای پاسخ‌گویی و مدیریت پیام‌ها برای کمک به مدیریت ارتباطات واتساپ.</p></article>
-<article class="tile"><div class="ico">✦</div><h3>مدیریت ارتباطات | Lead Management</h3><p>سازمان‌دهی گفتگوها و مدیریت بهتر پیام‌های دریافتی.</p></article>
-<article class="tile"><div class="ico">▣</div><h3>اتوماسیون سفارش | Order Automation</h3><p>کمک به ساده‌سازی فرایندهای سفارش و پاسخ‌گویی در واتساپ.</p></article>
-</div></section>
-</main>
-<footer class="footer">RAHMAN-XMD © 2026 · تمام حقوق محفوظ است<br>ساخته‌شده با نام RAHMAN | Persian · English<br><a href="https://github.com/rahmantek578-lgtm/RAHMAN-XMD">مخزن گیت‌هاب | GitHub Repository</a></footer>
+<div class="disclaimer" id="disclaimer"><b>سلب مسئولیت | Disclaimer</b><br>از این ربات فقط برای حسابی که مالک آن هستید و مطابق قوانین واتساپ استفاده کنید. کد اتصال خود را با دیگران به اشتراک نگذارید.<br>Use this bot only with an account you own and in accordance with WhatsApp's terms. Never share your pairing code.</div>
+<section class="section" id="services"><h2>خدمات RAHMAN-XMD | RAHMAN-XMD Services</h2><p>ابزارهای کاربردی برای مدیریت گفتگوهای واتساپ.<br>Useful tools for managing WhatsApp conversations.</p><div class="grid">
+<article class="tile"><div class="ico">◉</div><h3>پشتیبانی فوری | Instant Support</h3><p>مدیریت و پاسخ‌گویی آسان‌تر به پیام‌ها. | Easier message handling and replies.</p></article>
+<article class="tile"><div class="ico">✦</div><h3>مدیریت پیام‌ها | Message Management</h3><p>سازمان‌دهی گفتگوها و پیام‌های دریافتی. | Organize chats and incoming messages.</p></article>
+<article class="tile"><div class="ico">▣</div><h3>خودکارسازی سفارش | Order Automation</h3><p>ساده‌سازی فرایندهای تکراری گفتگو. | Simplify repetitive chat workflows.</p></article>
+</div></section></main>
+<footer class="footer">© 2026 RAHMAN-XMD<br>ساخته‌شده با نام RAHMAN | Created by RAHMAN<br><a href="https://github.com/rahmantek578-lgtm/RAHMAN-XMD">مخزن گیت‌هاب | GitHub Repository</a></footer>
 <script>
 (()=>{const $=id=>document.getElementById(id);let poll=null;
 $('menuBtn').onclick=()=>$('drawer').classList.add('open');$('closeMenu').onclick=()=>$('drawer').classList.remove('open');$('drawer').onclick=e=>{if(e.target===$('drawer'))$('drawer').classList.remove('open')};document.querySelectorAll('.drawer a').forEach(a=>a.onclick=()=>$('drawer').classList.remove('open'));
@@ -143,4 +114,5 @@ $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('pairCo
 $('disconnectBtn').onclick=async()=>{try{const r=await fetch('/api/disconnect',{method:'POST',credentials:'same-origin'});if(!r.ok)throw Error();$('result').classList.remove('show');$('disconnectBtn').style.display='none';setStatus('اتصال قطع شد. | Disconnected');$('statusDot').className='dot'}catch(e){setStatus('قطع اتصال انجام نشد. | Disconnect failed')}};
 status();setInterval(status,15000);
 })();
-</script></body></html>
+</script>
+</body></html>
