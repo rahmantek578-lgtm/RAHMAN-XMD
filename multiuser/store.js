@@ -107,7 +107,7 @@ async function writeRecord(userId, key, value) {
 }
 async function getGroupSettings(ownerId, groupJid) {
   const r = await pool.query('SELECT settings FROM rahman_group_settings_v2 WHERE owner_id = $1 AND group_jid = $2', [ownerId, groupJid]);
-  return Object.assign({ antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
+  return Object.assign({ antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
 }
 async function setGroupSettings(ownerId, groupJid, settings) {
   const safe = {
@@ -118,6 +118,7 @@ async function setGroupSettings(ownerId, groupJid, settings) {
     blockedWords: Array.isArray(settings.blockedWords) ? settings.blockedWords.map(word => String(word).slice(0, 40)).filter(Boolean).slice(0, 50) : [],
     welcome: Boolean(settings.welcome),
     goodbye: Boolean(settings.goodbye),
+    welcomeText: typeof settings.welcomeText === 'string' ? settings.welcomeText.slice(0, 500) : '',
     language: settings.language === 'en' ? 'en' : 'fa'
   };
   await pool.query(
