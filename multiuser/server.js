@@ -30,6 +30,7 @@ function isOwnerBrowser(req) {
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '2kb' }));
+app.use((req, res, next) => req.path === '/admin.html' ? res.sendStatus(404) : next());
 app.use(express.static(path.join(__dirname, '..', 'gift'), { index: false }));
 
 function sha(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
@@ -64,7 +65,7 @@ async function ownerSession(req, res, next) {
   }
 }
 function rateLimit(req, res, next) {
-  const now = Date.now(), key = req.ip + ':' + req.path;
+  const now = Date.now(), key = (req.owner && req.owner.id ? req.owner.id : req.ip) + ':' + req.path;
   const current = requestWindows.get(key) || { count: 0, reset: now + 600000 };
   if (now > current.reset) { current.count = 0; current.reset = now + 600000; }
   current.count++;
