@@ -31,7 +31,7 @@ function bilingual(fa, en, language) {
 async function sendText(socket, jid, fa, en, language) {
   await socket.sendMessage(jid, { text: bilingual(fa, en, language) });
 }
-async function handleCommand(socket, message, settings, saveSettings) {
+async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
   const jid = message.key.remoteJid;
   const sender = message.key.participant || message.key.remoteJid;
   const text = getText(message).trim();
@@ -52,6 +52,57 @@ async function handleCommand(socket, message, settings, saveSettings) {
     return senderAdmin;
   };
 
+  if (command === 'mode') {
+    if (!isOwner) {
+      await sendText(socket, jid, '❌ فقط مالک ربات می‌تواند حالت را تغییر دهد.', '❌ Only the bot owner can change the mode.', language);
+      return true;
+    }
+    const selected = (args[0] || '').toLowerCase();
+    if (!['public', 'private'].includes(selected)) {
+      await sendText(socket, jid, 'روش استفاده: .mode public یا .mode private', 'Usage: .mode public or .mode private', language);
+      return true;
+    }
+    await store.setBotMode(selected);
+    await sendText(socket, jid, selected === 'private' ? '🔒 حالت خصوصی فعال شد؛ فقط مالک می‌تواند فرمان بدهد.' : '🌐 حالت عمومی فعال شد.', selected === 'private' ? '🔒 Private mode enabled; only the owner can use commands.' : '🌐 Public mode enabled.', language);
+    return true;
+  }
+  if (command === 'botname') {
+    if (!isOwner) {
+      await sendText(socket, jid, '❌ فقط مالک ربات می‌تواند نام را تغییر دهد.', '❌ Only the bot owner can change the name.', language);
+      return true;
+    }
+    const name = args.join(' ').trim();
+    if (!name || name.length > 25) {
+      await sendText(socket, jid, 'نام را بنویسید؛ حداکثر ۲۵ حرف. نمونه: .botname RAHMAN-XMD', 'Provide a name up to 25 characters. Example: .botname RAHMAN-XMD', language);
+      return true;
+    }
+    if (typeof socket.updateProfileName !== 'function') {
+      await sendText(socket, jid, '❌ تغییر نام پروفایل در این نسخه پشتیبانی نمی‌شود.', '❌ Profile-name updates are not supported by this connection.', language);
+      return true;
+    }
+    await socket.updateProfileName(name);
+    await sendText(socket, jid, '✅ نام پروفایل واتساپ تغییر کرد.', '✅ WhatsApp profile name updated.', language);
+    return true;
+  }
+  if (command === 'setwelcome') {
+    if (!isGroup) {
+      await sendText(socket, jid, 'برای تنظیم پیام خوش‌آمد، این فرمان را داخل گروه بفرستید.', 'Send this command inside the group whose welcome message you want to set.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند پیام خوش‌آمد را تنظیم کند.', '❌ Only group admins can set the welcome message.', language);
+      return true;
+    }
+    const welcomeText = args.join(' ').trim();
+    if (!welcomeText || welcomeText.length > 500) {
+      await sendText(socket, jid, 'روش استفاده: .setwelcome متن خوش‌آمدگویی (حداکثر ۵۰۰ حرف)', 'Usage: .setwelcome welcome text (up to 500 characters)', language);
+      return true;
+    }
+    settings.welcomeText = welcomeText;
+    await saveSettings(jid, settings);
+    await sendText(socket, jid, '✅ پیام خوش‌آمد ذخیره شد.', '✅ Welcome message saved.', language);
+    return true;
+  }
   if (['menu', 'help', 'راهنما'].includes(command)) {
     await sendText(socket, jid,
       '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.settings — تنظیمات گروه',
@@ -168,7 +219,7 @@ async function handleMessage(socket, message, store, ownerId) {
     // is intentionally limited to group messages.
     if (isPrivate && !isOwner) return;
     if (mode !== 'private' || isOwner) {
-      if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next))) return;
+      if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner)) return;
     }
     if (!isGroup) return;
     if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antiinsult) return;
@@ -228,8 +279,8 @@ function attach(socket, store, ownerId) {
       const language = settings.language === 'en' ? 'en' : 'fa';
       for (const participant of event.participants || []) {
         await sendText(socket, event.id,
-          action === 'add' ? 'خوش آمدی به گروه 🌟' : 'یکی از اعضا گروه را ترک کرد.',
-          action === 'add' ? 'Welcome to the group 🌟' : 'A member left the group.',
+          action === 'add' ? (settings.welcomeText || 'خوش آمدی به گروه 🌟') : 'یکی از اعضا گروه را ترک کرد.',
+          action === 'add' ? (settings.welcomeText || 'Welcome to the group 🌟') : 'A member left the group.',
           language);
       }
     } catch (error) {
