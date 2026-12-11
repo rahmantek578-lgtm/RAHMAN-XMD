@@ -546,8 +546,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const menuText = language === 'en' ? enMenu : faMenu;
     const channelLabel = language === 'en' ? '🔗 View Channel | مشاهده کانال' : '🔗 مشاهده کانال | View Channel';
     await socket.sendMessage(jid, {
-      text: menuText + '\\n\\n━━━━━━━━━━━━━━━━━━━━\\n' + channelLabel +
-        '\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+      text: menuText + '\n\n━━━━━━━━━━━━━━━━━━━━\n' + channelLabel +
+        '\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
     });
     return true;
   }
