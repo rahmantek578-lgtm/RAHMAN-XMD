@@ -5,6 +5,7 @@ const express = require('express');
 const pino = require('pino');
 const { default: makeWASocket, initAuthCreds, DisconnectReason } = require('@whiskeysockets/baileys');
 const store = require('./store');
+const commands = require('./commands');
 
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
@@ -26,15 +27,17 @@ function parseCookies(header) {
   const out = {};
   for (const part of (header || '').split(';')) {
     const index = part.indexOf('=');
-    if (index > 0) out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+    if (index > 0) {
+      try { out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim()); }
+      catch (_) { /* Ignore malformed cookies. */ }
+    }
   }
   return out;
 }
 function setOwnerCookie(res, token) {
-  res.cookie(COOKIE_NAME, token, {
-    httpOnly: true, secure: process.env.COOKIE_SECURE !== 'false',
-    sameSite: 'strict', path: '/', maxAge: COOKIE_AGE
-  });
+  const parts = [COOKIE_NAME + '=' + encodeURIComponent(token), 'Path=/', 'HttpOnly', 'SameSite=Strict', 'Max-Age=' + Math.floor(COOKIE_AGE / 1000)];
+  if (process.env.COOKIE_SECURE !== 'false') parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
 }
 async function ownerSession(req, res, next) {
   try {
@@ -86,6 +89,7 @@ async function startSocket(userId, requestPairing) {
     syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
   });
   sockets.set(userId, { socket });
+  commands.attach(socket, store);
   socket.ev.on('creds.update', async () => {
     try { await auth.saveCreds(); }
     catch (error) { console.error('Encrypted auth save failed:', error.message); }
@@ -130,9 +134,9 @@ async function startSocket(userId, requestPairing) {
         if (update.connection === 'close') {
           return finish(new Error('WhatsApp connection closed before pairing was ready.'));
         }
-        // Baileys documents either the initial "connecting" state or the QR
-        // update as a valid readiness signal. Guard against duplicate events.
-        if (pairingRequested || (!update.qr && update.connection !== 'connecting')) return;
+        // Wait for Baileys' QR update: it signals that the pairing handshake
+        // is ready, even when the user requested a phone-number pairing code.
+        if (pairingRequested || !update.qr) return;
         pairingRequested = true;
         try {
           const code = String(await socket.requestPairingCode(user.phone)).toUpperCase();
