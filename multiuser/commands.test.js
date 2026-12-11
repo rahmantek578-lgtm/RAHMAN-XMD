@@ -102,7 +102,7 @@ test('link and ginfo aliases are routed to their group commands', async () => {
   assert.match(h.sent[0].payload.text, /Test Group/);
   h.sent.length = 0;
   await emitMessage(h, '.link', true, '12345@g.us');
-  assert.match(h.sent[0].payload.text, /chat\\.whatsapp\\.com\\/testInviteCode/);
+  assert.ok(h.sent[0].payload.text.includes('https://chat.whatsapp.com/testInviteCode'));
 });
 
 test('font command returns styled text', async () => {
