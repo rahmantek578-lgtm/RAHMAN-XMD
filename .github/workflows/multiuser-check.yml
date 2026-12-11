@@ -1,0 +1,23 @@
+name: Multi-user syntax check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/rahman-xmd-clean-core]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check multiuser/server.js
+          node --check multiuser/store.js
+          node -e "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8'))"
