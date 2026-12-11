@@ -1,5 +1,6 @@
 'use strict';
 
+const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const recentMessages = new Map();
 const PREFIX = '.';
 const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|io|co|me|info|biz|app|dev|xyz|site|online|store|pk|af|uk|us|de|ru|ir|in|tv|gg|ly|to)\b)/i;
@@ -21,6 +22,58 @@ function getText(message) {
     (body.videoMessage && body.videoMessage.caption) ||
     (body.documentMessage && body.documentMessage.caption) || '';
 }
+function getStickerMessage(message) {
+  let body = message && message.message;
+  for (let i = 0; i < 5 && body; i++) {
+    const wrapped = body.ephemeralMessage || body.viewOnceMessage ||
+      body.viewOnceMessageV2 || body.viewOnceMessageV2Extension;
+    if (!wrapped) break;
+    body = wrapped.message || wrapped;
+  }
+  return body && body.stickerMessage ? body.stickerMessage : null;
+}
+
+async function inspectStickerWithAI(socket, message) {
+  const key = String(process.env.OPENAI_API_KEY || '').trim();
+  if (!key) {
+    console.warn('Anti-sticker AI is enabled but OPENAI_API_KEY is not configured.');
+    return { available: false, abusive: false };
+  }
+  const media = await downloadMediaMessage(
+    message,
+    'buffer',
+    {},
+    { logger: require('pino')({ level: 'silent' }), reuploadRequest: socket.updateMediaMessage }
+  );
+  if (!media || !Buffer.isBuffer(media) || media.length > 8 * 1024 * 1024) {
+    throw new Error('Sticker media is missing or exceeds the 8 MB moderation limit.');
+  }
+  const dataUrl = 'data:image/webp;base64,' + media.toString('base64');
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      temperature: 0,
+      max_tokens: 100,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Review this WhatsApp sticker for clear, targeted abusive content: direct insults, hateful slurs, or harassment aimed at a person or group. Do not flag ordinary jokes, neutral memes, cartoons, or merely unusual images. If uncertain, classify as safe. Return only JSON: {"abusive":true|false,"confidence":"high|low"}.' },
+          { type: 'image_url', image_url: { url: dataUrl, detail: 'low' } }
+        ]
+      }]
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error && data.error.message || 'OpenAI sticker review failed.');
+  const answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '';
+  const match = answer.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('AI returned an unreadable sticker review.');
+  const result = JSON.parse(match[0]);
+  return { available: true, abusive: result.abusive === true && result.confidence === 'high' };
+}
+
 function getMentions(message) {
   const body = message && message.message;
   const info = body && (
@@ -307,7 +360,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '◇ .antilink warn — هشدار لینک',
       '◇ .antilink kick — اخراج فرستنده لینک',
       '◇ .antispam on/off  — ضد اسپم',
-      '◇ .antisticker on/off — ضد استیکر',
+      '◇ .antisticker on/off — تشخیص هوشمند استیکر توهین‌آمیز (نیازمند OPENAI_API_KEY)',
       '◇ .antiinsult on/off — فیلتر واژه ممنوع',
       '◇ .badword add/remove واژه',
       '◇ .welcome on/off — خوش‌آمدگویی',
@@ -681,8 +734,23 @@ async function handleMessage(socket, message, store, ownerId) {
     if (isAdmin(metadata, sender)) return;
 
     const body = getText(message);
-    // Sticker moderation is intentionally disabled here: sticker messages alone
-    // are not evidence of abusive content. Do not delete ordinary stickers.
+    const sticker = getStickerMessage(message);
+    if (settings.antisticker && sticker) {
+      try {
+        const review = await inspectStickerWithAI(socket, message);
+        if (review.available && review.abusive) {
+          await socket.sendMessage(jid, { delete: message.key });
+          await sendText(socket, jid,
+            '⚠️ یک استیکر توهین‌آمیز شناسایی و حذف شد. لطفاً به اعضا احترام بگذارید.',
+            '⚠️ An abusive sticker was detected and removed. Please respect other members.',
+            settings.language === 'en' ? 'en' : 'fa');
+        }
+      } catch (error) {
+        // Fail open: never delete a sticker when image review fails.
+        console.error('AI sticker moderation failed; sticker was left untouched:', error.message);
+      }
+      return;
+    }
     if (settings.antiinsult && body && (settings.blockedWords || []).some(word => word && body.toLowerCase().includes(word))) {
       await socket.sendMessage(jid, { delete: message.key });
       return;
