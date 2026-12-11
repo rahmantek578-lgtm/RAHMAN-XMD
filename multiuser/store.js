@@ -4,9 +4,23 @@ const { Pool } = require('pg');
 const { BufferJSON } = require('@whiskeysockets/baileys');
 
 const databaseUrl = process.env.DATABASE_URL;
-const encryptionKey = Buffer.from(process.env.SESSION_ENCRYPTION_KEY || '', 'base64');
+const encryptionSecret = String(process.env.SESSION_ENCRYPTION_KEY || '').trim();
 if (!databaseUrl) throw new Error('DATABASE_URL is required for multi-user mode.');
-if (encryptionKey.length !== 32) throw new Error('SESSION_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
+if (!encryptionSecret) throw new Error('SESSION_ENCRYPTION_KEY is required for encrypted session storage.');
+// Accept a 32-byte base64 key, a 64-character hex key, or a strong raw secret.
+// Raw secrets are normalized with SHA-256 so the AES-256-GCM key is always 32 bytes.
+let encryptionKey;
+if (/^[a-f0-9]{64}$/i.test(encryptionSecret)) {
+  encryptionKey = Buffer.from(encryptionSecret, 'hex');
+} else {
+  const decoded = Buffer.from(encryptionSecret, 'base64');
+  const canonicalBase64 = decoded.toString('base64').replace(/=+$/, '');
+  if (decoded.length === 32 && canonicalBase64 === encryptionSecret.replace(/=+$/, '')) {
+    encryptionKey = decoded;
+  } else {
+    encryptionKey = crypto.createHash('sha256').update(encryptionSecret, 'utf8').digest();
+  }
+}
 
 // Render's internal PostgreSQL URL is on a private network and does not need TLS.
 // Set PGSSL=require only when connecting through an external URL.
