@@ -17,13 +17,13 @@ const requestWindows = new Map();
 let shuttingDown = false;
 const logger = pino({ level: 'silent' });
 const MAX_ACTIVE_SESSIONS = Math.max(1, Number(process.env.MAX_ACTIVE_SESSIONS || 5));
-const OWNER_NUMBER = String(process.env.OWNER_NUMBER || '').replace(/\\D/g, '');
+const OWNER_NUMBER = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 function isOwnerBrowser(req) {
   if (!OWNER_NUMBER) return false;
   const entry = sockets.get(req.owner.id);
   const jid = entry && entry.socket && entry.socket.user && entry.socket.user.id;
   if (!jid) return false;
-  const connectedNumber = String(jid).split('@')[0].split(':')[0].replace(/\\D/g, '');
+  const connectedNumber = String(jid).split('@')[0].split(':')[0].replace(/\D/g, '');
   return connectedNumber === OWNER_NUMBER;
 }
 
