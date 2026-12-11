@@ -147,6 +147,48 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     return senderAdmin;
   };
 
+  // Channel publishing is owner-only; user prompts and private replies stay in their chats.
+  if (command === 'channelmenu' || command === 'channelpost') {
+    if (!isOwner) {
+      await sendText(socket, jid, '❌ فقط مالک ربات می‌تواند در کانال پست بگذارد.', '❌ Only the bot owner can publish to the channel.', language);
+      return true;
+    }
+    try {
+      if (typeof socket.newsletterMetadata !== 'function') throw new Error('Newsletter metadata API is unavailable.');
+      const channel = await socket.newsletterMetadata('invite', '0029VbDJAKEA89MgRfGBVb3m');
+      const channelJid = channel && channel.id;
+      if (!channelJid || !String(channelJid).endsWith('@newsletter')) throw new Error('Could not resolve the official channel ID.');
+      if (command === 'channelmenu') {
+        const channelMenu = [
+          '╭━━━━━━━━━━━━━━━━━━━━╮',
+          '       ✦ RAHMAN-XMD ✦',
+          '       COMMAND CENTER',
+          '╰━━━━━━━━━━━━━━━━━━━━╯',
+          '🤖 AI: .ai / .gpt / .gemini',
+          '🛡️ Security: .antilink / .antispam / .antisticker / .antiinsult',
+          '👥 Group: .kick / .add / .promote / .demote / .admins',
+          '⚙️ Tools: .menu / .ping / .alive / .repo',
+          '',
+          'Prefix: .',
+          'Owner: RAIS RAHMAN',
+          '📢 Official channel | کانال رسمی RAHMAN-XMD'
+        ].join('\\n');
+        await socket.sendMessage(channelJid, { text: channelMenu });
+      } else {
+        const announcement = args.join(' ').trim();
+        if (!announcement || announcement.length > 1500) {
+          await sendText(socket, jid, 'روش استفاده: .channelpost متن اطلاعیه (حداکثر ۱۵۰۰ حرف)', 'Usage: .channelpost announcement (up to 1500 characters)', language);
+          return true;
+        }
+        await socket.sendMessage(channelJid, { text: '📢 اطلاعیه رسمی RAHMAN-XMD | Official announcement\\n\\n' + announcement });
+      }
+      await sendText(socket, jid, '✅ پست در کانال ارسال شد.', '✅ The post was published to the channel.', language);
+    } catch (error) {
+      console.error('Channel publishing failed:', error.message);
+      await sendText(socket, jid, '❌ ارسال به کانال ناموفق بود. دسترسی مدیر کانال و گزارش سرور را بررسی کنید.', '❌ Channel publishing failed. Check channel admin access and server logs.', language);
+    }
+    return true;
+  }
   // Account-level settings are restricted to the owner of this WhatsApp session.
   if (['setonline', 'updatebio', 'groupsprivacy', 'getprivacy'].includes(command)) {
     if (!isOwner) {
@@ -388,6 +430,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '◇ .alive / .uptime — زمان فعالیت',
       '◇ .jid — شناسه گفتگو',
       '◇ .repo — مخزن ربات',
+      '◇ .channelmenu — انتشار منوی عمومی در کانال (مالک)',
+      '◇ .channelpost متن — انتشار اطلاعیه در کانال (مالک)',
       '◇ .lang fa/en — زبان پاسخ',
       '◇ .mode public/private — حالت ربات',
       '◇ .botname نام — نام پروفایل',
@@ -442,6 +486,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '◇ .alive / .uptime — Uptime',
       '◇ .jid — Chat identifier',
       '◇ .repo — Repository',
+      '◇ .channelmenu — Publish public menu to channel (owner)',
+      '◇ .channelpost text — Publish channel announcement (owner)',
       '◇ .lang fa/en — Reply language',
       '◇ .mode public/private — Bot mode',
       '◇ .botname name — Profile name',
