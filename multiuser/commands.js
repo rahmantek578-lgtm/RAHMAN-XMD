@@ -737,17 +737,13 @@ async function handleMessage(socket, message, store, ownerId) {
     const sticker = getStickerMessage(message);
     if (settings.antisticker && sticker) {
       try {
-        const review = await inspectStickerWithAI(socket, message);
-        if (review.available && review.abusive) {
-          await socket.sendMessage(jid, { delete: message.key });
-          await sendText(socket, jid,
-            '⚠️ یک استیکر توهین‌آمیز شناسایی و حذف شد. لطفاً به اعضا احترام بگذارید.',
-            '⚠️ An abusive sticker was detected and removed. Please respect other members.',
-            settings.language === 'en' ? 'en' : 'fa');
-        }
+        await socket.sendMessage(jid, { delete: message.key });
+        await sendText(socket, jid,
+          '⚠️ هشدار ضد استیکر: ارسال استیکر در این گروه مجاز نیست. پیام استیکر حذف شد.',
+          '⚠️ Anti-sticker warning: Stickers are not allowed in this group. The sticker was deleted.',
+          settings.language === 'en' ? 'en' : 'fa');
       } catch (error) {
-        // Fail open: never delete a sticker when image review fails.
-        console.error('AI sticker moderation failed; sticker was left untouched:', error.message);
+        console.error('Anti-sticker deletion failed:', error.message);
       }
       return;
     }
