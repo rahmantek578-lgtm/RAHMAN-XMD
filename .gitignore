@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+config.env
+session/
+auth_info_baileys/
+.baileys_auth/
+*.log
