@@ -110,8 +110,36 @@ async function startSocket(userId, requestPairing) {
   });
   if (requestPairing && !state.creds.registered) {
     if (!validPhone(user.phone)) throw new Error('Invalid phone number.');
-    const code = await socket.requestPairingCode(user.phone);
-    return String(code).replace(/[^0-9]/g, '').slice(0, 8);
+    // Baileys must finish its initial handshake before a pairing-code request.
+    // Its connection.update event emits "qr" as the readiness signal even in
+    // pairing-code mode; never request a code immediately after socket creation.
+    return await new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        socket.ev.off('connection.update', onReady);
+        if (error) reject(error);
+        else resolve(value);
+      };
+      const timer = setTimeout(() => finish(new Error('Timed out waiting for WhatsApp pairing readiness.')), 30000);
+      const onReady = async update => {
+        if (update.connection === 'close') {
+          return finish(new Error('WhatsApp connection closed before pairing was ready.'));
+        }
+        if (!update.qr) return;
+        try {
+          const code = await socket.requestPairingCode(user.phone);
+          const normalized = String(code).replace(/[^0-9]/g, '');
+          if (normalized.length !== 8) throw new Error('WhatsApp returned an invalid pairing code.');
+          finish(null, normalized);
+        } catch (error) {
+          finish(error);
+        }
+      };
+      socket.ev.on('connection.update', onReady);
+    });
   }
   return null;
 }
