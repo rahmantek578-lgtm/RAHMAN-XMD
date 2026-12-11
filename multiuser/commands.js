@@ -129,7 +129,13 @@ async function handleMessage(socket, message, store, ownerId) {
   if (!jid.endsWith('@g.us')) return;
   const settings = await store.getGroupSettings(ownerId, jid);
   try {
-    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next))) return;
+    const mode = await store.getBotMode();
+    const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\\D/g, '');
+    const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\\D/g, '');
+    const isOwner = Boolean(ownerNumber && senderNumber === ownerNumber);
+    if (mode !== 'private' || isOwner) {
+      if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next))) return;
+    }
     if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antiinsult) return;
     const sender = message.key.participant || '';
     const botJid = socket.user && socket.user.id;
