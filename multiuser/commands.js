@@ -31,7 +31,7 @@ function getMentions(message) {
   return info && Array.isArray(info.mentionedJid) ? info.mentionedJid : [];
 }
 function normalizeJid(jid) {
-  return String(jid || '').replace(/:\\d+(?=@)/, '');
+  return String(jid || '').replace(/:\d+(?=@)/, '');
 }
 function isAdmin(metadata, jid) {
   const target = normalizeJid(jid);
