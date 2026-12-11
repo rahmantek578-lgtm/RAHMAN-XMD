@@ -22,7 +22,7 @@ npm test
 npm start
 ```
 
-The service serves the bilingual panel at `/`, a health endpoint at `/health`, and the session API under `/api`. PostgreSQL tables are created during startup. Group settings are isolated per connected account, so one account cannot overwrite another account's moderation configuration. WhatsApp credentials and Signal keys are encrypted with AES-256-GCM before being stored. A random HttpOnly, Secure, SameSite cookie isolates each browser's session.
+The service serves the bilingual pairing panel at `/`, the owner-only dashboard at `/admin`, a health endpoint at `/health`, and the session API under `/api`. The owner dashboard is available only when the browser has a connected WhatsApp session whose verified account number matches `OWNER_NUMBER`. It shows aggregate account/session counts and controls public/private command mode. In private mode, group commands are restricted to the configured owner number while group moderation remains active. PostgreSQL tables are created during startup. Group settings are isolated per connected account, so one account cannot overwrite another account's moderation configuration. WhatsApp credentials and Signal keys are encrypted with AES-256-GCM before being stored. A random HttpOnly, Secure, SameSite cookie isolates each browser's session.
 
 ## Group commands
 
@@ -44,7 +44,7 @@ Only group admins can change group protection settings. Link and repeated-messag
 
 ## Not yet included
 
-The previous obfuscated legacy command bundle has not been copied into this clean core. AI integrations, media downloaders, insult/sticker classifiers, owner administration, public/private mode, and advanced command plugins are not implemented in this branch yet. They must be added and tested individually; do not assume they work because the web panel is online.
+The previous obfuscated legacy command bundle has not been copied into this clean core. AI integrations, media downloaders, advanced command plugins, and intelligent insult/sticker classifiers are not implemented. Anti-insult currently uses only the exact custom blocked-word list, and anti-sticker removes all stickers when enabled. The owner dashboard and public/private command mode are implemented, but still require a real connected-owner test before public launch.
 
 ## Verification status
 
