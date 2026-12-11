@@ -543,24 +543,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '      RAHMAN-XMD | RAIS RAHMAN'
     ].join('\n');
-    try {
-      const channelMenuMessage = await store.getChannelMenu();
-      if (!channelMenuMessage || !channelMenuMessage.key || !channelMenuMessage.message ||
-          !String(channelMenuMessage.key.remoteJid || '').endsWith('@newsletter')) {
-        await sendText(socket, jid,
-          'منوی کانال هنوز ثبت نشده است. مالک ربات باید یک‌بار دستور .channelmenu را اجرا کند.',
-          'The channel menu has not been published yet. The owner must run .channelmenu once.',
-          language);
-        return true;
-      }
-      await socket.sendMessage(jid, { forward: channelMenuMessage });
-    } catch (error) {
-      console.error('Channel menu forwarding failed:', error.message);
-      await sendText(socket, jid,
-        '❌ ارسال منوی کانال ناموفق شد. مالک باید دستور .channelmenu را دوباره اجرا کند.',
-        '❌ Could not forward the channel menu. The owner should run .channelmenu again.',
-        language);
-    }
+    const menuText = language === 'en' ? enMenu : faMenu;
+    const channelLabel = language === 'en' ? '🔗 View Channel | مشاهده کانال' : '🔗 مشاهده کانال | View Channel';
+    await socket.sendMessage(jid, {
+      text: menuText + '\\n\\n━━━━━━━━━━━━━━━━━━━━\\n' + channelLabel +
+        '\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+    });
     return true;
   }
   if (command === 'alive' || command === 'uptime') {
