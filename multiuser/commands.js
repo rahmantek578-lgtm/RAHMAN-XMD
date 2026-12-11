@@ -35,13 +35,16 @@ async function handleCommand(socket, message, settings, saveSettings) {
   const jid = message.key.remoteJid;
   const sender = message.key.participant || message.key.remoteJid;
   const text = getText(message).trim();
-  if (!jid || !jid.endsWith('@g.us') || !text.startsWith(PREFIX)) return false;
+  const isGroup = Boolean(jid && jid.endsWith('@g.us'));
+  const isPrivate = Boolean(jid && (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')));
+  if ((!isGroup && !isPrivate) || !text.startsWith(PREFIX)) return false;
   const [rawCommand, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
   const command = (rawCommand || '').toLowerCase();
   const language = settings.language === 'en' ? 'en' : 'fa';
   let metadata = null;
   let senderAdmin = false;
   const ensureAdmin = async () => {
+    if (!isGroup) return false;
     if (!metadata) {
       metadata = await socket.groupMetadata(jid);
       senderAdmin = isAdmin(metadata, sender);
@@ -60,6 +63,10 @@ async function handleCommand(socket, message, settings, saveSettings) {
     return true;
   }
   if (command === 'groupinfo') {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط داخل گروه کار می‌کند.', '❌ This command only works in groups.', language);
+      return true;
+    }
     metadata = await socket.groupMetadata(jid);
     await sendText(socket, jid,
       '👥 نام گروه: ' + metadata.subject + '\n👤 اعضا: ' + metadata.participants.length,
@@ -67,6 +74,10 @@ async function handleCommand(socket, message, settings, saveSettings) {
     return true;
   }
   if (command === 'settings') {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ تنظیمات گروه را داخل خود گروه ببینید.', '❌ View group settings inside the group chat.', language);
+      return true;
+    }
     await sendText(socket, jid,
       'تنظیمات گروه:\nضد لینک: ' + (settings.antilink ? 'روشن' : 'خاموش') +
       '\nضد اسپم: ' + (settings.antispam ? 'روشن' : 'خاموش') +
@@ -141,17 +152,25 @@ async function handleCommand(socket, message, settings, saveSettings) {
 async function handleMessage(socket, message, store, ownerId) {
   if (!message || !message.message || !message.key.remoteJid) return;
   const jid = message.key.remoteJid;
-  if (!jid.endsWith('@g.us')) return;
-  const settings = await store.getGroupSettings(ownerId, jid);
+  const isGroup = jid.endsWith('@g.us');
+  const isPrivate = jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid');
+  if (!isGroup && !isPrivate) return;
+  const settings = isGroup
+    ? await store.getGroupSettings(ownerId, jid)
+    : { language: 'fa', antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false };
   const sender = message.key.participant || message.key.remoteJid;
   try {
     const mode = await store.getBotMode();
     const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\D/g, '');
     const isOwner = Boolean(message.key.fromMe || (ownerNumber && senderNumber === ownerNumber));
+    // In private/self chat, only the owner may run commands; public moderation
+    // is intentionally limited to group messages.
+    if (isPrivate && !isOwner) return;
     if (mode !== 'private' || isOwner) {
       if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next))) return;
     }
+    if (!isGroup) return;
     if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antiinsult) return;
     const botJid = socket.user && socket.user.id;
     const metadata = await socket.groupMetadata(jid);
