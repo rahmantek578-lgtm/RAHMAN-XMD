@@ -161,6 +161,23 @@ async function setGroupSettings(ownerId, groupJid, settings) {
     [ownerId, groupJid, JSON.stringify(safe)]
   );
 }
+async function setChannelMenu(message) {
+  if (!message || !message.key || !message.message ||
+      !String(message.key.remoteJid || '').endsWith('@newsletter')) {
+    throw new Error('Invalid channel menu message.');
+  }
+  const payload = JSON.stringify(message, BufferJSON.replacer);
+  await pool.query(
+    "INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('channel_menu', $1::jsonb) " +
+    "ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()",
+    [JSON.stringify({ payload })]
+  );
+}
+async function getChannelMenu() {
+  const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'channel_menu'");
+  const payload = r.rowCount && r.rows[0].config_value && r.rows[0].config_value.payload;
+  return payload ? JSON.parse(payload, BufferJSON.reviver) : null;
+}
 async function getBotMode() {
   const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'mode'");
   return r.rowCount ? r.rows[0].config_value.mode : 'public';
@@ -222,4 +239,4 @@ function makeAuthState(userId, initAuthCreds) {
     return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
   })();
 }
-module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, getBotMode, setBotMode, getAdminOverview };
+module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, getBotMode, setBotMode, setChannelMenu, getChannelMenu, getAdminOverview };
