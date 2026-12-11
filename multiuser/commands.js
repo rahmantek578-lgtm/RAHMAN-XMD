@@ -112,7 +112,10 @@ function bilingual(fa, en, language) {
   return language === 'en' ? en : fa;
 }
 async function sendText(socket, jid, fa, en, language) {
-  await socket.sendMessage(jid, { text: bilingual(fa, en, language) });
+  const footer = language === 'en' ? '📢 RAHMAN-XMD official channel:
+https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' : '📢 کانال رسمی RAHMAN-XMD:
+https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+  await socket.sendMessage(jid, { text: bilingual(fa, en, language) + '\\n\\n' + footer });
 }
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
   const jid = message.key.remoteJid;
@@ -279,7 +282,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
         answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       }
       if (!answer) throw new Error('The AI provider returned an empty response');
-      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI\\n\\n' + answer.slice(0, 3500) });
+      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     } catch (error) {
       console.error('AI command error:', error.message);
       const missing = error.message.includes('_API_KEY is not configured');
@@ -298,7 +301,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const normal = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     const bold = '𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵';
     const styled = Array.from(value, char => { const index = normal.indexOf(char); return index < 0 ? char : Array.from(bold)[index]; }).join('');
-    await socket.sendMessage(jid, { text: styled });
+    await socket.sendMessage(jid, { text: styled + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     return true;
   }
   if (command === 'fullpp') {
@@ -306,7 +309,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     try {
       if (typeof socket.profilePictureUrl !== 'function') throw new Error('Profile picture lookup unavailable');
       const url = await socket.profilePictureUrl(target, 'image');
-      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-XMD | Profile photo' });
+      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-XMD | Profile photo\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     } catch {
       await sendText(socket, jid, '❌ عکس پروفایل در دسترس نیست یا کاربر عکس عمومی ندارد.', '❌ Profile photo is unavailable or not public.', language);
     }
@@ -328,6 +331,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       ...(isGroup && context.participant ? { participant: context.participant } : {})
     };
     await socket.sendMessage(jid, { delete: target });
+    await sendText(socket, jid, '✅ پیام حذف شد.', '✅ Message deleted.', language);
     return true;
   }
   if (['menu', 'help', 'راهنما'].includes(command)) {
@@ -495,7 +499,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       await sendText(socket, jid, 'اعضای گروه پیدا نشدند.', 'No group members were found.', language);
       return true;
     }
-    await socket.sendMessage(jid, { text: (command === 'tagall' ? '📢 اعلامیه برای همه اعضا' : (note || '📢')), mentions });
+    await socket.sendMessage(jid, { text: (command === 'tagall' ? '📢 اعلامیه برای همه اعضا' : (note || '📢')) + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
     return true;
   }
   if (['promote', 'demote', 'kick', 'add'].includes(command)) {
@@ -553,7 +557,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     metadata = metadata || await socket.groupMetadata(jid);
     const admins = (metadata.participants || []).filter(item => item.admin === 'admin' || item.admin === 'superadmin');
     const mentions = admins.map(item => item.id || item.jid).filter(Boolean);
-    await socket.sendMessage(jid, { text: '👮 مدیران گروه: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join('، '), mentions });
+    await socket.sendMessage(jid, { text: '👮 مدیران گروه: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join('، ') + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
     return true;
   }
   if (['mute', 'unmute', 'revoke'].includes(command)) {
