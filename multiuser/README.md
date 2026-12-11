@@ -1,30 +1,50 @@
-# RAHMAN-XMD Multi-user connection service
+# RAHMAN-XMD — Multi-user WhatsApp Core
 
-This isolated service is a pairing and session foundation. It does not include the existing command plugins or the full owner dashboard yet.
+Bilingual Persian | English connection panel and isolated WhatsApp sessions.
 
-## Required environment variables
+## Runtime requirements
 
-- `DATABASE_URL`: the complete PostgreSQL connection string. On Render, use the Internal Database URL when the web service and database are in the same region.
-- `SESSION_ENCRYPTION_KEY`: base64-encoded 32-byte random key. Keep it private and never commit it.
-- `PORT`: supplied by the hosting platform (defaults to 10000).
-- `COOKIE_SECURE`: keep unset or set to true behind HTTPS. Use false only for local HTTP testing.
+- Node.js 22
+- PostgreSQL
+- `DATABASE_URL`: PostgreSQL connection string
+- `SESSION_ENCRYPTION_KEY`: base64-encoded 32-byte key
+- Optional: `PORT` (defaults to 10000), `MAX_ACTIVE_SESSIONS` (defaults to 5), `COOKIE_SECURE` (defaults to true)
+- For an external PostgreSQL connection only, set `PGSSL=require`. Render internal database connections do not need this option.
 
-## PostgreSQL connection security
+Never commit environment files, database credentials, pairing codes, or WhatsApp session data.
 
-- Render internal database URLs use the private network and do not require TLS. Leave `PGSSL` unset.
-- If you intentionally use an external PostgreSQL URL, set `PGSSL=require` so the connection uses TLS.
-- Do not paste database URLs, passwords, or encryption keys into GitHub or chat.
+## Start
 
-## Start separately for testing
+```sh
+npm install
+npm run check:multiuser
+npm test
+npm start
+```
 
-    npm run start:multiuser
+The service serves the bilingual panel at `/`, a health endpoint at `/health`, and the session API under `/api`. PostgreSQL tables are created during startup. WhatsApp credentials and Signal keys are encrypted with AES-256-GCM before being stored. A random HttpOnly, Secure, SameSite cookie isolates each browser's session.
 
-The service creates PostgreSQL tables automatically. WhatsApp credentials and Signal keys are encrypted with AES-256-GCM before storage. Browser ownership uses a random HttpOnly, Secure, SameSite cookie; a phone number alone never grants access to a session.
+## Group commands
 
-## Important limitations
+Commands use the dot prefix and can be sent in groups:
 
-- Each browser profile owns one isolated WhatsApp connection.
-- This is only the pairing/session foundation. Existing obfuscated command plugins and the complete owner dashboard are not yet ported.
-- The pairing flow and database integration still require a real deployment test before public use.
-- Use only an account you own and respect WhatsApp terms. Baileys is an unofficial WhatsApp Web library; account availability is not guaranteed.
-- A public service needs operational limits, monitoring, backups, and abuse controls before public launch.
+- `.menu` or `.help`
+- `.ping`
+- `.groupinfo`
+- `.settings`
+- `.antilink on/off`
+- `.antispam on/off`
+- `.welcome on/off`
+- `.goodbye on/off`
+
+Only group admins can change group protection settings. Link and repeated-message removal only run when the bot account is a group admin. Anti-spam is a basic repeated-message filter, not a complete moderation classifier.
+
+## Not yet included
+
+The previous obfuscated legacy command bundle has not been copied into this clean core. AI integrations, media downloaders, insult/sticker classifiers, owner administration, public/private mode, and advanced command plugins are not implemented in this branch yet. They must be added and tested individually; do not assume they work because the web panel is online.
+
+## Verification status
+
+GitHub Actions checks syntax and runs the unit tests. A successful CI run does not prove that WhatsApp pairing or a real PostgreSQL connection works. The pairing lifecycle still needs a controlled runtime test before public launch.
+
+Baileys is an unofficial WhatsApp Web library and is not an official WhatsApp API. Use only an account you own, and review WhatsApp's terms before connecting it.
