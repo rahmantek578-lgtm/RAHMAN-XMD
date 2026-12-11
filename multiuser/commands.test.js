@@ -51,7 +51,14 @@ test('owner can use menu in a private self chat', async () => {
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
 });
 
-test('short .m command opens the same menu as .menu', async () => {\n  const h = makeHarness();\n  await emitMessage(h, '.m');\n  assert.equal(h.sent.length, 1);\n  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);\n});\n\ntest('owner can switch bot mode from private chat', async () => {
+test('short .m command opens the same menu as .menu', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.m');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+});
+
+test('owner can switch bot mode from private chat', async () => {
   const h = makeHarness();
   await emitMessage(h, '.mode private');
   assert.equal(h.getMode(), 'private');
