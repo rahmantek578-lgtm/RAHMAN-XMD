@@ -2,7 +2,7 @@
 
 const recentMessages = new Map();
 const PREFIX = '.';
-const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/)/i;
+const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|io|co|me|info|biz|app|dev|xyz|site|online|store|pk|af|uk|us|de|ru|ir|in|tv|gg|ly|to)\b)/i;
 
 function getText(message) {
   let body = message && message.message;
