@@ -47,6 +47,10 @@ async function initStore() {
     'PRIMARY KEY (user_id, record_key))'
   );
   await pool.query('CREATE INDEX IF NOT EXISTS rahman_multi_users_status_idx ON rahman_multi_users(status)');
+  await pool.query(
+    'CREATE TABLE IF NOT EXISTS rahman_group_settings (' +
+    'group_jid TEXT PRIMARY KEY, settings JSONB NOT NULL DEFAULT \'{}\'::jsonb, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())'
+  );
 }
 async function findOrCreateUser(tokenHash, newId) {
   const found = await pool.query('SELECT id, phone, status FROM rahman_multi_users WHERE token_hash = $1', [tokenHash]);
@@ -84,6 +88,24 @@ async function writeRecord(userId, key, value) {
     'INSERT INTO rahman_multi_auth (user_id, record_key, payload) VALUES ($1, $2, $3) ' +
     'ON CONFLICT (user_id, record_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()',
     [userId, key, seal(value)]
+  );
+}
+async function getGroupSettings(groupJid) {
+  const r = await pool.query('SELECT settings FROM rahman_group_settings WHERE group_jid = $1', [groupJid]);
+  return Object.assign({ antilink: false, antispam: false, welcome: false, goodbye: false, language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
+}
+async function setGroupSettings(groupJid, settings) {
+  const safe = {
+    antilink: Boolean(settings.antilink),
+    antispam: Boolean(settings.antispam),
+    welcome: Boolean(settings.welcome),
+    goodbye: Boolean(settings.goodbye),
+    language: settings.language === 'en' ? 'en' : 'fa'
+  };
+  await pool.query(
+    'INSERT INTO rahman_group_settings (group_jid, settings) VALUES ($1, $2::jsonb) ' +
+    'ON CONFLICT (group_jid) DO UPDATE SET settings = EXCLUDED.settings, updated_at = NOW()',
+    [groupJid, JSON.stringify(safe)]
   );
 }
 async function clearAuth(userId) {
@@ -135,4 +157,4 @@ function makeAuthState(userId, initAuthCreds) {
     return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
   })();
 }
-module.exports = { pool, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState };
+module.exports = { pool, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings };
