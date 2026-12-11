@@ -56,6 +56,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   let command = (rawCommand || '').toLowerCase();
   // .m is a short alias for the public command menu.
   if (command === 'm') command = 'menu';
+  if (command === 'link') command = 'linkgroup';
+  if (command === 'ginfo') command = 'groupinfo';
+  if (command === 'del') command = 'delete';
   const language = settings.language === 'en' ? 'en' : 'fa';
   let metadata = null;
   let senderAdmin = false;
@@ -119,6 +122,87 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     await sendText(socket, jid, '✅ پیام خوش‌آمد ذخیره شد.', '✅ Welcome message saved.', language);
     return true;
   }
+  if (['ai', 'gpt', 'gemini'].includes(command)) {
+    const prompt = args.join(' ').trim();
+    if (!prompt) {
+      await sendText(socket, jid, 'روش استفاده: .' + command + ' سوال شما', 'Usage: .' + command + ' your question', language);
+      return true;
+    }
+    try {
+      let answer;
+      if (command === 'gemini') {
+        const key = process.env.GEMINI_API_KEY;
+        if (!key) throw new Error('GEMINI_API_KEY is not configured');
+        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(key), {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error && data.error.message || 'Gemini request failed');
+        answer = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts.map(part => part.text || '').join('');
+      } else {
+        const key = process.env.OPENAI_API_KEY;
+        if (!key) throw new Error('OPENAI_API_KEY is not configured');
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+          body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }], max_tokens: 700 })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error && data.error.message || 'OpenAI request failed');
+        answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      }
+      if (!answer) throw new Error('The AI provider returned an empty response');
+      await socket.sendMessage(jid, { text: '🤖 RAHMAN-MD AI\\n\\n' + answer.slice(0, 3500) });
+    } catch (error) {
+      console.error('AI command error:', error.message);
+      const missing = error.message.includes('_API_KEY is not configured');
+      await sendText(socket, jid,
+        missing ? '❌ کلید سرویس هوش مصنوعی در تنظیمات سرور ثبت نشده است.' : '❌ ارتباط با سرویس هوش مصنوعی ناموفق بود؛ بعداً دوباره تلاش کنید.',
+        missing ? '❌ The AI provider API key is not configured on the server.' : '❌ The AI provider request failed. Please try again later.', language);
+    }
+    return true;
+  }
+  if (command === 'font') {
+    const value = args.join(' ').trim();
+    if (!value || value.length > 300) {
+      await sendText(socket, jid, 'روش استفاده: .font متن (حداکثر ۳۰۰ حرف)', 'Usage: .font text (up to 300 characters)', language);
+      return true;
+    }
+    const normal = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const bold = '𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵';
+    const styled = Array.from(value, char => { const index = normal.indexOf(char); return index < 0 ? char : Array.from(bold)[index]; }).join('');
+    await socket.sendMessage(jid, { text: styled });
+    return true;
+  }
+  if (command === 'fullpp') {
+    const target = getMentions(message)[0] || sender;
+    try {
+      if (typeof socket.profilePictureUrl !== 'function') throw new Error('Profile picture lookup unavailable');
+      const url = await socket.profilePictureUrl(target, 'image');
+      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-MD | Profile photo' });
+    } catch {
+      await sendText(socket, jid, '❌ عکس پروفایل در دسترس نیست یا کاربر عکس عمومی ندارد.', '❌ Profile photo is unavailable or not public.', language);
+    }
+    return true;
+  }
+  if (command === 'delete') {
+    const body = message.message || {};
+    const context = body.extendedTextMessage && body.extendedTextMessage.contextInfo ||
+      body.imageMessage && body.imageMessage.contextInfo ||
+      body.videoMessage && body.videoMessage.contextInfo;
+    if (!context || !context.stanzaId) {
+      await sendText(socket, jid, 'برای حذف، روی پیام موردنظر پاسخ بدهید و .del را بفرستید.', 'Reply to the message you want to delete, then send .del.', language);
+      return true;
+    }
+    const target = {
+      remoteJid: jid,
+      id: context.stanzaId,
+      fromMe: normalizeJid(context.participant || '') === normalizeJid(socket.user && socket.user.id),
+      ...(isGroup && context.participant ? { participant: context.participant } : {})
+    };
+    await socket.sendMessage(jid, { delete: target });
+    return true;
+  }
   if (['menu', 'help', 'راهنما'].includes(command)) {
     const total = Math.floor(process.uptime());
     const days = Math.floor(total / 86400);
@@ -137,6 +221,13 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '✧ Prefix: .',
       '✧ Mode: ' + mode,
       '✧ Version: 7.0.0',
+      '━━━━━━━━━━━━━━━━━━━━',
+      '【 AI & TOOLS 】',
+      '◇ .ai / .gpt سوال — هوش مصنوعی (نیازمند کلید API)',
+      '◇ .gemini سوال — هوش مصنوعی جمینای (نیازمند کلید API)',
+      '◇ .font متن — تغییر فونت',
+      '◇ .fullpp — عکس پروفایل',
+      '◇ .delete — حذف پیام با پاسخ',
       '━━━━━━━━━━━━━━━━━━━━',
       '【 GROUP & SECURITY 】',
       '◇ .antilink on/off  — ضد لینک',
@@ -186,6 +277,13 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '✧ Prefix: .',
       '✧ Mode: ' + mode,
       '✧ Version: 7.0.0',
+      '━━━━━━━━━━━━━━━━━━━━',
+      '【 AI & TOOLS 】',
+      '◇ .ai / .gpt question — AI (API key required)',
+      '◇ .gemini question — Gemini AI (API key required)',
+      '◇ .font text — Font style',
+      '◇ .fullpp — Profile photo',
+      '◇ .delete — Delete a replied message',
       '━━━━━━━━━━━━━━━━━━━━',
       '【 GROUP & SECURITY 】',
       '◇ .antilink on/off — Anti-link',
