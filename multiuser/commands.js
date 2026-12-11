@@ -157,12 +157,13 @@ async function handleMessage(socket, message, store, ownerId) {
     }
     if (settings.antispam && body.length > 0 && sender) {
       const now = Date.now();
-      const key = jid + ':' + sender + ':' + body.toLowerCase();
+      // Count all messages from the same sender, not only identical text.
+      const key = jid + ':' + sender;
       const previous = recentMessages.get(key) || [];
       const recent = previous.filter(time => now - time < 8000);
       recent.push(now);
       recentMessages.set(key, recent);
-      if (recent.length >= 5) {
+      if (recent.length >= 6) {
         await socket.sendMessage(jid, { delete: message.key });
         recentMessages.delete(key);
       }
