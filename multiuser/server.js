@@ -130,10 +130,13 @@ async function startSocket(userId, requestPairing) {
         }
         if (!update.qr) return;
         try {
-          const code = await socket.requestPairingCode(user.phone);
-          const normalized = String(code).replace(/[^0-9]/g, '');
-          if (normalized.length !== 8) throw new Error('WhatsApp returned an invalid pairing code.');
-          finish(null, normalized);
+          const code = String(await socket.requestPairingCode(user.phone)).toUpperCase();
+          // Baileys pairing codes are 8-character Crockford-style codes, not
+          // necessarily eight decimal digits. Preserve letters exactly.
+          if (!/^[0-9A-HJKMNP-TV-Z]{8}$/.test(code)) {
+            throw new Error('WhatsApp returned an invalid pairing code.');
+          }
+          finish(null, code);
         } catch (error) {
           finish(error);
         }
