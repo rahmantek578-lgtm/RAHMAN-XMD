@@ -140,7 +140,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     }
     const members = (metadata.participants || []).map(item => item.id || item.jid).filter(Boolean);
     const note = args.join(' ').trim();
-    const mentions = members.filter(member => member !== socket.user?.id);
+    const mentions = members.filter(member => normalizeJid(member) !== normalizeJid(socket.user && socket.user.id));
     if (!mentions.length) {
       await sendText(socket, jid, 'اعضای گروه پیدا نشدند.', 'No group members were found.', language);
       return true;
