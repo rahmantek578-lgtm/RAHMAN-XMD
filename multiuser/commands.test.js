@@ -68,6 +68,25 @@ test('owner can switch bot mode from private chat', async () => {
   assert.match(h.sent[0].payload.text, /خصوصی/);
 });
 
+test('alive command reports bot uptime', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.alive');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /فعال است/);
+});
+
+test('repo command returns the RAHMAN-XMD repository', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.repo');
+  assert.match(h.sent[0].payload.text, /github.com\/rahmantek578-lgtm\/RAHMAN-XMD/);
+});
+
+test('jid command returns the current chat identifier', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.jid');
+  assert.match(h.sent[0].payload.text, /15550000000@s.whatsapp.net/);
+});
+
 test('unsupported commands receive an explicit response instead of silence', async () => {
   const h = makeHarness();
   await emitMessage(h, '.play');
