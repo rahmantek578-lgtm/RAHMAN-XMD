@@ -56,7 +56,7 @@ test('owner receives a regular menu message with the official channel link', asy
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
   assert.match(h.sent[0].payload.text, /مشاهده کانال/);
-  assert.match(h.sent[0].payload.text, /https:\\/\\/whatsapp.com\\/channel\\/0029VbDJAKEA89MgRfGBVb3m/);
+  assert.ok(h.sent[0].payload.text.includes('https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'));
   assert.equal(h.sent[0].payload.forward, undefined);
 });
 
