@@ -117,6 +117,65 @@ async function sendText(socket, jid, fa, en, language) {
     : '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
   await socket.sendMessage(jid, { text: bilingual(fa, en, language) + '\n\n' + footer });
 }
+
+function buildChannelMenuText() {
+  return [
+    '╭━━━━━━━━━━━━━━━━━━━━╮',
+    '       ✦  RAHMAN-XMD  ✦',
+    '╰━━━━━━━━━━━━━━━━━━━━╯',
+    '✧ Owner: RAIS RAHMAN',
+    '✧ Prefix: .',
+    '✧ Version: 7.0.0',
+    '━━━━━━━━━━━━━━━━━━━━',
+    '【 AI & TOOLS 】',
+    '◇ .ai / .gpt / .gpt4 سوال — هوش مصنوعی (نیازمند کلید API)',
+    '◇ .gemini سوال — هوش مصنوعی جمینای (نیازمند کلید API)',
+    '◇ .font متن — تغییر فونت',
+    '◇ .fullpp — عکس پروفایل',
+    '◇ .delete — حذف پیام با پاسخ',
+    '━━━━━━━━━━━━━━━━━━━━',
+    '【 GROUP & SECURITY 】',
+    '◇ .antilink on/off — فعال/خاموش',
+    '◇ .antilink warn — هشدار لینک',
+    '◇ .antilink kick — اخراج فرستنده لینک',
+    '◇ .antispam on/off — ضد اسپم',
+    '◇ .antisticker on/off — بررسی استیکر توهین‌آمیز',
+    '◇ .antiinsult on/off — فیلتر واژه ممنوع',
+    '◇ .badword add/remove واژه',
+    '◇ .welcome on/off — خوش‌آمدگویی',
+    '◇ .goodbye on/off — پیام خروج',
+    '◇ .setwelcome متن — تنظیم خوش‌آمد',
+    '◇ .settings — وضعیت تنظیمات',
+    '━━━━━━━━━━━━━━━━━━━━',
+    '【 GROUP MANAGEMENT 】',
+    '◇ .groupinfo — اطلاعات گروه',
+    '◇ .admins — فهرست مدیران',
+    '◇ .tagall / .hidetag — تگ اعضا',
+    '◇ .promote / .demote — مدیریت مدیران',
+    '◇ .kick / .add — مدیریت اعضا',
+    '◇ .groupname / .groupdesc',
+    '◇ .linkgroup / .revoke',
+    '◇ .mute / .unmute — محدودیت پیام',
+    '◇ .leave — خروج ربات (مالک)',
+    '━━━━━━━━━━━━━━━━━━━━',
+    '【 BOT & OWNER 】',
+    '◇ .ping — آزمایش ربات',
+    '◇ .alive / .uptime — زمان فعالیت',
+    '◇ .jid — شناسه گفتگو',
+    '◇ .repo — مخزن ربات',
+    '◇ .channelmenu — انتشار منو در کانال (مالک)',
+    '◇ .channelpost متن — انتشار اطلاعیه در کانال (مالک)',
+    '◇ .lang fa/en — زبان پاسخ',
+    '◇ .mode public/private — حالت ربات',
+    '◇ .botname نام — نام پروفایل',
+    '━━━━━━━━━━━━━━━━━━━━',
+    '╰━━━━━━━━━━━━━━━━━━━━╯',
+    '      RAHMAN-XMD | RAIS RAHMAN',
+    '📢 کانال رسمی RAHMAN-XMD:',
+    'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+  ].join('\\n');
+}
+
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
   const jid = message.key.remoteJid;
   const sender = message.key.participant || message.key.remoteJid;
@@ -159,21 +218,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       const channelJid = channel && channel.id;
       if (!channelJid || !String(channelJid).endsWith('@newsletter')) throw new Error('Could not resolve the official channel ID.');
       if (command === 'channelmenu') {
-        const channelMenu = [
-          '╭━━━━━━━━━━━━━━━━━━━━╮',
-          '       ✦ RAHMAN-XMD ✦',
-          '       COMMAND CENTER',
-          '╰━━━━━━━━━━━━━━━━━━━━╯',
-          '🤖 AI: .ai / .gpt / .gemini',
-          '🛡️ Security: .antilink / .antispam / .antisticker / .antiinsult',
-          '👥 Group: .kick / .add / .promote / .demote / .admins',
-          '⚙️ Tools: .menu / .ping / .alive / .repo',
-          '',
-          'Prefix: .',
-          'Owner: RAIS RAHMAN',
-          '📢 Official channel | کانال رسمی RAHMAN-XMD'
-        ].join('\\n');
-        await socket.sendMessage(channelJid, { text: channelMenu });
+        const channelPost = await socket.sendMessage(channelJid, { text: buildChannelMenuText() });
+        if (!channelPost || !channelPost.key || !channelPost.message) throw new Error('WhatsApp did not return the published channel message.');
+        await store.setChannelMenu(channelPost);
       } else {
         const announcement = args.join(' ').trim();
         if (!announcement || announcement.length > 1500) {
@@ -496,7 +543,24 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━╯',
       '      RAHMAN-XMD | RAIS RAHMAN'
     ].join('\n');
-    await sendText(socket, jid, faMenu, enMenu, language);
+    try {
+      const channelMenuMessage = await store.getChannelMenu();
+      if (!channelMenuMessage || !channelMenuMessage.key || !channelMenuMessage.message ||
+          !String(channelMenuMessage.key.remoteJid || '').endsWith('@newsletter')) {
+        await sendText(socket, jid,
+          'منوی کانال هنوز ثبت نشده است. مالک ربات باید یک‌بار دستور .channelmenu را اجرا کند.',
+          'The channel menu has not been published yet. The owner must run .channelmenu once.',
+          language);
+        return true;
+      }
+      await socket.sendMessage(jid, { forward: channelMenuMessage });
+    } catch (error) {
+      console.error('Channel menu forwarding failed:', error.message);
+      await sendText(socket, jid,
+        '❌ ارسال منوی کانال ناموفق شد. مالک باید دستور .channelmenu را دوباره اجرا کند.',
+        '❌ Could not forward the channel menu. The owner should run .channelmenu again.',
+        language);
+    }
     return true;
   }
   if (command === 'alive' || command === 'uptime') {
