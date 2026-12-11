@@ -60,6 +60,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   if (command === 'ginfo') command = 'groupinfo';
   if (command === 'del') command = 'delete';
   if (command === 'gpt4') command = 'gpt';
+  if (command === 'setname') command = 'botname';
+  if (command === 'online') command = 'setonline';
+  if (command === 'bio') command = 'updatebio';
   const language = settings.language === 'en' ? 'en' : 'fa';
   let metadata = null;
   let senderAdmin = false;
@@ -72,6 +75,60 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     return senderAdmin;
   };
 
+  // Account-level settings are restricted to the owner of this WhatsApp session.
+  if (['setonline', 'updatebio', 'groupsprivacy', 'getprivacy'].includes(command)) {
+    if (!isOwner) {
+      await sendText(socket, jid, '❌ این فرمان فقط برای مالک حساب ربات است.', '❌ This command is restricted to the bot account owner.', language);
+      return true;
+    }
+    try {
+      if (command === 'setonline') {
+        const value = (args[0] || '').toLowerCase();
+        if (!['on', 'off'].includes(value)) {
+          await sendText(socket, jid, 'روش استفاده: .setonline on یا .setonline off', 'Usage: .setonline on or .setonline off', language);
+          return true;
+        }
+        if (typeof socket.sendPresenceUpdate !== 'function') throw new Error('Presence updates are unavailable in this Baileys build.');
+        await socket.sendPresenceUpdate(value === 'on' ? 'available' : 'unavailable');
+        await sendText(socket, jid, value === 'on' ? '✅ وضعیت آنلاین فعال شد.' : '✅ وضعیت آنلاین غیرفعال شد.', value === 'on' ? '✅ Online presence enabled.' : '✅ Online presence disabled.', language);
+        return true;
+      }
+      if (command === 'updatebio') {
+        const bio = args.join(' ').trim();
+        if (!bio || bio.length > 139) {
+          await sendText(socket, jid, 'روش استفاده: .updatebio متن (حداکثر ۱۳۹ حرف)', 'Usage: .updatebio text (up to 139 characters)', language);
+          return true;
+        }
+        if (typeof socket.updateProfileStatus !== 'function') throw new Error('Profile status updates are unavailable in this Baileys build.');
+        await socket.updateProfileStatus(bio);
+        await sendText(socket, jid, '✅ بیوی واتساپ به‌روز شد.', '✅ WhatsApp profile bio updated.', language);
+        return true;
+      }
+      if (command === 'groupsprivacy') {
+        const value = (args[0] || '').toLowerCase();
+        const allowed = ['all', 'contacts', 'contact_blacklist'];
+        if (!allowed.includes(value)) {
+          await sendText(socket, jid, 'روش استفاده: .groupsprivacy all | contacts | contact_blacklist', 'Usage: .groupsprivacy all | contacts | contact_blacklist', language);
+          return true;
+        }
+        if (typeof socket.updateGroupsAddPrivacy !== 'function') throw new Error('WhatsApp group privacy updates are not supported by this Baileys build.');
+        await socket.updateGroupsAddPrivacy(value);
+        await sendText(socket, jid, '✅ تنظیم حریم خصوصی افزودن به گروه‌ها به‌روز شد.', '✅ Group-add privacy setting updated.', language);
+        return true;
+      }
+      if (command === 'getprivacy') {
+        if (typeof socket.fetchPrivacySettings !== 'function') throw new Error('Privacy settings lookup is unavailable in this Baileys build.');
+        const privacy = await socket.fetchPrivacySettings(true);
+        const lines = Object.entries(privacy || {}).map(([key, value]) => key + ': ' + String(value));
+        await sendText(socket, jid, '🔐 تنظیمات حریم خصوصی واتساپ:\n' + (lines.join('\n') || 'اطلاعاتی دریافت نشد.'), '🔐 WhatsApp privacy settings:\n' + (lines.join('\n') || 'No settings were returned.'), language);
+        return true;
+      }
+    } catch (error) {
+      console.error('Account settings command failed:', command, error.message);
+      await sendText(socket, jid, '❌ این قابلیت در اتصال فعلی واتساپ پشتیبانی نشد. جزئیات در گزارش سرور ثبت شد.', '❌ This feature is not supported by the current WhatsApp connection. Details were logged on the server.', language);
+      return true;
+    }
+  }
   if (command === 'mode') {
     if (!isOwner) {
       await sendText(socket, jid, '❌ فقط مالک ربات می‌تواند حالت را تغییر دهد.', '❌ Only the bot owner can change the mode.', language);
