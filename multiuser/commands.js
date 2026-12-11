@@ -105,8 +105,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   }
   if (['menu', 'help', 'راهنما'].includes(command)) {
     await sendText(socket, jid,
-      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.settings — تنظیمات گروه',
-      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.settings — group settings', language);
+      '🤖 RAHMAN-XMD | فهرست فرمان‌ها\n.ping — آزمایش ربات\n.groupinfo — معلومات گروه\n.antilink on/off — محافظت لینک\n.antispam on/off — محافظت اسپم\n.welcome on/off — پیام ورود\n.goodbye on/off — پیام خروج\n.setwelcome متن — متن خوش‌آمد\n.mode public/private — حالت ربات (مالک)\n.botname نام — نام پروفایل (مالک)\n.settings — تنظیمات گروه',
+      '🤖 RAHMAN-XMD | Commands\n.ping — check bot\n.groupinfo — group information\n.antilink on/off — link protection\n.antispam on/off — anti-spam\n.welcome on/off — welcome messages\n.goodbye on/off — goodbye messages\n.setwelcome text — custom welcome text\n.mode public/private — bot mode (owner)\n.botname name — profile name (owner)\n.settings — group settings', language);
     return true;
   }
   if (command === 'ping') {
@@ -197,7 +197,11 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     await sendText(socket, jid, '✅ تنظیم ذخیره شد.', '✅ Setting saved.', language);
     return true;
   }
-  return false;
+  await sendText(socket, jid,
+    '❔ این فرمان در نسخهٔ فعلی فعال نیست: .' + command,
+    '❔ This command is not available in the current build: .' + command,
+    language);
+  return true;
 }
 
 async function handleMessage(socket, message, store, ownerId) {
