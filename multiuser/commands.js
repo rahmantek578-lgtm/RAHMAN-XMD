@@ -173,7 +173,7 @@ function buildChannelMenuText() {
     '      RAHMAN-XMD | RAIS RAHMAN',
     '📢 کانال رسمی RAHMAN-XMD:',
     'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-  ].join('\\n');
+  ].join('\n');
 }
 
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
