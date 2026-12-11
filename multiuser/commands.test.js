@@ -78,7 +78,7 @@ test('alive command reports bot uptime', async () => {
 test('repo command returns the RAHMAN-XMD repository', async () => {
   const h = makeHarness();
   await emitMessage(h, '.repo');
-  assert.match(h.sent[0].payload.text, /github.com\/rahmantek578-lgtm\/RAHMAN-MD/);
+  assert.match(h.sent[0].payload.text, /github.com\/rahmantek578-lgtm\/RAHMAN-XMD/);
 });
 
 test('jid command returns the current chat identifier', async () => {
@@ -125,7 +125,7 @@ test('any user can request the menu in public mode', async () => {
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /RAHMAN-MD/);
-  assert.match(h.sent[0].payload.text, /whatsapp.com\\/channel\\/0029Vb8rMeLIyPtOfckJw93J/);
+  assert.match(h.sent[0].payload.text, /whatsapp\.com\/channel\/0029Vb8rMeLIyPtOfckJw93J/);
 });
 
 test('non-owner private commands are blocked in private mode', async () => {
