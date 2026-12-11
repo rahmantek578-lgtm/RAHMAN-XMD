@@ -50,19 +50,22 @@ test('reads ephemeral wrapped message text', () => {
   assert.equal(getText({ message: { ephemeralMessage: { message: { conversation: '.ping' } } } }), '.ping');
 });
 
-test('owner can use menu in a private self chat', async () => {
+test('owner receives a regular menu message with the official channel link', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu');
   assert.equal(h.sent.length, 1);
-  assert.equal(h.sent[0].payload.forward.key.remoteJid, '120363000000000000@newsletter');
-  assert.equal(h.sent[0].payload.forward.message.conversation, 'RAHMAN-XMD official channel menu');
+  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.match(h.sent[0].payload.text, /مشاهده کانال/);
+  assert.match(h.sent[0].payload.text, /https:\\/\\/whatsapp.com\\/channel\\/0029VbDJAKEA89MgRfGBVb3m/);
+  assert.equal(h.sent[0].payload.forward, undefined);
 });
 
 test('short .m command opens the same menu as .menu', async () => {
   const h = makeHarness();
   await emitMessage(h, '.m');
   assert.equal(h.sent.length, 1);
-  assert.equal(h.sent[0].payload.forward.key.remoteJid, '120363000000000000@newsletter');
+  assert.match(h.sent[0].payload.text, /مشاهده کانال/);
+  assert.equal(h.sent[0].payload.forward, undefined);
 });
 
 test('owner can switch bot mode from private chat', async () => {
@@ -150,13 +153,14 @@ test('group revoke resets the invite link', async () => {
   assert.equal(h.socket.revokedGroup, '12345@g.us');
 });
 
-test('any user can request the menu in public mode', async () => {
+test('any user can request the menu with the official channel link in public mode', async () => {
   const h = makeHarness('public');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   assert.equal(h.sent.length, 1);
-  assert.equal(h.sent[0].payload.forward.key.remoteJid, '120363000000000000@newsletter');
-  assert.equal(h.sent[0].payload.forward.message.conversation, 'RAHMAN-XMD official channel menu');
-  assert.doesNotMatch(JSON.stringify(h.sent[0].payload.forward.message), /0029Vb8rMeLIyPtOfckJw93J/);
+  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.match(h.sent[0].payload.text, /مشاهده کانال/);
+  assert.match(h.sent[0].payload.text, /0029VbDJAKEA89MgRfGBVb3m/);
+  assert.equal(h.sent[0].payload.forward, undefined);
 });
 
 test('non-owner private commands are blocked in private mode', async () => {
