@@ -10,7 +10,7 @@ if (encryptionKey.length !== 32) throw new Error('SESSION_ENCRYPTION_KEY must be
 
 const pool = new Pool({
   connectionString: databaseUrl,
-  ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: false },
+  ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
   max: Number(process.env.DB_POOL_MAX || 10),
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
