@@ -95,7 +95,7 @@ async function startSocket(userId, requestPairing) {
   const user = await store.getUser(userId);
   if (!user) throw new Error('Session not found.');
   const socket = makeWASocket({
-    auth: state, logger, printQRInTerminal: false, markOnlineOnConnect: false,
+    auth: state, logger, printQRInTerminal: false, markOnlineOnConnect: false, emitOwnEvents: true,
     browser: ['Ubuntu', 'Chrome', '20.0.04'],
     syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
   });
