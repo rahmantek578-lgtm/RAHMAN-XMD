@@ -681,14 +681,8 @@ async function handleMessage(socket, message, store, ownerId) {
     if (isAdmin(metadata, sender)) return;
 
     const body = getText(message);
-    if (settings.antisticker && message.message.stickerMessage) {
-      await socket.sendMessage(jid, { delete: message.key });
-      await sendText(socket, jid,
-        '⚠️ اخطار ضد استیکر! ارسال استیکر در این گروه مجاز نیست. لطفاً قوانین گروه را رعایت کنید.',
-        '⚠️ Anti-sticker warning! Stickers are not allowed in this group. Please follow the group rules.',
-        settings.language === 'en' ? 'en' : 'fa');
-      return;
-    }
+    // Sticker moderation is intentionally disabled here: sticker messages alone
+    // are not evidence of abusive content. Do not delete ordinary stickers.
     if (settings.antiinsult && body && (settings.blockedWords || []).some(word => word && body.toLowerCase().includes(word))) {
       await socket.sendMessage(jid, { delete: message.key });
       return;
