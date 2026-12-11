@@ -162,7 +162,7 @@ async function startSocket(userId, requestPairing) {
 }
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'RAHMAN-XMD multi-user connection service' }));
-app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'gift', 'jawad.html')));
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'gift', 'index.html')));
 app.use('/api', ownerSession);
 
 app.get('/api/session', async (req, res) => {
