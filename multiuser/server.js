@@ -116,15 +116,23 @@ async function startSocket(userId, requestPairing) {
       } else if (update.connection === 'close') {
         const code = update.lastDisconnect && update.lastDisconnect.error &&
           update.lastDisconnect.error.output && update.lastDisconnect.error.output.statusCode;
-        const loggedOut = code === DisconnectReason.loggedOut;
-        console.warn('WhatsApp session closed:', userId, 'code:', code || 'unknown', 'loggedOut:', loggedOut,
-          'reason:', update.lastDisconnect && update.lastDisconnect.error ? update.lastDisconnect.error.message : 'unknown');
+        const reason = update.lastDisconnect && update.lastDisconnect.error
+          ? String(update.lastDisconnect.error.message || update.lastDisconnect.error)
+          : 'unknown';
+        // WhatsApp uses 401 for both a real logout and a temporary multi-device
+        // conflict during Render rolling deploys. A conflict is recoverable and
+        // must not erase the saved session or exclude it from session restore.
+        const conflict = /conflict/i.test(reason);
+        const loggedOut = code === DisconnectReason.loggedOut && !conflict;
+        console.warn('WhatsApp session closed:', userId, 'code:', code || 'unknown',
+          'loggedOut:', loggedOut, 'conflict:', conflict, 'reason:', reason);
         await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
         sockets.delete(userId);
         if (!loggedOut && !shuttingDown) {
+          const retryDelay = conflict ? 15000 : (code === 515 ? 1200 : 8000);
           const timer = setTimeout(() => {
             startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
-          }, code === 515 ? 1200 : 8000);
+          }, retryDelay);
           retryTimers.set(userId, timer);
         }
       }
