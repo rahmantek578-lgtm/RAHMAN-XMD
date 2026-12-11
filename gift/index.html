@@ -1,117 +1,127 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#11101b"><title>RAHMAN-XMD | WhatsApp Bot</title>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11101b">
+<meta name="description" content="RAHMAN-XMD WhatsApp pairing panel">
+<title>RAHMAN-XMD | WhatsApp Pairing</title>
 <style>
-:root{color-scheme:dark;--bg:#11101b;--panel:#191726;--panel2:#211c31;--line:#39334d;--purple:#8b78ef;--purple2:#6444a7;--text:#f5f1ff;--muted:#aaa4b9;--green:#13c9a6;--gold:#ffbd55}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 20% 30%,#28244c 0,transparent 38%),radial-gradient(ellipse at 82% 78%,#4a2144 0,transparent 42%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}a{color:inherit;text-decoration:none}
-.top{height:76px;position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1120px)/2));background:#151321ed;border-bottom:1px solid #ffffff18;backdrop-filter:blur(16px)}
-.brand{display:flex;align-items:center;gap:13px}.logo{height:52px;width:52px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,#7776ed,#914fc0);box-shadow:0 8px 28px #7560df55;font-size:27px;font-weight:bold}.brand strong{font-size:18px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.actions{display:flex;gap:10px;position:relative}.round{height:46px;width:46px;border-radius:50%;border:1px solid #ffffff20;background:#ffffff0b;color:white;font-size:20px;cursor:pointer}.theme-menu{display:none;position:absolute;top:54px;left:58px;min-width:170px;padding:9px;background:#211d30;border:1px solid #ffffff24;border-radius:14px;box-shadow:0 12px 32px #0008;z-index:20}.theme-menu.open{display:block}.theme-menu button{display:block;width:100%;text-align:right;padding:11px;border:0;border-radius:9px;background:transparent;color:#eee;cursor:pointer}.theme-menu button:hover{background:#ffffff14}
-.drawer{position:fixed;inset:0;z-index:30;display:none;background:#0009}.drawer.open{display:block}.drawer-panel{margin-right:auto;width:min(340px,86vw);height:100%;padding:25px;background:#171522;border-left:1px solid #ffffff20;box-shadow:0 0 40px #0008;overflow:auto}.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.drawer-label{color:#8f83c8;font-size:12px;padding:14px 10px 0}.drawer a{display:block;padding:15px 10px;border-bottom:1px solid #ffffff10;color:#e8e2f2;font-size:14px}.drawer a span{color:#9787ef;margin-left:10px}
-.wrap{width:min(1080px,100%);margin:auto;padding:26px 22px 0}.hero{text-align:center;padding:22px 10px 8px}.hero .logo{height:88px;width:88px;border-radius:50%;font-size:42px;margin:0 auto 15px}.hero h1{font-size:clamp(28px,5vw,38px);margin:0 0 9px;color:#9b8aff}.hero p{color:#c5bfd2;line-height:2;margin:0 auto;max-width:650px;font-size:14px}
-.pair-card{max-width:760px;margin:18px auto 30px;padding:26px;border:1px solid #51457c;border-radius:28px;background:linear-gradient(145deg,#191728f5,#211a31f5);box-shadow:0 18px 60px #0005}
-.pair-title{text-align:center;font-size:18px;font-weight:bold;margin:0 0 22px}
-.server{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px;border:1px solid #514779;border-radius:22px;background:#28243c;margin-bottom:20px}.server-title{font-size:17px;font-weight:bold;margin-bottom:12px}.server-stats{display:flex;gap:22px;color:var(--muted);font-size:12px}.server-stats b{display:block;color:white;font-size:17px;margin-top:5px}.online{color:var(--green)!important}.server-select{border:1px solid #5d5279;border-radius:14px;padding:14px 16px;background:#ffffff0b;color:white;min-width:190px;font-size:14px;outline:none}.server-select option{background:#211d30;color:white}
-.description{text-align:center;color:#c8c2d2;font-size:13px;line-height:2;margin:13px auto 18px;max-width:590px}
-.info{border:1px solid #176d66;border-radius:19px;background:#102c31a8;margin:16px 0 22px;overflow:hidden}.info-main{display:flex;gap:13px;padding:17px;line-height:2;color:#d8d4e2;font-size:13px}.info-icon{color:var(--green);font-size:21px}.accordion-toggle{width:100%;border:0;border-top:1px solid #ffffff15;background:#ffffff08;color:#42d8bc;padding:14px;cursor:pointer}.instructions{display:none;padding:4px 20px 18px;color:#d4cfdf;font-size:12px;line-height:2.2}.instructions.open{display:block}
-.field-label{display:block;margin:17px 0 9px;font-size:14px}.phone{width:100%;padding:18px;border:1px solid #554b62;border-radius:18px;background:#302638;color:white;font-size:17px;direction:ltr;text-align:left;outline:none}.phone:focus{border-color:#9b82ef;box-shadow:0 0 0 3px #9b82ef20}.hint{font-size:12px;color:var(--muted);margin:9px 0 18px;line-height:1.9}.primary{width:100%;border:0;border-radius:17px;padding:18px;background:linear-gradient(100deg,#7565e8,#71429e);color:white;font-weight:bold;font-size:17px;cursor:pointer;box-shadow:0 9px 28px #7357d955}.primary:disabled{opacity:.55}.result{display:block;margin-top:16px;padding:17px;border:1px solid #61518b;border-radius:16px;background:#100f19;text-align:center}.result.show{display:block}.code{font-size:28px;letter-spacing:7px;color:#a99aff;font-weight:bold;margin:13px 0;direction:ltr}.secondary{border:1px solid #554b70;border-radius:10px;background:#28243a;color:white;padding:10px 16px;cursor:pointer}.status{display:flex;align-items:center;gap:9px;margin-top:15px;color:var(--muted);font-size:12px}.dot{height:9px;width:9px;border-radius:50%;background:var(--gold)}.dot.ok{background:var(--green)}.dot.bad{background:#ff7185}
-.section{margin:48px auto;max-width:900px}.section h2{text-align:center;font-size:24px;margin:0 0 13px}.section>p{text-align:center;color:var(--muted);line-height:2;font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:22px}.tile{padding:22px;border:1px solid #51456f;border-radius:20px;background:#1b1728d9}.tile .ico{width:48px;height:48px;border-radius:14px;background:#30294a;display:grid;place-items:center;color:#9a8aff;font-size:22px;margin-bottom:15px}.tile h3{font-size:16px;margin:0 0 9px}.tile p{font-size:12px;line-height:2;color:var(--muted);margin:0}
-.faq{max-width:760px;margin:20px auto}.faq details{border:1px solid #ffffff18;background:#ffffff08;border-radius:15px;margin:10px 0;padding:16px 18px}.faq summary{cursor:pointer;font-size:14px}.faq p{color:var(--muted);font-size:12px;line-height:2;margin:13px 0 0}.disclaimer{max-width:760px;margin:24px auto;padding:18px;border:1px solid #76582c;border-radius:16px;background:#3b2b171c;color:#d6c5a5;font-size:12px;line-height:2}.footer{border-top:1px solid #ffffff18;text-align:center;padding:28px 15px 38px;color:#aaa2b4;font-size:12px;line-height:2}
-body[data-theme="light"]{background:#f3f1fa;color:#211d30}body[data-theme="light"] .top{background:#f7f5fbee;border-color:#ddd7e9}body[data-theme="light"] .brand small,body[data-theme="light"] .hero p,body[data-theme="light"] .section>p,body[data-theme="light"] .tile p,body[data-theme="light"] .footer{color:#625d70}body[data-theme="light"] .pair-card,body[data-theme="light"] .tile,body[data-theme="light"] .drawer-panel{background:#fff;border-color:#d7d0e6;color:#211d30}body[data-theme="light"] .server{background:#f1eef9;border-color:#d3cbea}body[data-theme="light"] .server-stats b{color:#211d30}body[data-theme="light"] .server-select,body[data-theme="light"] .phone{background:#fff;color:#211d30;border-color:#c9c1d7}body[data-theme="light"] .info{background:#e9f8f5;border-color:#a5d9ce}body[data-theme="light"] .info-main,body[data-theme="light"] .instructions{color:#344d4a}body[data-theme="light"] .faq details{background:#fff;border-color:#ded8e8}body[data-theme="light"] .faq summary,body[data-theme="light"] .drawer a{color:#211d30}body[data-theme="light"] .theme-menu{background:#fff;border-color:#ded8e8}body[data-theme="light"] .theme-menu button{color:#211d30}body[data-theme="light"] .result{background:#f4f1fa;color:#211d30}body[data-theme="light"] .secondary{background:#eeeaf7;color:#211d30}
-body[data-theme="dark"]{background:#090910}body[data-theme="dark"] .top{background:#0c0b14ed}body[data-theme="dark"] .pair-card,body[data-theme="dark"] .tile{background:#11101a}
-@media(max-width:680px){.top{height:70px;padding:0 16px}.brand strong{font-size:16px}.wrap{padding:17px 14px 0}.hero{padding-top:20px}.pair-card{padding:17px;border-radius:22px}.server{padding:14px;align-items:stretch;flex-direction:column}.server-stats{gap:17px}.server-select{width:100%}.grid{grid-template-columns:1fr}.section{margin:40px auto}.section h2{font-size:21px}.hero p{font-size:13px}}
-
-
-/* RAHMAN-XMD reference layout */
-.hero{padding:24px 10px 10px}.hero .logo{height:78px;width:78px;margin:0 auto 12px}
-.hero h1{font-size:clamp(28px,5vw,36px);margin:0 0 8px}
-.hero p{font-size:13px;line-height:2}
-.pair-card{margin:22px auto 42px;max-width:760px}
-.pair-title{text-align:center;font-size:19px;margin-bottom:22px}
-.server-wrap{padding:15px;border:1px solid #514779;border-radius:18px;background:#28243c;margin-bottom:18px}
-.server-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
-.server-title{font-size:16px;font-weight:bold}
-.server-live{font-size:11px;color:#42d8bc}
-.server{margin:0;padding:15px;border-radius:14px;background:#171525;border:1px solid #ffffff18;display:flex;flex-wrap:wrap}
-.server-identity{display:flex;align-items:center;gap:10px;flex:1}
-.server-symbol{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#7776ed,#914fc0);font-weight:bold}
-.server-name{font-size:12px;direction:ltr}.server-sub{font-size:11px;color:var(--muted);margin-top:5px}
-.server-stats{gap:18px}.server-stats b{font-size:14px}
-.server-select{width:100%;margin-top:13px;min-width:0}
-.server-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;padding:10px 3px 0}
-.section{margin:48px auto}.section h2{font-size:24px}
-.tile{transition:none}.tile:hover{transform:none}
-.footer{margin-top:48px}
-@media(max-width:680px){.pair-card{padding:17px}.server{gap:12px}.server-identity{min-width:100%}.server-stats{width:100%}.grid{grid-template-columns:1fr}}
-</style></head>
+:root{color-scheme:dark;--bg:#100f19;--surface:#191726;--surface2:#211e30;--line:#39334d;--text:#f5f2fc;--muted:#aaa4b8;--purple:#8d79ef;--purple2:#6849b4;--green:#19c99e;--red:#ff7185;--amber:#ffc46a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 12% 18%,#29234c 0,transparent 34%),radial-gradient(ellipse at 90% 55%,#3b2040 0,transparent 38%),var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}a{color:inherit;text-decoration:none}
+.header{height:76px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1120px)/2));background:#151321ed;border-bottom:1px solid #ffffff18;backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#8275f1,#8548ad);font-size:23px;font-weight:900;box-shadow:0 8px 25px #7560df44}.brand-name{font-size:17px;font-weight:900;letter-spacing:.5px}.brand-sub{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.header-actions{display:flex;gap:9px;position:relative}.icon-btn{width:43px;height:43px;border-radius:13px;border:1px solid #ffffff20;background:#ffffff0b;color:#fff;font-size:19px;cursor:pointer}.icon-btn:hover,.outline-btn:hover{background:#ffffff17}
+.pop-menu{display:none;position:absolute;top:51px;left:51px;min-width:175px;padding:8px;border:1px solid #ffffff24;border-radius:14px;background:#211d30;box-shadow:0 14px 36px #0008}.pop-menu.open{display:block}.pop-menu button{width:100%;padding:11px;text-align:right;border:0;border-radius:9px;background:transparent;color:#eee;cursor:pointer}.pop-menu button:hover{background:#ffffff14}
+.drawer{display:none;position:fixed;inset:0;z-index:40;background:#0009}.drawer.open{display:block}.drawer-panel{width:min(340px,87vw);height:100%;margin-right:auto;padding:22px;background:#171522;border-left:1px solid #ffffff20;overflow:auto}.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.drawer-title{font-weight:900}.drawer-label{padding:16px 9px 6px;color:#9d8cf0;font-size:11px;font-weight:bold}.drawer a{display:block;padding:13px 9px;border-bottom:1px solid #ffffff10;font-size:13px}.drawer a span{color:#a18df6;margin-left:9px}
+.container{width:min(1080px,100%);margin:auto;padding:22px 20px 0}.hero{text-align:center;padding:20px 10px 15px}.hero-mark{width:76px;height:76px;border-radius:24px;margin:0 auto 13px;display:grid;place-items:center;background:linear-gradient(135deg,#8275f1,#8548ad);font-size:34px;font-weight:900;box-shadow:0 13px 35px #6d55ca44}.hero h1{margin:0;color:#a99aff;font-size:clamp(28px,5vw,38px);letter-spacing:1px}.hero p{margin:9px auto 0;max-width:650px;color:#c5bfd2;font-size:13px;line-height:2}
+.pair-card{width:min(760px,100%);margin:17px auto 42px;padding:25px;border:1px solid #514779;border-radius:25px;background:linear-gradient(145deg,#191728f5,#211a31f5);box-shadow:0 20px 60px #0005}.card-title{text-align:center;font-size:19px;font-weight:900;margin:0 0 22px}
+.server-box{padding:16px;border:1px solid #514779;border-radius:18px;background:#28243c;margin-bottom:18px}.server-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.server-heading strong{font-size:15px}.server-heading small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.live-pill{white-space:nowrap;color:var(--green);font-size:11px}.server-card{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px;border-radius:14px;background:#171525;border:1px solid #ffffff18}.server-identity{display:flex;align-items:center;gap:10px}.server-symbol{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#7776ed,#914fc0);font-weight:900}.server-name{font-size:12px;direction:ltr;text-align:right;font-weight:900}.server-caption{font-size:10px;color:var(--muted);margin-top:5px}.server-metrics{display:flex;gap:20px}.metric{font-size:10px;color:var(--muted)}.metric b{display:block;margin-top:5px;font-size:14px;color:var(--text)}.metric b.good{color:var(--green)}.server-select{width:100%;margin-top:12px;padding:13px 14px;border-radius:12px;border:1px solid #5d5279;background:#ffffff0b;color:white;outline:none}.server-select option{background:#211d30}.server-foot{display:flex;justify-content:space-between;gap:10px;padding:9px 3px 0;color:var(--muted);font-size:10px}
+.explain{text-align:center;color:#c8c2d2;font-size:12px;line-height:2;margin:15px auto 18px;max-width:600px}.instructions{margin:16px 0 20px;border:1px solid #176d66;border-radius:16px;background:#102c31a8;overflow:hidden}.instruction-toggle{width:100%;padding:15px;border:0;background:#ffffff08;color:#48d6ba;text-align:center;cursor:pointer}.instruction-body{display:none;padding:3px 19px 17px;color:#ddd8e8;font-size:12px;line-height:2.15}.instruction-body.open{display:block}.instruction-body h4{margin:10px 0 3px;color:#fff}.instruction-body ol{margin:5px 0 10px;padding-right:22px}
+.field-label{display:block;font-size:13px;font-weight:bold;margin:18px 0 9px}.phone-input{width:100%;padding:17px 16px;border:1px solid #554b62;border-radius:14px;background:#302638;color:white;font-size:17px;direction:ltr;text-align:left;outline:none}.phone-input:focus{border-color:#9b82ef;box-shadow:0 0 0 3px #9b82ef22}.field-hint{font-size:11px;line-height:1.9;color:var(--muted);margin:8px 0 16px}.primary-btn{width:100%;padding:17px;border:0;border-radius:14px;background:linear-gradient(100deg,#7565e8,#71429e);color:white;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 9px 28px #7357d944}.primary-btn:disabled{opacity:.55;cursor:wait}
+.result{display:none;margin-top:16px;padding:18px;border:1px solid #61518b;border-radius:15px;background:#100f19;text-align:center}.result.show{display:block}.result-title{font-size:12px;color:var(--muted)}.pair-code{font-size:29px;letter-spacing:7px;color:#ac9dff;font-weight:900;margin:13px 0;direction:ltr}.outline-btn{padding:10px 16px;border:1px solid #554b70;border-radius:10px;background:#28243a;color:white;cursor:pointer}.feedback{min-height:20px;margin:12px 0 0;font-size:12px;line-height:1.8;color:var(--muted)}.account-status{display:flex;align-items:center;gap:9px;margin-top:17px;font-size:11px;color:var(--muted)}.status-dot{width:9px;height:9px;border-radius:50%;background:var(--amber)}.status-dot.ok{background:var(--green)}.status-dot.bad{background:var(--red)}.disconnect{display:none;margin-top:12px}
+.section{max-width:900px;margin:46px auto}.section h2{text-align:center;font-size:23px;margin:0 0 13px}.section>p{text-align:center;color:var(--muted);font-size:12px;line-height:2}.faq{max-width:760px;margin:20px auto}.faq details{padding:15px 17px;margin:10px 0;border:1px solid #ffffff18;border-radius:13px;background:#ffffff08}.faq summary{cursor:pointer;font-size:13px}.faq p{color:var(--muted);font-size:11px;line-height:2;margin:12px 0 0}.notice{max-width:760px;margin:24px auto;padding:17px;border:1px solid #76582c;border-radius:14px;background:#3b2b171c;color:#d6c5a5;font-size:11px;line-height:2}.service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}.service{padding:20px;border:1px solid #51456f;border-radius:17px;background:#1b1728d9}.service-icon{width:43px;height:43px;border-radius:12px;background:#30294a;display:grid;place-items:center;color:#a99aff;font-size:20px;margin-bottom:13px}.service h3{font-size:14px;margin:0 0 8px}.service p{font-size:11px;line-height:2;color:var(--muted);margin:0}.footer{margin-top:45px;border-top:1px solid #ffffff18;text-align:center;padding:25px 12px 36px;color:var(--muted);font-size:11px;line-height:2}.footer a{color:#a99aff}
+body[data-theme="light"]{background:#f3f1fa;color:#211d30}body[data-theme="light"] .header{background:#f7f5fbee;border-color:#ddd7e9}body[data-theme="light"] .brand-sub,body[data-theme="light"] .hero p,body[data-theme="light"] .section>p,body[data-theme="light"] .service p,body[data-theme="light"] .footer{color:#625d70}body[data-theme="light"] .pair-card,body[data-theme="light"] .service,body[data-theme="light"] .drawer-panel{background:#fff;border-color:#d7d0e6;color:#211d30}body[data-theme="light"] .server-box{background:#f1eef9;border-color:#d3cbea}body[data-theme="light"] .server-card{background:#fff;border-color:#ded8e8}body[data-theme="light"] .server-select,body[data-theme="light"] .phone-input{background:#fff;color:#211d30;border-color:#c9c1d7}body[data-theme="light"] .metric b{color:#211d30}body[data-theme="light"] .instructions{background:#e9f8f5;border-color:#a5d9ce}body[data-theme="light"] .instruction-body{color:#344d4a}body[data-theme="light"] .instruction-body h4{color:#21433d}body[data-theme="light"] .faq details{background:#fff;border-color:#ded8e8}body[data-theme="light"] .faq summary,body[data-theme="light"] .drawer a{color:#211d30}body[data-theme="light"] .pop-menu{background:#fff;border-color:#ded8e8}body[data-theme="light"] .pop-menu button{color:#211d30}body[data-theme="light"] .result{background:#f4f1fa;color:#211d30}body[data-theme="light"] .outline-btn{background:#eeeaf7;color:#211d30}
+body[data-theme="dark"]{background:#090910}body[data-theme="dark"] .header{background:#0c0b14ed}body[data-theme="dark"] .pair-card,body[data-theme="dark"] .service{background:#11101a}
+@media(max-width:680px){.header{height:68px;padding:0 14px}.brand-name{font-size:15px}.brand-mark{width:42px;height:42px}.container{padding:15px 13px 0}.hero{padding-top:17px}.pair-card{padding:16px;border-radius:20px}.server-card{align-items:flex-start;flex-direction:column}.server-metrics{width:100%;gap:26px}.service-grid{grid-template-columns:1fr}.section{margin:38px auto}.section h2{font-size:20px}.hero p{font-size:12px}}
+</style>
+</head>
 <body data-theme="original">
-<header class="top">
-<a class="brand" href="#"><div class="logo">⚡</div><div><strong>RAHMAN-XMD</strong><small>ربات واتساپ | WhatsApp Bot</small></div></a>
-<div class="actions">
-<button class="round" id="themeBtn" aria-label="انتخاب پوسته">🎨</button>
-<div class="theme-menu" id="themeMenu"><button data-theme="original">اصلی | Original</button><button data-theme="light">پوسته روشن | Light Theme</button><button data-theme="dark">پوسته تیره | Dark Theme</button></div>
-<button class="round" id="menuBtn" aria-label="باز کردن منو">☰</button></div></header>
-<div class="drawer" id="drawer"><div class="drawer-panel">
-<div class="drawer-head"><b>منو | MENU</b><button class="round" id="closeMenu">×</button></div>
-<div class="drawer-label">خدمات | SERVICES</div>
-<a href="#services"><span>◉</span>پشتیبانی فوری | Instant Support</a>
-<a href="#services"><span>✦</span>دریافت مشتری | Lead Capture</a>
-<a href="#services"><span>▣</span>خودکارسازی سفارش | Order Automation</a>
-<div class="drawer-label">منابع | RESOURCES</div>
-<a href="#about"><span>ⓘ</span>درباره ما | About Us</a>
-<a href="#services"><span>◈</span>وبلاگ‌ها | Blogs</a>
-<a href="#services"><span>▤</span>فروشگاه | Store</a>
-<a href="#faq"><span>▶</span>آموزش ویدیویی | Video Tutorials</a>
-<div class="drawer-label">پشتیبانی | SUPPORT</div>
-<a href="mailto:support@rahman-xmd.example"><span>✉</span>تماس | Contact</a>
-<a href="#disclaimer"><span>⬡</span>حریم خصوصی | Privacy Policy</a>
-<a href="#disclaimer"><span>ⓘ</span>شرایط استفاده | Terms of Use</a>
-</div></div>
-<main class="wrap">
-<section class="hero"><h1>RAHMAN-XMD</h1></section>
+<header class="header">
+<a class="brand" href="#"><span class="brand-mark">R</span><span><span class="brand-name">RAHMAN-XMD</span><small class="brand-sub">ربات واتساپ | WHATSAPP BOT</small></span></a>
+<div class="header-actions">
+<button class="icon-btn" id="themeBtn" aria-label="انتخاب پوسته">◐</button>
+<div class="pop-menu" id="themeMenu"><button data-theme="original">اصلی | Original</button><button data-theme="light">روشن | Light</button><button data-theme="dark">تیره | Dark</button></div>
+<button class="icon-btn" id="menuBtn" aria-label="باز کردن منو">☰</button>
+</div>
+</header>
+<div class="drawer" id="drawer"><nav class="drawer-panel">
+<div class="drawer-head"><span class="drawer-title">منو | MENU</span><button class="icon-btn" id="closeMenu">×</button></div>
+<div class="drawer-label">خدمات | SERVICES</div><a href="#services"><span>◉</span>پشتیبانی فوری | Instant Support</a><a href="#services"><span>✦</span>دریافت مشتری | Lead Capture</a><a href="#services"><span>▣</span>خودکارسازی سفارش | Order Automation</a>
+<div class="drawer-label">منابع | RESOURCES</div><a href="#about"><span>ⓘ</span>درباره ما | About Us</a><a href="#services"><span>◈</span>وبلاگ‌ها | Blogs</a><a href="#services"><span>▤</span>فروشگاه | Store</a><a href="#faq"><span>▶</span>آموزش | Tutorials</a>
+<div class="drawer-label">پشتیبانی | SUPPORT</div><a href="https://github.com/rahmantek578-lgtm/RAHMAN-XMD"><span>⌘</span>مخزن پروژه | Project Repository</a><a href="#disclaimer"><span>ⓘ</span>شرایط استفاده | Terms</a>
+</nav></div>
+<main class="container">
+<section class="hero"><div class="hero-mark">R</div><h1>RAHMAN-XMD</h1><p>ربات واتساپ چندکاربره رحمان؛ حساب خود را با کد جفت‌سازی متصل کنید.<br>RAHMAN multi-user WhatsApp bot. Connect your account with a pairing code.</p></section>
 <section class="pair-card" id="pair">
-<div class="pair-title">ایجاد کد جفت‌سازی | Generate Your Pairing Code</div>
-<div class="server-wrap"><div class="server-heading"><div><div class="server-title">انتخاب سرور | Select Server</div><small style="color:var(--muted)">سرور اتصال ربات | Bot Connection Server</small></div><span class="server-live">● وضعیت سرور | SERVER STATUS</span></div>
-<div class="server"><div class="server-identity"><div class="server-symbol">R</div><div><div class="server-name">RAHMAN MAIN SERVER</div><div class="server-sub">سرور اصلی رحمان | Main Server</div></div></div>
-<div class="server-stats"><div><span>وضعیت | STATUS</span><b class="online" id="serverState">در حال بررسی…</b></div><div><span>نشست‌ها | SESSIONS</span><b id="serverCapacity">—</b></div></div>
-<select class="server-select" id="serverSelect" aria-label="انتخاب سرور"><option value="">انتخاب سرور | Select a Server (1-200)</option><option value="main">سرور اصلی رحمان | RAHMAN Main Server</option></select>
-</div><div class="server-foot"><span>یک سرور پیکربندی‌شده</span><span>One configured server</span></div></div>
-<p class="description">سرور را انتخاب کنید، شماره واتساپ خود را وارد کنید و روی ایجاد کد جفت‌سازی بزنید تا کد ۸ رقمی دریافت کنید.<br>Select a server, enter your WhatsApp number, and click Generate Pair Code to receive your 8-character code.</p>
-<div class="info">
-<button class="accordion-toggle" id="instructionsBtn">⌄ نمایش دستورالعمل‌ها | Show Instructions</button>
-<div class="instructions" id="instructions"><p>اندروید | Android:</p><ol><li>واتساپ را باز کنید و منوی سه‌نقطه را انتخاب کنید.</li><li>دستگاه‌های متصل | Linked Devices را باز کنید.</li><li>اتصال دستگاه | Link a Device را بزنید.</li><li>اتصال با شماره تلفن را انتخاب و کد را وارد کنید.</li></ol><p>آیفون | iPhone:</p><ol><li>تنظیمات واتساپ را باز کنید.</li><li>دستگاه‌های متصل را انتخاب کنید.</li><li>اتصال دستگاه و سپس اتصال با شماره تلفن را بزنید.</li><li>کد نمایش‌داده‌شده را وارد کنید.</li></ol><p>کد جفت‌سازی را محرمانه نگه دارید. | Keep your pairing code private.</p><p>اگر اعلان دریافت کردید | If you receive a notification:</p><ol><li>اعلان واتساپ را باز کنید. | Open the WhatsApp notification.</li><li>کد جفت‌سازی نمایش‌داده‌شده را وارد کنید. | Enter the pairing code shown above.</li></ol></div></div>
+<h2 class="card-title">ایجاد کد جفت‌سازی | Generate Your Pairing Code</h2>
+<div class="server-box">
+<div class="server-heading"><div><strong>انتخاب سرور | Select Server</strong><small>وضعیت و ظرفیت زنده از سرویس اصلی خوانده می‌شود | Live data from the actual service</small></div><span class="live-pill" id="serverLabel">● در حال بررسی | CHECKING</span></div>
+<div class="server-card">
+<div class="server-identity"><div class="server-symbol">R</div><div><div class="server-name">RAHMAN MAIN SERVER</div><div class="server-caption">سرور اصلی | Primary server</div></div></div>
+<div class="server-metrics"><div class="metric">وضعیت | STATUS<b id="serverState">در حال بررسی…</b></div><div class="metric">نشست فعال | ACTIVE<b id="serverCapacity">—</b></div></div>
+</div>
+<select class="server-select" id="serverSelect" aria-label="انتخاب سرور"><option value="main">سرور اصلی رحمان | RAHMAN Main Server</option></select>
+<div class="server-foot"><span>فقط سرور واقعی پیکربندی‌شده نمایش داده می‌شود.</span><span>Only configured servers are listed.</span></div>
+</div>
+<p class="explain">شماره واتساپ خود را همراه کد کشور وارد کنید؛ سپس کد جفت‌سازی برای حساب شما درخواست می‌شود.<br>Enter your WhatsApp number with country code to request a pairing code for your account.</p>
+<div class="instructions">
+<button class="instruction-toggle" id="instructionsBtn">⌄ نمایش دستورالعمل‌ها | Show Instructions</button>
+<div class="instruction-body" id="instructions">
+<h4>اندروید | Android</h4><ol><li>واتساپ را باز کنید و منوی سه‌نقطه را بزنید.</li><li>دستگاه‌های متصل | Linked Devices را باز کنید.</li><li>اتصال دستگاه | Link a Device را انتخاب کنید.</li><li>اتصال با شماره تلفن را انتخاب کنید و کد نمایش‌داده‌شده را وارد کنید.</li></ol>
+<h4>آیفون | iPhone</h4><ol><li>تنظیمات واتساپ را باز کنید.</li><li>دستگاه‌های متصل | Linked Devices را انتخاب کنید.</li><li>اتصال دستگاه و سپس اتصال با شماره تلفن را بزنید.</li><li>کد نمایش‌داده‌شده را وارد کنید.</li></ol>
+<p>کد جفت‌سازی را با هیچ‌کس شریک نکنید. | Never share your pairing code.</p>
+</div></div>
 <label class="field-label" for="phone">شماره واتساپ | WhatsApp Number</label>
-<input class="phone" id="phone" type="tel" inputmode="numeric" maxlength="15" placeholder="937XXXXXXXX" autocomplete="tel">
-<p class="hint">شماره را همراه کد کشور و فقط به شکل عدد وارد کنید. | Enter your number with country code, digits only.</p>
-<button class="primary" id="pairBtn">🔑 ایجاد کد جفت‌سازی | Generate Pair Code</button>
-<div class="result" id="result" aria-live="polite"><div>کد جفت‌سازی شما | Your Pairing Code</div><div class="code" id="pairCode">--------</div><button class="secondary" id="copyBtn">کپی کد | Copy Code</button><p class="hint">کد را فقط در واتساپ خود وارد کنید. | Enter this code only in your WhatsApp.</p></div>
-<div class="status"><span class="dot" id="statusDot"></span><span id="statusText">وضعیت حساب در حال بررسی است…</span></div>
-<button class="secondary" id="disconnectBtn" style="display:none;margin-top:12px">قطع اتصال | Disconnect</button>
+<input class="phone-input" id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="937XXXXXXXX">
+<p class="field-hint">کد کشور را هم بنویسید؛ فقط عدد، بدون علامت + یا فاصله. | Include country code; digits only, no + sign or spaces.</p>
+<button class="primary-btn" id="pairBtn">🔑 ایجاد کد جفت‌سازی | Generate Pair Code</button>
+<div class="result" id="result" aria-live="polite"><div class="result-title">کد جفت‌سازی شما | YOUR PAIRING CODE</div><div class="pair-code" id="pairCode">--------</div><button class="outline-btn" id="copyBtn">کپی کد | Copy Code</button></div>
+<p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+<div class="account-status"><span class="status-dot" id="statusDot"></span><span id="statusText">در حال بررسی وضعیت حساب… | Checking account status…</span></div>
+<button class="outline-btn disconnect" id="disconnectBtn">قطع اتصال | Disconnect</button>
 </section>
-<section class="section" id="about"><h2>RAHMAN-XMD چیست؟ | What is RAHMAN-XMD?</h2><p>RAHMAN-XMD یک ربات واتساپ چندکاربره و متن‌باز است. با کد جفت‌سازی، حساب واتساپ خودتان را به ربات متصل می‌کنید.<br>RAHMAN-XMD is a multi-user, open-source WhatsApp bot. Connect your own WhatsApp account using a pairing code.</p></section>
+<section class="section" id="about"><h2>RAHMAN-XMD چیست؟ | What is RAHMAN-XMD?</h2><p>RAHMAN-XMD یک ربات واتساپ چندکاربره است. هر کاربر نشست جداگانهٔ خودش را دارد و وضعیت اتصال از سرویس خوانده می‌شود.<br>RAHMAN-XMD is a multi-user WhatsApp bot. Each user has a separate session, and connection status is read from the service.</p></section>
 <section class="section" id="faq"><h2>پرسش‌های متداول | Frequently Asked Questions</h2><div class="faq">
-<details><summary>چگونه کد جفت‌سازی بسازم؟ | How do I generate a pairing code?</summary><p>شماره خود را همراه کد کشور وارد کنید و دکمه ایجاد کد را بزنید. | Enter your number with country code and select Generate Pair Code.</p></details>
-<details><summary>چگونه کد را در واتساپ وارد کنم؟ | Where do I enter the code?</summary><p>از بخش دستگاه‌های متصل، گزینه اتصال با شماره تلفن را انتخاب کنید. | Open Linked Devices and choose Link with phone number.</p></details>
-<details><summary>چرا کد دریافت نمی‌شود؟ | Why am I not receiving a code?</summary><p>شماره را بررسی کنید و دوباره تلاش کنید؛ ممکن است سرور موقتاً در دسترس نباشد. | Check your number and retry; the server may be temporarily unavailable.</p></details>
+<details><summary>چگونه کد جفت‌سازی بگیرم؟ | How do I get a pairing code?</summary><p>شماره را با کد کشور وارد کنید و دکمه ایجاد کد را بزنید. | Enter your number with country code and press Generate Pair Code.</p></details>
+<details><summary>کد را کجا وارد کنم؟ | Where do I enter the code?</summary><p>در واتساپ به دستگاه‌های متصل بروید و «اتصال با شماره تلفن» را انتخاب کنید. | In WhatsApp, open Linked Devices and choose Link with phone number.</p></details>
+<details><summary>چرا کد ساخته نمی‌شود؟ | Why can't a code be generated?</summary><p>ممکن است سرویس در دسترس نباشد یا ظرفیت نشست‌ها پر شده باشد. بعداً دوباره تلاش کنید. | The service may be unavailable or at session capacity. Please try again later.</p></details>
 </div></section>
-<div class="disclaimer" id="disclaimer"><b>سلب مسئولیت | Disclaimer</b><br>از این ربات فقط برای حسابی که مالک آن هستید و مطابق قوانین واتساپ استفاده کنید. کد اتصال خود را با دیگران به اشتراک نگذارید.<br>Use this bot only with an account you own and in accordance with WhatsApp's terms. Never share your pairing code.</div>
-<section class="section" id="services"><h2>خدمات RAHMAN-XMD | RAHMAN-XMD Services</h2><p>ابزارهای کاربردی برای مدیریت گفتگوهای واتساپ.<br>Useful tools for managing WhatsApp conversations.</p><div class="grid">
-<article class="tile"><div class="ico">◉</div><h3>پشتیبانی فوری | Instant Support</h3><p>مدیریت و پاسخ‌گویی آسان‌تر به پیام‌ها. | Easier message handling and replies.</p></article>
-<article class="tile"><div class="ico">✦</div><h3>دریافت مشتری | Lead Capture</h3><p>مدیریت درخواست‌های مشتریان در گفتگوها. | Manage customer inquiries from chats.</p></article>
-<article class="tile"><div class="ico">▣</div><h3>خودکارسازی سفارش | Order Automation</h3><p>ساده‌سازی فرایندهای تکراری گفتگو. | Simplify repetitive chat workflows.</p></article>
-</div></section></main>
+<div class="notice" id="disclaimer"><b>سلب مسئولیت | Disclaimer</b><br>فقط حساب واتساپی را متصل کنید که مالک آن هستید یا اجازهٔ استفاده از آن را دارید. کد جفت‌سازی را محرمانه نگه دارید.<br>Only connect a WhatsApp account you own or are authorized to use. Keep your pairing code private.</div>
+<section class="section" id="services"><h2>خدمات | SERVICES</h2><p>ابزارهای مدیریت و سازمان‌دهی گفتگوهای واتساپ.<br>Tools for managing and organizing WhatsApp conversations.</p><div class="service-grid">
+<article class="service"><div class="service-icon">◉</div><h3>پشتیبانی فوری | Instant Support</h3><p>مدیریت بهتر پیام‌ها و درخواست‌ها. | Handle messages and requests more easily.</p></article>
+<article class="service"><div class="service-icon">✦</div><h3>دریافت مشتری | Lead Capture</h3><p>سامان‌دهی درخواست‌های مشتریان. | Organize customer inquiries.</p></article>
+<article class="service"><div class="service-icon">▣</div><h3>خودکارسازی سفارش | Order Automation</h3><p>ساده‌سازی کارهای تکراری گفتگو. | Simplify repetitive chat workflows.</p></article>
+</div></section>
+</main>
 <footer class="footer">© 2026 RAHMAN-XMD<br>ساخته‌شده با نام RAHMAN | Created by RAHMAN<br><a href="https://github.com/rahmantek578-lgtm/RAHMAN-XMD">مخزن گیت‌هاب | GitHub Repository</a></footer>
 <script>
-(()=>{const $=id=>document.getElementById(id);let poll=null;
-$('menuBtn').onclick=()=>$('drawer').classList.add('open');$('closeMenu').onclick=()=>$('drawer').classList.remove('open');$('drawer').onclick=e=>{if(e.target===$('drawer'))$('drawer').classList.remove('open')};document.querySelectorAll('.drawer a').forEach(a=>a.onclick=()=>$('drawer').classList.remove('open'));
-$('themeBtn').onclick=()=>$('themeMenu').classList.toggle('open');document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{document.body.dataset.theme=b.dataset.theme;$('themeMenu').classList.remove('open')});document.addEventListener('click',e=>{if(!e.target.closest('#themeBtn')&&!e.target.closest('#themeMenu'))$('themeMenu').classList.remove('open')});
-$('instructionsBtn').onclick=()=>{$('instructions').classList.toggle('open');$('instructionsBtn').textContent=$('instructions').classList.contains('open')?'⌃ پنهان‌کردن دستورالعمل‌ها | Hide Instructions':'⌄ نمایش دستورالعمل‌ها | Show Instructions'};
-function setStatus(fa){$('statusText').textContent=fa}
-async function status(){try{const [a,b]=await Promise.all([fetch('/api/session',{credentials:'same-origin'}),fetch('/health')]);if(b.ok){const h=await b.json();$('serverState').textContent='فعال | Active';$('serverCapacity').textContent=(h.activeSessions??'—')+' / '+(h.maxSessions??'—')}else{$('serverState').textContent='نامشخص'}if(a.ok){const d=await a.json();if(d.status==='connected'){$('statusDot').className='dot ok';setStatus('حساب واتساپ متصل است. | WhatsApp connected');$('disconnectBtn').style.display='inline-block'}else if(d.status==='connecting'){$('statusDot').className='dot';setStatus('در انتظار تأیید واتساپ… | Waiting for WhatsApp')}else{$('statusDot').className='dot';setStatus('هنوز حسابی متصل نشده است. | Not connected')}}}catch(e){$('serverState').textContent='آفلاین';$('statusDot').className='dot bad';setStatus('ارتباط با سرور برقرار نشد. | Server unavailable')}}
-$('pairBtn').onclick=async()=>{const phone=$('phone').value.trim();if(!/^\d{8,15}$/.test(phone)){$('statusDot').className='dot bad';setStatus('شماره را با کد کشور و فقط به شکل عدد وارد کنید.');return}$('pairBtn').disabled=true;$('pairBtn').textContent='در حال دریافت کد… | Generating…';$('result').classList.remove('show');try{const r=await fetch('/api/pair',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({phone})});const d=await r.json();if(!r.ok)throw Error(d.message||'Pairing failed');if(!/^[1-9A-HJKMNP-TV-Z]{8}$/i.test(String(d.pairingCode||'')))throw Error('Invalid code');$('pairCode').textContent=d.pairingCode;$('result').classList.add('show');$('statusDot').className='dot';setStatus('کد دریافت شد؛ آن را در واتساپ خود وارد کنید. | Code received');if(poll)clearInterval(poll);poll=setInterval(status,4000)}catch(e){$('statusDot').className='dot bad';setStatus('دریافت کد انجام نشد؛ بعداً دوباره تلاش کنید. | Could not get code. Try later.')}finally{$('pairBtn').disabled=false;$('pairBtn').textContent='🔑 ایجاد کد جفت‌سازی | Generate Pair Code'}};
-$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('pairCode').textContent);$('copyBtn').textContent='کپی شد | Copied'}catch(e){$('copyBtn').textContent='کپی نشد | Copy failed'}};
-$('disconnectBtn').onclick=async()=>{try{const r=await fetch('/api/disconnect',{method:'POST',credentials:'same-origin'});if(!r.ok)throw Error();$('result').classList.remove('show');$('disconnectBtn').style.display='none';setStatus('اتصال قطع شد. | Disconnected');$('statusDot').className='dot'}catch(e){setStatus('قطع اتصال انجام نشد. | Disconnect failed')}};
-status();setInterval(status,15000);
+(()=> {
+ const $=id=>document.getElementById(id);
+ const setFeedback=(fa,en,bad=false)=>{$('feedback').textContent=fa+' | '+en;$('feedback').style.color=bad?'#ff8b9b':'#19c99e';};
+ $('menuBtn').addEventListener('click',()=>$('drawer').classList.add('open'));
+ $('closeMenu').addEventListener('click',()=>$('drawer').classList.remove('open'));
+ $('drawer').addEventListener('click',e=>{if(e.target===$('drawer'))$('drawer').classList.remove('open');});
+ $('drawer').querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>$('drawer').classList.remove('open')));
+ $('themeBtn').addEventListener('click',()=>$('themeMenu').classList.toggle('open'));
+ document.querySelectorAll('[data-theme]').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.theme=b.dataset.theme;$('themeMenu').classList.remove('open');}));
+ $('instructionsBtn').addEventListener('click',()=>{$('instructions').classList.toggle('open');$('instructionsBtn').textContent=$('instructions').classList.contains('open')?'⌃ پنهان‌کردن دستورالعمل‌ها | Hide Instructions':'⌄ نمایش دستورالعمل‌ها | Show Instructions';});
+ $('copyBtn').addEventListener('click',async()=>{const code=$('pairCode').textContent.trim();if(!/^[1-9A-HJKMNP-TV-Z]{8}$/.test(code))return setFeedback('هنوز کدی برای کپی وجود ندارد.','There is no code to copy yet.',true);try{await navigator.clipboard.writeText(code);setFeedback('کد کپی شد.','Pairing code copied.');}catch(_){setFeedback('کپی خودکار انجام نشد؛ کد را دستی انتخاب کنید.','Clipboard unavailable; select the code manually.',true);}});
+ async function loadHealth(){
+  try{const r=await fetch('/health',{cache:'no-store'});if(!r.ok)throw Error('health');const d=await r.json();const online=!!d.ok;$('serverLabel').textContent=online?'● فعال | ONLINE':'● قطع | OFFLINE';$('serverLabel').style.color=online?'#19c99e':'#ff7185';$('serverState').textContent=online?'فعال | ONLINE':'قطع | OFFLINE';$('serverState').className=online?'good':'';$('serverCapacity').textContent=Number(d.activeSessions)+' / '+Number(d.maxSessions);}
+  catch(_){$('serverLabel').textContent='● در دسترس نیست | UNAVAILABLE';$('serverLabel').style.color='#ff7185';$('serverState').textContent='نامشخص | UNKNOWN';$('serverCapacity').textContent='—';}
+ }
+ async function loadSession(){
+  try{const r=await fetch('/api/session',{cache:'no-store',credentials:'same-origin'});const d=await r.json();if(!r.ok)throw Error('session');const connected=d.status==='connected';$('statusDot').className='status-dot '+(connected?'ok':d.status==='error'?'bad':'');$('statusText').textContent=connected?'واتساپ متصل است | WhatsApp connected':('وضعیت حساب: '+d.status+' | Account status: '+d.status);$('disconnectBtn').style.display=connected?'inline-block':'none';}
+  catch(_){$('statusDot').className='status-dot bad';$('statusText').textContent='وضعیت حساب قابل دریافت نیست | Account status unavailable';}
+ }
+ $('pairBtn').addEventListener('click',async()=>{
+  const phone=$('phone').value.replace(/\D/g,'');
+  if(!/^[0-9]{8,15}$/.test(phone)){setFeedback('شماره را با کد کشور و ۸ تا ۱۵ رقم وارد کنید.','Enter 8–15 digits including country code.',true);return;}
+  if($('serverSelect').value!=='main'){setFeedback('سرور انتخاب‌شده معتبر نیست.','Selected server is not configured.',true);return;}
+  $('pairBtn').disabled=true;$('pairBtn').textContent='در حال درخواست کد… | REQUESTING…';$('result').classList.remove('show');$('pairCode').textContent='--------';setFeedback('در حال اتصال به واتساپ…','Connecting to WhatsApp…');
+  try{const r=await fetch('/api/pair',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})});const d=await r.json();if(!r.ok)throw Error(d.message||'Pairing failed');if(!/^[1-9A-HJKMNP-TV-Z]{8}$/.test(String(d.pairingCode||'')))throw Error('Invalid code response');$('pairCode').textContent=d.pairingCode;$('result').classList.add('show');setFeedback('کد ساخته شد؛ آن را در واتساپ وارد کنید.','Code generated; enter it in WhatsApp.');}
+  catch(e){setFeedback('ساخت کد ناموفق بود: '+(e.message||'خطای سرویس'),'Could not generate code. Please retry.',true);}
+  finally{$('pairBtn').disabled=false;$('pairBtn').textContent='🔑 ایجاد کد جفت‌سازی | Generate Pair Code';loadSession();loadHealth();}
+ });
+ $('disconnectBtn').addEventListener('click',async()=>{
+  $('disconnectBtn').disabled=true;
+  try{const r=await fetch('/api/disconnect',{method:'POST',credentials:'same-origin'});const d=await r.json();if(!r.ok)throw Error(d.message||'Disconnect failed');$('result').classList.remove('show');setFeedback('اتصال حساب قطع شد.','Account disconnected.');}
+  catch(_){setFeedback('قطع اتصال انجام نشد.','Could not disconnect account.',true);}
+  finally{$('disconnectBtn').disabled=false;loadSession();loadHealth();}
+ });
+ loadHealth();loadSession();setInterval(()=>{loadHealth();loadSession();},12000);
 })();
 </script>
-</body></html>
+</body>
+</html>
