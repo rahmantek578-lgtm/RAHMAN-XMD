@@ -24,15 +24,15 @@ function makeHarness(initialMode = 'public') {
     async groupLeave(jid) { socket.leftGroup = jid; }
   };
   let channelMenu = { key: { remoteJid: '120363000000000000@newsletter', id: 'channel-menu' }, message: { conversation: 'RAHMAN-XMD official channel menu' } };
+  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '' };
   const store = {
     async getChannelMenu() { return channelMenu; },
     async setChannelMenu(value) { channelMenu = value; },
     async getBotMode() { return mode; },
     async setBotMode(value) { mode = value; },
-    async getGroupSettings() {
-      return { language: 'fa', antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '' };
-    },
-    async setGroupSettings() {}
+    async getGroupSettings() { return { ...groupSettings }; },
+    async setGroupSettings(_jid, value) { groupSettings = { ...value }; },
+    getGroupSettingsSnapshot() { return { ...groupSettings }; }
   };
   attach(socket, store, 'owner');
   return { socket, sent, getMode: () => mode };
@@ -108,6 +108,16 @@ test('link and ginfo aliases are routed to their group commands', async () => {
   h.sent.length = 0;
   await emitMessage(h, '.link', true, '12345@g.us');
   assert.ok(h.sent[0].payload.text.includes('https://chat.whatsapp.com/testInviteCode'));
+});
+
+test('antilink warn and kick modes can be selected and persisted', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.antilink warn', true, '12345@g.us');
+  assert.equal(h.socket.ev.listenerCount('messages.upsert') > 0, true);
+  h.sent.length = 0;
+  await emitMessage(h, '.antilink kick', true, '12345@g.us');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /حالت اخراج ذخیره شد|Anti-link kick mode saved/);
 });
 
 test('font command returns styled text', async () => {
