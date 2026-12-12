@@ -163,8 +163,6 @@ function buildChannelMenuText() {
     '◇ .alive / .uptime — زمان فعالیت',
     '◇ .jid — شناسه گفتگو',
     '◇ .repo — مخزن ربات',
-    '◇ .channelmenu — انتشار منو در کانال (مالک)',
-    '◇ .channelpost متن — انتشار اطلاعیه در کانال (مالک)',
     '◇ .lang fa/en — زبان پاسخ',
     '◇ .mode public/private — حالت ربات',
     '◇ .botname نام — نام پروفایل',
