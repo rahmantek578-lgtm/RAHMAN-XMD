@@ -31,7 +31,7 @@ function makeHarness(initialMode = 'public') {
     async getBotMode() { return mode; },
     async setBotMode(value) { mode = value; },
     async getGroupSettings() { return { ...groupSettings }; },
-    async setGroupSettings(_jid, value) { groupSettings = { ...value }; },
+    async setGroupSettings(_ownerId, _jid, value) { groupSettings = { ...value }; },
     getGroupSettingsSnapshot() { return { ...groupSettings }; }
   };
   attach(socket, store, 'owner');
