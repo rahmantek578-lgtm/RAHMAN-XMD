@@ -141,11 +141,12 @@ async function writeRecord(userId, key, value) {
 }
 async function getGroupSettings(ownerId, groupJid) {
   const r = await pool.query('SELECT settings FROM rahman_group_settings_v2 WHERE owner_id = $1 AND group_jid = $2', [ownerId, groupJid]);
-  return Object.assign({ antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
+  return Object.assign({ antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
 }
 async function setGroupSettings(ownerId, groupJid, settings) {
   const safe = {
     antilink: Boolean(settings.antilink),
+    antiLinkMode: settings.antiLinkMode === 'kick' ? 'kick' : 'warn',
     antispam: Boolean(settings.antispam),
     antisticker: Boolean(settings.antisticker),
     antiinsult: Boolean(settings.antiinsult),
