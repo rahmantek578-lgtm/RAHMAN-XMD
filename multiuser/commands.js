@@ -764,11 +764,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند این تنظیم را تغییر دهند.', '❌ Only group admins can change this setting.', language);
       return true;
     }
-    if (!['on', 'off'].includes((args[0] || '').toLowerCase())) {
+    const selected = (args[0] || '').toLowerCase();
+    const allowedValues = command === 'antilink' ? ['on', 'off', 'warn', 'kick'] : ['on', 'off'];
+    if (!allowedValues.includes(selected)) {
       await sendText(socket, jid, 'روش استفاده: .antilink on/off یا .antilink warn یا .antilink kick', 'Usage: .antilink on/off, .antilink warn, or .antilink kick', language);
       return true;
     }
-    const selected = args[0].toLowerCase();
     if (command === 'antilink' && ['warn', 'kick'].includes(selected)) {
       settings.antilink = true;
       settings.antiLinkMode = selected;
@@ -829,13 +830,20 @@ async function handleMessage(socket, message, store, ownerId) {
     const sticker = getStickerMessage(message);
     if (settings.antisticker && sticker) {
       try {
-        await socket.sendMessage(jid, { delete: message.key });
-        await sendText(socket, jid,
-          '⚠️ هشدار ضد استیکر: ارسال استیکر در این گروه مجاز نیست. پیام استیکر حذف شد.',
-          '⚠️ Anti-sticker warning: Stickers are not allowed in this group. The sticker was deleted.',
-          settings.language === 'en' ? 'en' : 'fa');
+        // Only remove a sticker when AI confidently detects targeted abusive content.
+        // Ordinary, harmless, or uncertain stickers are always allowed.
+        const review = await inspectStickerWithAI(socket, message);
+        if (!review.available) {
+          console.warn('Anti-sticker review skipped: configure OPENAI_API_KEY to enable image moderation.');
+        } else if (review.abusive) {
+          await socket.sendMessage(jid, { delete: message.key });
+          await sendText(socket, jid,
+            '⚠️ هشدار ضد استیکر: محتوای توهین‌آمیز تشخیص داده شد؛ استیکر حذف شد.',
+            '⚠️ Anti-sticker warning: Abusive content was detected; the sticker was deleted.',
+            settings.language === 'en' ? 'en' : 'fa');
+        }
       } catch (error) {
-        console.error('Anti-sticker deletion failed:', error.message);
+        console.error('Anti-sticker AI review failed; sticker was left untouched:', error.message);
       }
       return;
     }
