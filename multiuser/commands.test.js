@@ -35,7 +35,7 @@ function makeHarness(initialMode = 'public') {
     getGroupSettingsSnapshot() { return { ...groupSettings }; }
   };
   attach(socket, store, 'owner');
-  return { socket, sent, getMode: () => mode };
+  return { socket, sent, getMode: () => mode, getGroupSettings: () => ({ ...groupSettings }) };
 }
 
 async function emitMessage(harness, text, fromMe = true, jid = '15550000000@s.whatsapp.net') {
@@ -113,11 +113,11 @@ test('link and ginfo aliases are routed to their group commands', async () => {
 test('antilink warn and kick modes can be selected and persisted', async () => {
   const h = makeHarness();
   await emitMessage(h, '.antilink warn', true, '12345@g.us');
-  assert.equal(h.socket.ev.listenerCount('messages.upsert') > 0, true);
-  h.sent.length = 0;
+  assert.equal(h.getGroupSettings().antilink, true);
+  assert.equal(h.getGroupSettings().antiLinkMode, 'warn');
   await emitMessage(h, '.antilink kick', true, '12345@g.us');
-  assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /حالت اخراج ذخیره شد|Anti-link kick mode saved/);
+  assert.equal(h.getGroupSettings().antilink, true);
+  assert.equal(h.getGroupSettings().antiLinkMode, 'kick');
 });
 
 test('font command returns styled text', async () => {
