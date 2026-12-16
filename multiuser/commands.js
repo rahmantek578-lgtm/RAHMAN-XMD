@@ -1066,7 +1066,7 @@ async function handleMessage(socket, message, store, ownerId) {
     // ordinary users and non-admin private-chat contacts cannot run commands.
     if (mode === 'private' && !isOwner && !isCreator) {
       if (isPrivate) return;
-      const commandMatch = getText(message).trim().match(/^\\.([^\\s]+)/);
+      const commandMatch = getText(message).trim().match(/^\.(\S+)/);
       const requestedCommand = commandMatch ? commandMatch[1].toLowerCase() : '';
       if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
       const groupMetadata = await socket.groupMetadata(jid);
