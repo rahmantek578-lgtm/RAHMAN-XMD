@@ -5,6 +5,17 @@ const recentMessages = new Map();
 const antiBotTimers = new Map();
 const PREFIX = '.';
 
+// In private mode, only group administrators may use group-management commands.
+// Ordinary users cannot run public/user commands such as .menu or .ping.
+const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
+  'groupinfo', 'ginfo', 'admins', 'mute', 'unmute', 'revoke', 'linkgroup', 'link',
+  'promote', 'demote', 'kick', 'k', 'tagall', 'hidetag', 'add', 'groupname',
+  'groupdesc', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink',
+  'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker',
+  'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setwelcome',
+  'settings', 'lang'
+]);
+
 // Persian command aliases are disabled; English commands only.
 const PERSIAN_COMMAND_ALIASES = Object.freeze({});
 const PERSIAN_ARGUMENT_ALIASES = Object.freeze({});
@@ -393,7 +404,14 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       return true;
     }
     await store.setBotMode(selected);
-    await sendText(socket, jid, selected === 'private' ? '🔒 حالت خصوصی فعال شد؛ فقط مالک می‌تواند فرمان بدهد.' : '🌐 حالت عمومی فعال شد.', selected === 'private' ? '🔒 Private mode enabled; only the owner can use commands.' : '🌐 Public mode enabled.', language);
+    await sendText(socket, jid,
+      selected === 'private'
+        ? '🔒 حالت خصوصی فعال شد. مالک دسترسی کامل دارد و مدیران گروه فقط فرمان‌های مدیریتی را اجرا می‌کنند؛ کاربران عادی دسترسی ندارند.'
+        : '🌐 حالت عمومی فعال شد. مالک، مدیران گروه و کاربران عادی مطابق سطح دسترسی خود می‌توانند از فرمان‌ها استفاده کنند.',
+      selected === 'private'
+        ? '🔒 Private mode enabled. The owner has full access; group admins can use admin commands only; regular users have no command access.'
+        : '🌐 Public mode enabled. The owner, group admins, and regular users can use commands according to their permission level.',
+      language);
     return true;
   }
   if (command === 'botname') {
@@ -1006,12 +1024,17 @@ async function handleMessage(socket, message, store, ownerId) {
     const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\D/g, '');
     const isOwner = Boolean(message.key.fromMe || (ownerNumber && senderNumber === ownerNumber));
-    // In public mode, any user can request the menu and use public commands in private chat.
-    // Private mode restricts private-chat commands to the owner.
-    if (isPrivate && !isOwner && mode === 'private') return;
-    if (mode !== 'private' || isOwner) {
-      if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner)) return;
+    // Private mode: owner has full access; group admins retain admin commands;
+    // ordinary users and non-admin private-chat contacts cannot run commands.
+    if (mode === 'private' && !isOwner) {
+      if (isPrivate) return;
+      const commandMatch = getText(message).trim().match(/^\\.([^\\s]+)/);
+      const requestedCommand = commandMatch ? commandMatch[1].toLowerCase() : '';
+      if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
+      const groupMetadata = await socket.groupMetadata(jid);
+      if (!isAdmin(groupMetadata, sender)) return;
     }
+    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner)) return;
     // Do not moderate messages sent by this bot account.
     if (message.key.fromMe) return;
     if (!isGroup) return;
