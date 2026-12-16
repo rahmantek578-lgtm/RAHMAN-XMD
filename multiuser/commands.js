@@ -12,7 +12,7 @@ const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
   'promote', 'demote', 'kick', 'k', 'tagall', 'hidetag', 'add', 'groupname',
   'groupdesc', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink',
   'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker',
-  'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setwelcome',
+  'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setwelcome', 'rahmanad',
   'settings', 'lang'
 ]);
 
@@ -199,6 +199,8 @@ function validCommandInvocation(command, args, message) {
   if (command === 'groupname') return value.length > 0 && value.length <= 100;
   if (command === 'groupdesc') return value.length > 0 && value.length <= 500;
   if (command === 'lang') return args.length === 1 && ['en', 'bilingual'].includes(args[0].toLowerCase());
+  if (command === 'autoad') return args.length === 1 && ['on', 'off', 'status'].includes(args[0].toLowerCase());
+  if (command === 'rahmanad') return args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase());
   if (command === 'warn') return mentions.length === 1 && args.length >= 1 && value.length <= 240;
   if (['warnings', 'resetwarn'].includes(command)) return mentions.length === 1 && args.length === 1;
   if (command === 'badword') {
@@ -254,7 +256,7 @@ function buildChannelMenuText() {
   ].join('\n');
 }
 
-async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
+async function handleCommand(socket, message, settings, saveSettings, store, isOwner, isCreator) {
   const jid = message.key.remoteJid;
   const sender = message.key.participant || message.key.remoteJid;
   const text = getText(message).trim();
@@ -294,7 +296,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
-    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
+    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'autoad', 'rahmanad'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = 'en';
@@ -392,6 +394,37 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       await sendText(socket, jid, '❌ این قابلیت در اتصال فعلی واتساپ پشتیبانی نشد. جزئیات در گزارش سرور ثبت شد.', '❌ This feature is not supported by the current WhatsApp connection. Details were logged on the server.', language);
       return true;
     }
+  }
+  if (command === 'autoad') {
+    if (!isCreator) {
+      await sendText(socket, jid, '❌ فقط سازندهٔ اصلی ربات اجازهٔ کنترل تبلیغات را دارد.', '❌ Only the original bot creator can control automatic advertising.', language);
+      return true;
+    }
+    const action = (args[0] || '').toLowerCase();
+    if (action === 'status') {
+      const enabled = await store.getAutoAdsEnabled();
+      await sendText(socket, jid, enabled ? '📢 تبلیغات خودکار سراسری فعال است؛ فقط گروه‌های دارای اجازه تبلیغ دریافت می‌کنند.' : '🔕 تبلیغات خودکار سراسری غیرفعال است.', enabled ? '📢 Global automatic ads are enabled; only opted-in groups receive ads.' : '🔕 Global automatic ads are disabled.', language);
+      return true;
+    }
+    const enabled = action === 'on';
+    await store.setAutoAdsEnabled(enabled);
+    await sendText(socket, jid, enabled ? '✅ تبلیغات خودکار فعال شد. تبلیغ هر ۲۰ دقیقه فقط در گروه‌هایی ارسال می‌شود که مدیرشان اجازه داده باشد.' : '🔕 تبلیغات خودکار سراسری غیرفعال شد.', enabled ? '✅ Automatic ads enabled. An ad will be sent every 20 minutes only in groups whose admins opted in.' : '🔕 Global automatic ads disabled.', language);
+    return true;
+  }
+  if (command === 'rahmanad') {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ اجازهٔ تبلیغ باید داخل همان گروه تنظیم شود.', '❌ Advertising permission must be set inside the group.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند اجازهٔ تبلیغ را تغییر دهد.', '❌ Only a group admin can change advertising permission.', language);
+      return true;
+    }
+    const enabled = (args[0] || '').toLowerCase() === 'on';
+    settings.autoAds = enabled;
+    await saveSettings(jid, settings);
+    await sendText(socket, jid, enabled ? '✅ این گروه اجازهٔ دریافت تبلیغ RAHMAN-XMD هر ۲۰ دقیقه را داد. مدیران می‌توانند با .rahmanad off آن را متوقف کنند.' : '🔕 تبلیغات RAHMAN-XMD در این گروه متوقف شد.', enabled ? '✅ This group opted in to receive RAHMAN-XMD ads every 20 minutes. Admins can stop them with .rahmanad off.' : '🔕 RAHMAN-XMD ads are disabled in this group.', language);
+    return true;
   }
   if (command === 'mode') {
     if (!isOwner) {
@@ -1023,10 +1056,15 @@ async function handleMessage(socket, message, store, ownerId) {
     const mode = await store.getBotMode();
     const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\D/g, '');
+    const creatorNumbers = new Set([ownerNumber, '93770075129', '93794411265'].filter(Boolean));
+    const socketNumber = socket.user && socket.user.id
+      ? String(socket.user.id).split('@')[0].split(':')[0].replace(/\D/g, '')
+      : '';
+    const isCreator = creatorNumbers.has(senderNumber) || (Boolean(message.key.fromMe) && creatorNumbers.has(socketNumber));
     const isOwner = Boolean(message.key.fromMe || (ownerNumber && senderNumber === ownerNumber));
     // Private mode: owner has full access; group admins retain admin commands;
     // ordinary users and non-admin private-chat contacts cannot run commands.
-    if (mode === 'private' && !isOwner) {
+    if (mode === 'private' && !isOwner && !isCreator) {
       if (isPrivate) return;
       const commandMatch = getText(message).trim().match(/^\\.([^\\s]+)/);
       const requestedCommand = commandMatch ? commandMatch[1].toLowerCase() : '';
@@ -1034,7 +1072,7 @@ async function handleMessage(socket, message, store, ownerId) {
       const groupMetadata = await socket.groupMetadata(jid);
       if (!isAdmin(groupMetadata, sender)) return;
     }
-    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner)) return;
+    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner, isCreator)) return;
     // Do not moderate messages sent by this bot account.
     if (message.key.fromMe) return;
     if (!isGroup) return;
@@ -1155,7 +1193,50 @@ async function handleMessage(socket, message, store, ownerId) {
   }
 }
 
+const AUTO_AD_INTERVAL_MS = 20 * 60 * 1000;
+const AUTO_AD_TEXT = [
+  '👑 『 RAHMAN-XMD 』',
+  '🤖 دستیار هوشمند مدیریت و امنیت گروه‌های واتساپ | Smart WhatsApp Group Assistant',
+  '',
+  '🛡️ ضد لینک و ضد اسپم | Anti-Link & Anti-Spam',
+  '🚫 ضد ربات و ضد دشنام | Anti-Bot & Anti-Insult',
+  '👥 مدیریت اعضا و گروه | Member & Group Management',
+  '🧠 ابزارهای هوشمند | Smart AI Tools',
+  '',
+  '📢 کانال رسمی | Official Channel:',
+  'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
+  '',
+  '👑 سازنده | Creator: RAIS RAHMAN',
+  '📞 +93 770 075 129',
+  '📞 +93 794 411 265',
+  '',
+  '✨ POWERFUL • SMART • SECURE'
+].join('\n');
+
+async function sendScheduledAds(socket, store, ownerId) {
+  try {
+    if (!(await store.getAutoAdsEnabled())) return;
+    const groups = await store.listAdEnabledGroups(ownerId);
+    for (const groupJid of groups) {
+      if (!String(groupJid).endsWith('@g.us')) continue;
+      try { await socket.sendMessage(groupJid, { text: AUTO_AD_TEXT }); }
+      catch (error) { console.warn('Scheduled RAHMAN-XMD ad failed for a group:', error.message); }
+    }
+  } catch (error) { console.error('Scheduled RAHMAN-XMD ads failed:', error.message); }
+}
+
 function attach(socket, store, ownerId) {
+  let adsInFlight = false;
+  const autoAdTimer = setInterval(async () => {
+    if (adsInFlight) return;
+    adsInFlight = true;
+    try { await sendScheduledAds(socket, store, ownerId); }
+    finally { adsInFlight = false; }
+  }, AUTO_AD_INTERVAL_MS);
+  if (typeof autoAdTimer.unref === 'function') autoAdTimer.unref();
+  socket.ev.on('connection.update', update => {
+    if (update && update.connection === 'close') clearInterval(autoAdTimer);
+  });
   socket.ev.on('messages.upsert', async event => {
     for (const message of event.messages || []) {
       await handleMessage(socket, message, store, ownerId);
