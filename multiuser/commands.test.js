@@ -153,7 +153,7 @@ test('new group security switches are persisted with explicit confirmations', as
   assert.equal(settings.antisticker, true);
   assert.equal(settings.antibadsticker, true);
   assert.equal(settings.antibadvideo, true);
-  assert.match(h.sent[0].payload.text, /تمام استیکرها/);
+  assert.match(h.sent[0].payload.text, /حالت ضد استیکر/);
   assert.match(h.sent[1].payload.text, /استیکر خراب/);
   assert.match(h.sent[2].payload.text, /ویدیوی خراب/);
 });
