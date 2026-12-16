@@ -170,7 +170,7 @@ function validCommandInvocation(command, args, message) {
     // WhatsApp @mentions appear both in message text and contextInfo.
     return mentions.length > 0 && args.every(arg => /^@?[0-9A-Za-z._+-]+$/.test(arg));
   }
-  if (command === 'kick') return args.length === 0 && Boolean(getQuotedParticipant(message));
+  if (command === 'kick') return (args.length === 0 && Boolean(getQuotedParticipant(message))) || (mentions.length === 1 && args.length >= 1 && args.every(arg => /^@?[0-9A-Za-z._+-]+$/.test(arg)));
   if (NO_ARGUMENT_COMMANDS.has(command)) {
     return args.length === 0;
   }
@@ -523,77 +523,86 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const seconds = total % 60;
     const duration = [days + 'd', hours + 'h', minutes + 'm', seconds + 's'].join(' ');
     const mode = await store.getBotMode();
-    const enMenu = [
+    const bilingualMenu = [
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '       ✦ RAHMAN-XMD ✦',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '   Powerful WhatsApp Assistant',
-      '       Created by RAIS RAHMAN',
+      'دستیار هوشمند واتساپ | Powerful WhatsApp Assistant',
+      'ساخته شده توسط RAIS RAHMAN | Created by RAIS RAHMAN',
+      'فرمان‌ها فقط انگلیسی هستند | Commands are English only.',
       '',
-      '╭━━━〔 1. AI & TOOLS 〕━━━╮',
-      '│ .ai <question>    │ AI Assistant',
-      '│ .gpt <question>   │ GPT Assistant',
-      '│ .gpt4 <question>  │ GPT-4 Assistant',
-      '│ .gemini <question>│ Gemini AI',
-      '│ .font <text>      │ Font style',
+      '╭━━━〔 1. هوش مصنوعی | AI & TOOLS 〕━━━╮',
+      '│ .ai <question> | دستیار هوشمند AI',
+      '│ .gpt <question> | دستیار GPT',
+      '│ .gpt4 <question> | میانبر GPT',
+      '│ .gemini <question> | هوش مصنوعی Gemini',
+      '│ .font <text> | تبدیل فونت',
+      '│ .fullpp | عکس پروفایل',
+      '│ .delete (reply) | حذف پیام',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭━━━〔 2. GROUP MANAGEMENT 〕━━━╮',
-      '│ .kick (reply)    │ Remove member',
-      '│ .add number      │ Add member',
-      '│ .promote @user   │ Make admin',
-      '│ .demote @user    │ Remove admin',
-      '│ .tagall          │ Mention all',
-      '│ .hidetag         │ Hidden mention',
-      '│ .groupinfo       │ Group information',
-      '│ .admins          │ List admins',
+      '╭━━━〔 2. مدیریت گروه | GROUP MANAGEMENT 〕━━━╮',
+      '│ .kick (reply/@member) | اخراج عضو',
+      '│ .add number | افزودن عضو',
+      '│ .promote @member | مدیر کردن عضو',
+      '│ .demote @member | گرفتن مقام مدیریت',
+      '│ .tagall text | تگ همه اعضا',
+      '│ .hidetag text | تگ مخفی',
+      '│ .groupinfo | معلومات گروه',
+      '│ .admins | فهرست مدیران',
+      '│ .groupname name | تغییر نام گروه',
+      '│ .groupdesc text | توضیحات گروه',
+      '│ .linkgroup | دریافت لینک گروه',
+      '│ .revoke | باطل‌کردن لینک',
+      '│ .mute / .unmute | بستن/بازکردن ارسال پیام',
+      '│ .leave | خروج ربات (مالک)',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭━━━〔 3. GROUP SECURITY 〕━━━╮',
-      '│ .antilink warn/kick│ Anti-link',
-      '│ .antilink off      │ Disable anti-link',
-      '│ .linkallow add/remove @member │ Link allowlist',
-      '│ .antibot on/off    │ Anti-Bot protection',
-      '│ .antibot add/remove @member │ Manage monitored accounts',
-      '│ .antispam on/off   │ Anti-spam',
-      '│ .antisticker on/off│ Remove all stickers',
-      '│ .antibadsticker on/off │ Broken stickers',
-      '│ .antibadvideo on/off   │ Broken videos',
-      '│ .antiinsult on/off │ Anti-insult',
-      '│ .badword add word  │ Add blocked word',
-      '│ .badword remove word│ Remove blocked word',
-      '│ .badword remove    │ Remove blocked word',
-      '│ .welcome on/off    │ Welcome message',
-      '│ .goodbye on/off    │ Goodbye message',
+      '╭━━━〔 3. امنیت گروه | GROUP SECURITY 〕━━━╮',
+      '│ .antilink on/off | ضد لینک',
+      '│ .antilink warn/kick | حالت هشدار/اخراج',
+      '│ .antibot on/off | ضدربات (فهرست دستی)',
+      '│ .antibot add/remove @member | مدیریت فهرست ضدربات',
+      '│ .antispam on/off | ضد اسپم',
+      '│ .antisticker on/off | جلوگیری از استیکر',
+      '│ .antibadsticker on/off | استیکر خراب و بررسی AI',
+      '│ .antibadvideo on/off | ویدیوی خراب',
+      '│ .antiinsult on/off | ضد دشنام با واژه‌های ثبت‌شده',
+      '│ .badword add/remove word | مدیریت واژه ممنوع',
+      '│ .linkallow add/remove @member | اجازه ارسال لینک',
+      '│ .warn @member reason | ثبت اخطار',
+      '│ .warnings @member | دیدن تعداد اخطار',
+      '│ .resetwarn @member | پاک‌کردن اخطار',
+      '│ .welcome on/off | خوش‌آمدگویی',
+      '│ .goodbye on/off | پیام خروج',
+      '│ .setwelcome text | تنظیم پیام خوش‌آمد',
+      '│ .settings | وضعیت تنظیمات گروه',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭━━━〔 4. SETTINGS 〕━━━╮',
-      '│ .lang bilingual    │ Persian + English replies',
-      '│ .warn @member      │ Give a member a warning',
-      '│ .warnings @member  │ View warning count',
-      '│ .resetwarn @member │ Reset warning count',
-      '│ .mode public       │ Public mode',
-      '│ .mode private      │ Private mode',
-      '│ .settings          │ View settings',
-      '│ .setwelcome <text> │ Set welcome text',
+      '╭━━━〔 4. تنظیمات | SETTINGS 〕━━━╮',
+      '│ .lang bilingual | پاسخ فارسی + انگلیسی',
+      '│ .mode public/private | حالت عمومی/خصوصی',
+      '│ .botname name | نام پروفایل ربات',
+      '│ .setonline on/off | وضعیت آنلاین',
+      '│ .ping | آزمایش پاسخ‌گویی',
+      '│ .alive / .uptime | وضعیت و زمان فعالیت',
+      '│ .jid | شناسه گفتگو',
+      '│ .repo | مخزن اصلی',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭━━━〔 5. BOT & OWNER 〕━━━╮',
-      '│ .ping       │ Test bot',
-      '│ .alive      │ Bot status',
-      '│ .uptime     │ Runtime',
-      '│ .jid        │ Chat ID',
-      '│ .repo       │ Repository',
-      '│ .botname <name> │ Set bot name',
-      '│ .leave      │ Make bot leave group',
+      '╭━━━〔 5. ربات و مالک | BOT & OWNER 〕━━━╮',
+      '│ .updatebio text | تغییر بیوی واتساپ',
+      '│ .getprivacy | تنظیمات حریم خصوصی',
+      '│ .groupsprivacy value | حریم خصوصی گروه‌ها',
+      '│ .channelmenu | انتشار منو در کانال',
+      '│ .channelpost text | ارسال اطلاعیه کانال',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
-      '      RAHMAN-XMD | RAIS RAHMAN',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '          ENGLISH ONLY'
+      '👑 RAHMAN-XMD | RAIS RAHMAN',
+      '📢 مشاهده کانال رسمی | View Official Channel:',
+      'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
     ].join('\n');
-    const menuText = enMenu;
+    const menuText = bilingualMenu;
     const channelLabel = '🔗 View Official Channel';
     await socket.sendMessage(jid, {
       text: menuText + '\n\n━━━━━━━━━━━━━━━━━━━━\n' + channelLabel +
@@ -659,7 +668,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       return true;
     }
     let targets = command === 'kick'
-      ? [getQuotedParticipant(message)].filter(Boolean)
+      ? [getQuotedParticipant(message) || getMentions(message)[0]].filter(Boolean)
       : getMentions(message);
     if (!targets.length && command === 'add') {
       const number = (args[0] || '').replace(/\D/g, '');
