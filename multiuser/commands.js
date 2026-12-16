@@ -1103,9 +1103,9 @@ async function handleMessage(socket, message, store, ownerId) {
       const mode = settings.antiLinkMode || 'warn';
       if (mode === 'kick') {
         await socket.groupParticipantsUpdate(jid, [sender], 'remove');
-        await socket.sendMessage(jid, { text: '⛔ ارسال لینک بدون اجازه مدیران ممنوع است؛ شما توسط RAHMAN-XMD از گروه حذف شدید.\n⛔ Posting links without admin permission is not allowed. You have been removed by RAHMAN-XMD.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⛔ ارسال لینک بدون اجازه مدیران ممنوع است؛ شما توسط ربات آقای رحمان (RAHMAN-XMD) از گروه حذف شدید.\n⛔ Posting links without admin permission is not allowed. You have been removed by RAHMAN-XMD.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       } else {
-        await socket.sendMessage(jid, { text: '⚠️ هشدار @' + String(sender).split('@')[0].split(':')[0] + ': ارسال لینک بدون اجازه مدیران ممنوع است. پیام شما حذف شد؛ در حالت هشدار از گروه اخراج نمی‌شوید.\n⚠️ Warning: Posting links without admin permission is not allowed. Your message was deleted; warning mode does not remove you.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⚠️ هشدار @' + String(sender).split('@')[0].split(':')[0] + ': ارسال لینک بدون اجازه مدیران ممنوع است. پیام شما حذف شد؛ در حالت هشدار فقط هشدار داده می‌شود و از گروه اخراج نمی‌شوید.\n⚠️ Warning: Posting links without admin permission is not allowed. Your message was deleted; warning mode does not remove you.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       }
       return;
     }
