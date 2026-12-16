@@ -57,6 +57,17 @@ async function emitMentionCommand(harness, text, target, jid = '12345@g.us') {
   await new Promise(resolve => setImmediate(resolve));
 }
 
+async function emitMemberCommand(harness, text, sender, jid = '12345@g.us') {
+  harness.socket.ev.emit('messages.upsert', {
+    type: 'notify',
+    messages: [{
+      key: { remoteJid: jid, participant: sender, fromMe: false },
+      message: { conversation: text }
+    }]
+  });
+  await new Promise(resolve => setImmediate(resolve));
+}
+
 test('reads ephemeral wrapped message text', () => {
   assert.equal(getText({ message: { ephemeralMessage: { message: { conversation: '.ping' } } } }), '.ping');
 });
@@ -277,6 +288,36 @@ test('non-owner private commands are blocked in private mode', async () => {
   const h = makeHarness('private');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   assert.equal(h.sent.length, 0);
+});
+
+test('private mode allows group admins to use admin commands', async () => {
+  const h = makeHarness('private');
+  await emitMemberCommand(h, '.antilink on', '15550000000@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().antilink, true);
+  assert.match(h.sent.at(-1).payload.text, /ضدلینک فعال شد/);
+});
+
+test('private mode blocks regular users from all commands in groups', async () => {
+  const h = makeHarness('private');
+  await emitMemberCommand(h, '.antilink on', '15550000001@s.whatsapp.net');
+  await emitMemberCommand(h, '.menu', '15550000001@s.whatsapp.net');
+  await emitMemberCommand(h, '.ping', '15550000001@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().antilink, false);
+  assert.equal(h.sent.length, 0);
+});
+
+test('private mode does not give group admins public user commands', async () => {
+  const h = makeHarness('private');
+  await emitMemberCommand(h, '.menu', '15550000000@s.whatsapp.net');
+  await emitMemberCommand(h, '.ping', '15550000000@s.whatsapp.net');
+  assert.equal(h.sent.length, 0);
+});
+
+test('public mode allows regular users to use public commands', async () => {
+  const h = makeHarness('public');
+  await emitMemberCommand(h, '.menu', '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
 });
 
 
