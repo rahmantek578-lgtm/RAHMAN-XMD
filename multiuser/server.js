@@ -127,11 +127,22 @@ async function startSocket(userId, requestPairing) {
           activationNotified.add(userId);
           try {
             const ownerJid = jidNormalizedUser(OWNER_NUMBER + '@s.whatsapp.net');
-            await socket.sendMessage(ownerJid, {
+            const activationMessage = await socket.sendMessage(ownerJid, {
               image: activationLogo,
               caption: '👑 『 RAHMAN-XMD 』\n━━━━━━━━━━━━━━━━━━\n\n✅ ربات رحمان ایکس ام دی با موفقیت فعال شد!\nRAHMAN-XMD Bot Successfully Activated!\n\n🤖 دستیار هوشمند واتساپ آماده خدمت‌رسانی است.\nYour Smart WhatsApp Assistant Is Ready!\n\n━━━━━━━━━━━━━━━━━━\n🛡️ امنیت گروه‌ها | Group Security\n⚙️ مدیریت هوشمند | Smart Management\n🚫 ضداسپم و ضدلینک | Anti-Spam & Anti-Link\n🧠 هوش مصنوعی | AI Assistant\n\n━━━━━━━━━━━━━━━━━━\n💙 قدرت، هوشمندی و امنیت\nPOWERFUL • SMART • SECURE\n\n👑 Powered by RAIS RAHMAN'
             });
-            console.log('Bilingual activation notice sent to the owner.');
+            if (!activationMessage || !activationMessage.key) {
+              throw new Error('WhatsApp did not return the activation message key.');
+            }
+            console.log('Bilingual activation notice sent to the owner; it will be deleted in 60 seconds.');
+            setTimeout(async () => {
+              try {
+                await socket.sendMessage(ownerJid, { delete: activationMessage.key });
+                console.log('Owner activation notice deleted after 60 seconds.');
+              } catch (deleteError) {
+                console.error('Owner activation notice could not be deleted:', deleteError.message);
+              }
+            }, 60 * 1000);
           } catch (noticeError) {
             activationNotified.delete(userId);
             console.error('Owner activation notice could not be sent:', noticeError.message);
