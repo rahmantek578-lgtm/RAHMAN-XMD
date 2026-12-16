@@ -6,18 +6,21 @@ const PREFIX = '.';
 
 // Persian command aliases. English commands remain fully supported.
 const PERSIAN_COMMAND_ALIASES = {
-  'منو': 'menu', 'راهنما': 'menu', 'ضدلینک': 'antilink',
-  'ضداسپم': 'antispam', 'ضداسپیکر': 'antisticker',
-  'ضداستیکر': 'antisticker', 'ضداستیکرخراب': 'antibadsticker',
-  'ضدویدیویخراب': 'antibadvideo', 'ضدتوهین': 'antiinsult',
-  'ضددشنام': 'antiinsult', 'خوشامد': 'welcome',
-  'خوشآمد': 'welcome', 'خداحافظی': 'goodbye',
-  'تنظیمات': 'settings', 'وضعیت': 'settings',
-  'مدیران': 'admins', 'اطلاعاتگروه': 'groupinfo',
-  'اخراج': 'kick', 'افزودن': 'add', 'ارتقا': 'promote',
-  'عزل': 'demote', 'سکوت': 'mute', 'لغوسکوت': 'unmute',
-  'لینکگروه': 'linkgroup', 'ابطاللینک': 'revoke',
-  'اجازهلینک': 'linkallow', 'واژه': 'badword'
+  'منو': 'menu', 'راهنما': 'menu', 'زنده': 'alive', 'زمانفعالیت': 'uptime',
+  'پینگ': 'ping', 'مخزن': 'repo', 'شناسه': 'jid', 'مدیران': 'admins',
+  'اطلاعاتگروه': 'groupinfo', 'تگهمه': 'tagall', 'تگمخفی': 'hidetag',
+  'اخراج': 'kick', 'افزودن': 'add', 'ارتقا': 'promote', 'عزل': 'demote',
+  'سکوت': 'mute', 'لغوسکوت': 'unmute', 'لینکگروه': 'linkgroup',
+  'ابطاللینک': 'revoke', 'ترکگروه': 'leave', 'نامگروه': 'groupname',
+  'توضیحاتگروه': 'groupdesc', 'تنظیمات': 'settings', 'وضعیت': 'settings',
+  'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
+  'ضداستیکرخراب': 'antibadsticker', 'ضدویدیویخراب': 'antibadvideo',
+  'ضدتوهین': 'antiinsult', 'ضددشنام': 'antiinsult', 'خوشامد': 'welcome',
+  'خوشآمد': 'welcome', 'خداحافظی': 'goodbye', 'اجازهلینک': 'linkallow',
+  'واژه': 'badword', 'زبان': 'lang', 'حالت': 'mode', 'نامربات': 'botname',
+  'وضعیتآنلاین': 'setonline', 'تنظیمخوشامد': 'setwelcome',
+  'فونت': 'font', 'هوش': 'ai', 'جمینای': 'gemini', 'عکسپروفایل': 'fullpp',
+  'حذفپیام': 'delete'
 };
 const PERSIAN_ARGUMENT_ALIASES = {
   'فعال': 'on', 'روشن': 'on', 'خاموش': 'off', 'غیرفعال': 'off',
@@ -204,70 +207,66 @@ function validCommandInvocation(command, args, message) {
 
 function buildChannelMenuText() {
   return [
-    '╭━━━━━━━━━━━━━━━━━━━━╮',
-    '       ✦  RAHMAN-XMD  ✦',
-    '╰━━━━━━━━━━━━━━━━━━━━╯',
-    '✧ Owner: RAIS RAHMAN',
-    '✧ Prefix: .',
-    '✧ Version: 7.0.0',
-    '━━━━━━━━━━━━━━━━━━━━',
-    '【 AI & TOOLS 】',
-    '◇ .ai / .gpt / .gpt4 سوال — هوش مصنوعی (نیازمند کلید API)',
-    '◇ .gemini سوال — هوش مصنوعی جمینای (نیازمند کلید API)',
-    '◇ .font متن — تغییر فونت',
-    '◇ .fullpp — عکس پروفایل',
-    '◇ .delete — حذف پیام با پاسخ',
-    '━━━━━━━━━━━━━━━━━━━━',
-    '【 GROUP & SECURITY 】',
-    '◇ .antilink on/off یا .ضدلینک فعال/خاموش — فعال/خاموش',
-    '◇ .antilink warn یا .ضدلینک هشدار — هشدار لینک',
-    '◇ .antilink kick یا .ضدلینک اخراج — اخراج فرستنده لینک',
-    '◇ .ضداسپم فعال/خاموش — ضد اسپم',
-    '◇ .ضداستیکر فعال/خاموش — حذف استیکرها',
-    '◇ .ضداستیکرخراب فعال/خاموش — فیلتر استیکر خراب',
-    '◇ .ضدویدیویخراب فعال/خاموش — فیلتر ویدیوی خراب',
-    '◇ .ضدتوهین فعال/خاموش — فیلتر واژه ممنوع',
-    '◇ .خوشامد فعال/خاموش — خوش‌آمدگویی',
-    '◇ .خداحافظی فعال/خاموش — پیام خروج',
-    '◇ .antilink off — خاموش‌کردن ضد لینک',
-    '◇ .linkallow add/remove @کاربر — اجازه لینک',
-    '◇ .antispam on/off — ضد اسپم',
-    '◇ .antisticker on/off — حذف تمام استیکرها',
-    '◇ .antibadsticker on/off — حذف استیکر خراب',
-    '◇ .antibadvideo on/off — حذف ویدیوی خراب',
-    '◇ .antiinsult on/off — فیلتر واژه ممنوع',
-    '◇ .badword add واژه — افزودن واژه ممنوع',
-    '◇ .badword remove واژه — حذف واژه ممنوع',
-    '◇ .welcome on/off — خوش‌آمدگویی',
-    '◇ .goodbye on/off — پیام خروج',
-    '◇ .setwelcome متن — تنظیم خوش‌آمد',
-    '◇ .settings — وضعیت تنظیمات',
-    '━━━━━━━━━━━━━━━━━━━━',
-    '【 GROUP MANAGEMENT 】',
-    '◇ .groupinfo — اطلاعات گروه',
-    '◇ .admins — فهرست مدیران',
-    '◇ .tagall / .hidetag — تگ اعضا',
-    '◇ .promote / .demote — مدیریت مدیران',
-    '◇ .kick / .add — مدیریت اعضا',
-    '◇ .groupname / .groupdesc',
-    '◇ .linkgroup / .revoke',
-    '◇ .mute / .unmute — محدودیت پیام',
-    '◇ .leave — خروج ربات (مالک)',
-    '━━━━━━━━━━━━━━━━━━━━',
-    '【 BOT & OWNER 】',
-    '◇ .ping — آزمایش ربات',
-    '◇ .alive / .uptime — زمان فعالیت',
-    '◇ .jid — شناسه گفتگو',
-    '◇ .repo — مخزن ربات',
-    '◇ .lang fa/en — زبان پاسخ',
-    '◇ .mode public/private — حالت ربات',
-    '◇ .botname نام — نام پروفایل',
-    '━━━━━━━━━━━━━━━━━━━━',
-    '╰━━━━━━━━━━━━━━━━━━━━╯',
-    '      RAHMAN-XMD | RAIS RAHMAN',
-    '📢 کانال رسمی RAHMAN-XMD:',
+    '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
+    '          ✦ RAHMAN-XMD ✦',
+    '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
+    'پیشوند / Prefix: .',
+    'هر فرمان فارسی و انگلیسی قابل استفاده است / Persian & English commands are supported',
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+    '【 هوش مصنوعی و ابزارها | AI & TOOLS 】',
+    'فارسی: .هوش متن | English: .ai text',
+    'فارسی: .جمینای متن | English: .gemini text',
+    'فارسی: .فونت متن | English: .font text',
+    'فارسی: .عکسپروفایل | English: .fullpp',
+    'فارسی: .حذفپیام | English: .delete (reply)',
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+    '【 امنیت گروه | GROUP SECURITY 】',
+    'فارسی: .ضدلینک فعال/غیرفعال | English: .antilink on/off',
+    'فارسی: .ضدلینک هشدار | English: .antilink warn',
+    'فارسی: .ضدلینک اخراج | English: .antilink kick',
+    'فارسی: .ضداسپم فعال/غیرفعال | English: .antispam on/off',
+    'فارسی: .ضداستیکر فعال/غیرفعال | English: .antisticker on/off',
+    'فارسی: .ضداستیکرخراب فعال/غیرفعال | English: .antibadsticker on/off',
+    'فارسی: .ضدویدیویخراب فعال/غیرفعال | English: .antibadvideo on/off',
+    'فارسی: .ضدتوهین فعال/غیرفعال | English: .antiinsult on/off',
+    'فارسی: .خوشامد فعال/غیرفعال | English: .welcome on/off',
+    'فارسی: .خداحافظی فعال/غیرفعال | English: .goodbye on/off',
+    'فارسی: .اجازهلینک افزودن/حذف @عضو | English: .linkallow add/remove @member',
+    'فارسی: .واژه افزودن/حذف واژه | English: .badword add/remove word',
+    'فارسی: .تنظیمخوشامد متن | English: .setwelcome text',
+    'فارسی: .تنظیمات | English: .settings',
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+    '【 مدیریت گروه | GROUP MANAGEMENT 】',
+    'فارسی: .اطلاعاتگروه | English: .groupinfo',
+    'فارسی: .مدیران | English: .admins',
+    'فارسی: .تگهمه متن | English: .tagall text',
+    'فارسی: .تگمخفی متن | English: .hidetag text',
+    'فارسی: .ارتقا @عضو | English: .promote @member',
+    'فارسی: .عزل @عضو | English: .demote @member',
+    'فارسی: .اخراج @عضو | English: .kick @member',
+    'فارسی: .افزودن شماره | English: .add number',
+    'فارسی: .نامگروه نام | English: .groupname name',
+    'فارسی: .توضیحاتگروه متن | English: .groupdesc text',
+    'فارسی: .لینکگروه | English: .linkgroup',
+    'فارسی: .ابطاللینک | English: .revoke',
+    'فارسی: .سکوت / .لغوسکوت | English: .mute / .unmute',
+    'فارسی: .ترکگروه | English: .leave (owner)',
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+    '【 تنظیمات ربات | BOT SETTINGS 】',
+    'فارسی: .زبان فارسی/انگلیسی | English: .lang fa/en',
+    'فارسی: .حالت عمومی/خصوصی | English: .mode public/private',
+    'فارسی: .نامربات نام | English: .botname name',
+    'فارسی: .وضعیتآنلاین فعال/غیرفعال | English: .setonline on/off',
+    'فارسی: .پینگ | English: .ping',
+    'فارسی: .زنده | English: .alive',
+    'فارسی: .زمانفعالیت | English: .uptime',
+    'فارسی: .شناسه | English: .jid',
+    'فارسی: .مخزن | English: .repo',
+    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+    'RAHMAN-XMD | Created by RAIS RAHMAN',
+    '📢 کانال رسمی / Official channel:',
     'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-  ].join('\n');
+  ].join('\\n');
 }
 
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
@@ -286,10 +285,15 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   let command = (rawCommand || '').toLowerCase();
   command = PERSIAN_COMMAND_ALIASES[command] || command;
   // Translate Persian action words while preserving the remaining user text.
-  const normalizedArgs = args.map((arg, index) =>
-    PERSIAN_ARGUMENT_ALIASES[arg.toLowerCase()] || arg
-  );
-  args.splice(0, args.length, ...normalizedArgs);
+  // Translate only control words, never user-supplied message text or names.
+  const translatedFirstArgCommands = new Set([
+    'antilink', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo',
+    'antiinsult', 'welcome', 'goodbye', 'badword', 'linkallow', 'lang',
+    'mode', 'setonline', 'groupsprivacy'
+  ]);
+  if (translatedFirstArgCommands.has(command) && args.length) {
+    args[0] = PERSIAN_ARGUMENT_ALIASES[args[0].toLowerCase()] || args[0];
+  }
   // .m is a short alias for the public command menu.
   if (command === 'm') command = 'menu';
   if (command === 'link') command = 'linkgroup';
