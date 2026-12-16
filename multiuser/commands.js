@@ -266,7 +266,7 @@ function buildChannelMenuText() {
     'RAHMAN-XMD | Created by RAIS RAHMAN',
     '📢 کانال رسمی / Official channel:',
     'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-  ].join('\\n');
+  ].join('\n');
 }
 
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
