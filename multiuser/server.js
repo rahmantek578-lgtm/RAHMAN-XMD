@@ -118,18 +118,23 @@ async function startSocket(userId, requestPairing) {
       if (update.connection === 'open') {
         await store.updateUser(userId, { status: 'connected' });
         console.log('WhatsApp session connected:', userId);
-        if (!activationNotified.has(userId) && socket.user && socket.user.id) {
+        const connectedNumber = socket.user && socket.user.id
+          ? String(socket.user.id).split('@')[0].split(':')[0].replace(/\\D/g, '')
+          : '';
+        // Send the startup notice only from the configured owner's own WhatsApp session.
+        // This prevents other multi-user sessions from messaging the owner on their behalf.
+        if (OWNER_NUMBER && connectedNumber === OWNER_NUMBER && !activationNotified.has(userId)) {
           activationNotified.add(userId);
           try {
-            const selfJid = jidNormalizedUser(socket.user.id);
-            await socket.sendMessage(selfJid, {
+            const ownerJid = jidNormalizedUser(OWNER_NUMBER + '@s.whatsapp.net');
+            await socket.sendMessage(ownerJid, {
               image: activationLogo,
-              caption: '✅ RAHMAN-XMD فعال شد!\n\nربات با موفقیت به واتساپ شما متصل شد.\nاکنون می‌توانید از قابلیت‌های ربات استفاده کنید.\n\n✅ RAHMAN-XMD is now active!\nYour WhatsApp account is connected successfully. The bot is ready to use.'
+              caption: '👑 『 RAHMAN-XMD 』\\n━━━━━━━━━━━━━━━━━━\\n\\n✅ ربات رحمان ایکس ام دی با موفقیت فعال شد!\\nRAHMAN-XMD Bot Successfully Activated!\\n\\n🤖 دستیار هوشمند واتساپ آماده خدمت‌رسانی است.\\nYour Smart WhatsApp Assistant Is Ready!\\n\\n━━━━━━━━━━━━━━━━━━\\n🛡️ امنیت گروه‌ها | Group Security\\n⚙️ مدیریت هوشمند | Smart Management\\n🚫 ضداسپم و ضدلینک | Anti-Spam & Anti-Link\\n🧠 هوش مصنوعی | AI Assistant\\n\\n━━━━━━━━━━━━━━━━━━\\n💙 قدرت، هوشمندی و امنیت\\nPOWERFUL • SMART • SECURE\\n\\n👑 Powered by RAIS RAHMAN'
             });
-            console.log('Activation notice sent to connected WhatsApp account.');
+            console.log('Bilingual activation notice sent to the owner.');
           } catch (noticeError) {
             activationNotified.delete(userId);
-            console.error('Activation notice could not be sent:', noticeError.message);
+            console.error('Owner activation notice could not be sent:', noticeError.message);
           }
         }
       } else if (update.connection === 'connecting') {
