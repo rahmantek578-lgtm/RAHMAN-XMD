@@ -24,18 +24,22 @@ function makeHarness(initialMode = 'public') {
     async groupLeave(jid) { socket.leftGroup = jid; }
   };
   let channelMenu = { key: { remoteJid: '120363000000000000@newsletter', id: 'channel-menu' }, message: { conversation: 'RAHMAN-XMD official channel menu' } };
-  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '' };
+  let autoAdsEnabled = false;
+  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', autoAds: false };
   const store = {
     async getChannelMenu() { return channelMenu; },
     async setChannelMenu(value) { channelMenu = value; },
     async getBotMode() { return mode; },
     async setBotMode(value) { mode = value; },
+    async getAutoAdsEnabled() { return autoAdsEnabled; },
+    async setAutoAdsEnabled(value) { autoAdsEnabled = value; },
+    async listAdEnabledGroups() { return groupSettings.autoAds ? ['12345@g.us'] : []; },
     async getGroupSettings() { return { ...groupSettings }; },
     async setGroupSettings(_ownerId, _jid, value) { groupSettings = { ...value }; },
     getGroupSettingsSnapshot() { return { ...groupSettings }; }
   };
   attach(socket, store, 'owner');
-  return { socket, sent, getMode: () => mode, getGroupSettings: () => ({ ...groupSettings }) };
+  return { socket, sent, getMode: () => mode, getAutoAdsEnabled: () => autoAdsEnabled, getGroupSettings: () => ({ ...groupSettings }) };
 }
 
 async function emitMessage(harness, text, fromMe = true, jid = '15550000000@s.whatsapp.net') {
@@ -101,6 +105,31 @@ test('owner can switch bot mode from private chat', async () => {
   await emitMessage(h, '.mode private');
   assert.equal(h.getMode(), 'private');
   assert.match(h.sent[0].payload.text, /خصوصی/);
+});
+
+test('only the creator number can enable global automatic ads', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.autoad on', false, '15550000001@s.whatsapp.net');
+  assert.equal(h.getAutoAdsEnabled(), false);
+  await emitMessage(h, '.autoad on', false, '93770075129@s.whatsapp.net');
+  assert.equal(h.getAutoAdsEnabled(), true);
+  await emitMessage(h, '.autoad status', false, '93794411265@s.whatsapp.net');
+  assert.match(h.sent.at(-1).payload.text, /فعال است/);
+});
+
+test('only group admins can opt their group into scheduled ads', async () => {
+  const h = makeHarness();
+  await emitMemberCommand(h, '.rahmanad on', '15550000001@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().autoAds, false);
+  await emitMemberCommand(h, '.rahmanad on', '15550000000@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().autoAds, true);
+  assert.match(h.sent.at(-1).payload.text, /هر ۲۰ دقیقه/);
+});
+
+test('creator can control global ads while bot is in private mode', async () => {
+  const h = makeHarness('private');
+  await emitMessage(h, '.autoad on', false, '93770075129@s.whatsapp.net');
+  assert.equal(h.getAutoAdsEnabled(), true);
 });
 
 test('alive command reports bot uptime', async () => {
