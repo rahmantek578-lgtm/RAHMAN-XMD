@@ -4,10 +4,36 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080914"><title>RAHMAN-XMD | Owner Admin</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0,#27204a,transparent 40%),#080914;color:#f4f6ff;font-family:Tahoma,"Segoe UI",sans-serif}.wrap{width:min(900px,100%);margin:auto;padding:22px}.top,.card{background:#121629;border:1px solid #2c3450;border-radius:18px;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:900;letter-spacing:1px}.brand small{display:block;color:#9ba7c2;font-size:10px;margin-top:6px}.btn{border:1px solid #414b6b;background:#1d2540;color:#fff;padding:11px 15px;border-radius:11px;cursor:pointer;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.card h2{font-size:16px;margin:0 0 12px}.value{font-size:30px;font-weight:900;color:#59e4ff}.muted{color:#9ba7c2;font-size:12px;line-height:1.9}.modes{display:flex;gap:10px;flex-wrap:wrap}.mode{min-width:130px}.mode.active{background:#164e49;border-color:#40d6ad}.status{margin-top:14px;padding:12px;border-radius:12px;background:#0b1020;border:1px solid #2c3450;font-size:12px;line-height:1.8}.error{color:#ff9aa9}.ok{color:#66e5b4}footer{text-align:center;color:#78839d;font-size:10px;padding:22px}@media(max-width:600px){.wrap{padding:12px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}}
+:root{color-scheme:dark;--bg:#070912;--panel:rgba(18,23,43,.88);--line:rgba(135,153,205,.22);--muted:#a7b2cf;--cyan:#65e8ff;--violet:#a78bfa;--green:#65e6b7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0,rgba(101,232,255,.12),transparent 32%),radial-gradient(ellipse at 88% 8%,rgba(167,139,250,.2),transparent 36%),linear-gradient(145deg,#070912,#0c1020 55%,#090b16);color:#f5f7ff;font-family:Tahoma,"Segoe UI",sans-serif}
+.wrap{width:min(1040px,100%);margin:auto;padding:24px}
+.top,.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 55px rgba(0,0,0,.22);backdrop-filter:blur(16px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px;position:relative;overflow:hidden}
+.top:after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(101,232,255,.08);filter:blur(35px);inset-inline-start:34%;top:-120px;pointer-events:none}
+.brand{font-weight:1000;letter-spacing:2px;font-size:22px;position:relative;z-index:1}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.5px;margin-top:8px;font-weight:600}
+.brand .creator{display:block;color:var(--cyan);font-size:10px;letter-spacing:1.4px;margin-top:7px}
+.btn{border:1px solid rgba(119,148,205,.34);background:linear-gradient(135deg,#202b4a,#171d34);color:#fff;padding:11px 16px;border-radius:13px;cursor:pointer;font-weight:800;transition:transform .18s,border-color .18s,filter .18s}
+.btn:hover{transform:translateY(-2px);border-color:var(--cyan);filter:brightness(1.12)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px}
+.card{padding:20px;position:relative;overflow:hidden}
+.card h2{font-size:15px;margin:0 0 13px;letter-spacing:.1px}
+.value{font-size:32px;font-weight:1000;color:var(--cyan);text-shadow:0 0 22px rgba(101,232,255,.16);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted);font-size:12px;line-height:2}
+.modes{display:flex;gap:10px;flex-wrap:wrap}
+.mode{min-width:130px}
+.mode.active{background:linear-gradient(135deg,#125b55,#153c48);border-color:var(--green);box-shadow:0 0 22px rgba(101,230,183,.12)}
+.status{margin-top:14px;padding:13px 15px;border-radius:14px;background:rgba(7,11,25,.72);border:1px solid var(--line);font-size:12px;line-height:1.9}
+.error{color:#ff9eae}.ok{color:var(--green)}
+#groupList .status{background:rgba(10,15,31,.8)}
+#adsOn{border-color:rgba(101,230,183,.4)}#adsOff{border-color:rgba(255,140,160,.35)}
+footer{text-align:center;color:#8490ad;font-size:10px;padding:24px 12px;letter-spacing:1px}
+@media(max-width:600px){.wrap{padding:12px}.grid{grid-template-columns:1fr}.top{align-items:flex-start;padding:17px}.brand{font-size:19px}.card{padding:17px}.value{font-size:29px}}
 </style></head>
 <body><main class="wrap">
-<header class="top"><div class="brand">RAHMAN-XMD<small>OWNER CONTROL PANEL · پنل مدیریت مالک</small></div><button class="btn" id="lang">English</button></header>
+<header class="top"><div class="brand">RAHMAN-XMD<small>OWNER CONTROL PANEL · پنل مدیریت اختصاصی مالک</small><span class="creator">CREATOR EDITION · RAIS RAHMAN</span></div><button class="btn" id="lang">English</button></header>
 <section class="card" style="margin-top:16px"><h2 data-fa="مدیریت حالت ربات" data-en="Bot access mode">مدیریت حالت ربات</h2><p class="muted" data-fa="در حالت عمومی، کاربران می‌توانند فرمان‌های ربات را اجرا کنند. در حالت خصوصی، فرمان‌ها فقط برای شمارهٔ مالک فعال‌اند؛ محافظت‌های گروهی همچنان کار می‌کنند." data-en="Public mode allows users to run bot commands. Private mode restricts commands to the owner; group moderation protections remain active.">در حالت عمومی، کاربران می‌توانند فرمان‌های ربات را اجرا کنند. در حالت خصوصی، فرمان‌ها فقط برای شمارهٔ مالک فعال‌اند؛ محافظت‌های گروهی همچنان کار می‌کنند.</p><div class="modes"><button class="btn mode" id="public">عمومی | Public</button><button class="btn mode" id="private">خصوصی | Private</button></div><div class="status" id="notice">در حال دریافت وضعیت…</div></section>
 <div class="grid">
 <section class="card"><h2 data-fa="حساب‌های ثبت‌شده" data-en="Registered accounts">حساب‌های ثبت‌شده</h2><div class="value" id="total">—</div><div class="muted" data-fa="تعداد حساب‌های ثبت‌شده در پایگاه داده" data-en="Accounts stored in the database">تعداد حساب‌های ثبت‌شده در پایگاه داده</div></section>
