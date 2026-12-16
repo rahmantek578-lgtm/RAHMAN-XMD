@@ -119,7 +119,7 @@ async function startSocket(userId, requestPairing) {
         await store.updateUser(userId, { status: 'connected' });
         console.log('WhatsApp session connected:', userId);
         const connectedNumber = socket.user && socket.user.id
-          ? String(socket.user.id).split('@')[0].split(':')[0].replace(/\\D/g, '')
+          ? String(socket.user.id).split('@')[0].split(':')[0].replace(/\D/g, '')
           : '';
         // Send the startup notice only from the configured owner's own WhatsApp session.
         // This prevents other multi-user sessions from messaging the owner on their behalf.
@@ -129,7 +129,7 @@ async function startSocket(userId, requestPairing) {
             const ownerJid = jidNormalizedUser(OWNER_NUMBER + '@s.whatsapp.net');
             await socket.sendMessage(ownerJid, {
               image: activationLogo,
-              caption: '👑 『 RAHMAN-XMD 』\\n━━━━━━━━━━━━━━━━━━\\n\\n✅ ربات رحمان ایکس ام دی با موفقیت فعال شد!\\nRAHMAN-XMD Bot Successfully Activated!\\n\\n🤖 دستیار هوشمند واتساپ آماده خدمت‌رسانی است.\\nYour Smart WhatsApp Assistant Is Ready!\\n\\n━━━━━━━━━━━━━━━━━━\\n🛡️ امنیت گروه‌ها | Group Security\\n⚙️ مدیریت هوشمند | Smart Management\\n🚫 ضداسپم و ضدلینک | Anti-Spam & Anti-Link\\n🧠 هوش مصنوعی | AI Assistant\\n\\n━━━━━━━━━━━━━━━━━━\\n💙 قدرت، هوشمندی و امنیت\\nPOWERFUL • SMART • SECURE\\n\\n👑 Powered by RAIS RAHMAN'
+              caption: '👑 『 RAHMAN-XMD 』\n━━━━━━━━━━━━━━━━━━\n\n✅ ربات رحمان ایکس ام دی با موفقیت فعال شد!\nRAHMAN-XMD Bot Successfully Activated!\n\n🤖 دستیار هوشمند واتساپ آماده خدمت‌رسانی است.\nYour Smart WhatsApp Assistant Is Ready!\n\n━━━━━━━━━━━━━━━━━━\n🛡️ امنیت گروه‌ها | Group Security\n⚙️ مدیریت هوشمند | Smart Management\n🚫 ضداسپم و ضدلینک | Anti-Spam & Anti-Link\n🧠 هوش مصنوعی | AI Assistant\n\n━━━━━━━━━━━━━━━━━━\n💙 قدرت، هوشمندی و امنیت\nPOWERFUL • SMART • SECURE\n\n👑 Powered by RAIS RAHMAN'
             });
             console.log('Bilingual activation notice sent to the owner.');
           } catch (noticeError) {
