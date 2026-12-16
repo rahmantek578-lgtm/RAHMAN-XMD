@@ -228,8 +228,9 @@ async function startSocket(userId, requestPairing) {
 }
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'RAHMAN-XMD multi-user connection service', activeSessions: sockets.size, maxSessions: MAX_ACTIVE_SESSIONS }));
-app.get('/admin', ownerSession, (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).send('مالک باید ابتدا حساب واتساپ خودش را در همین مرورگر متصل کند. | Owner WhatsApp account must be connected in this browser first.');
+app.get('/admin', ownerSession, (_req, res) => {
+  // Always render the dashboard shell. Its protected API endpoints still
+  // enforce owner authentication and show a clear connection message.
   res.set('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, '..', 'gift', 'admin.html'));
 });
