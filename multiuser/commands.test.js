@@ -55,6 +55,12 @@ test('owner receives a regular menu message with the official channel link', asy
   await emitMessage(h, '.menu');
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.match(h.sent[0].payload.text, /1\. هوش مصنوعی \| AI/);
+  assert.match(h.sent[0].payload.text, /2\. مدیریت گروه \| GROUP/);
+  assert.match(h.sent[0].payload.text, /3\. امنیت گروه \| SECURITY/);
+  assert.match(h.sent[0].payload.text, /4\. تنظیمات \| SETTINGS/);
+  assert.match(h.sent[0].payload.text, /5\. ربات و مالک \| BOT & OWNER/);
+  assert.ok(h.sent[0].payload.text.indexOf('1. هوش مصنوعی') < h.sent[0].payload.text.indexOf('2. مدیریت گروه'));
   assert.match(h.sent[0].payload.text, /مشاهده کانال/);
   assert.ok(h.sent[0].payload.text.includes('https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'));
   assert.equal(h.sent[0].payload.forward, undefined);
@@ -195,4 +201,25 @@ test('non-owner private commands are blocked in private mode', async () => {
   const h = makeHarness('private');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   assert.equal(h.sent.length, 0);
+});
+
+
+test('group kick accepts a mentioned member and removes them', async () => {
+  const h = makeHarness();
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.kick @15550000001', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'remove' });
+});
+
+test('group demote accepts a mentioned member and removes admin role', async () => {
+  const h = makeHarness();
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.demote @15550000001', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'demote' });
 });
