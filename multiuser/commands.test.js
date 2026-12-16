@@ -94,11 +94,29 @@ test('jid command returns the current chat identifier', async () => {
   assert.match(h.sent[0].payload.text, /15550000000@s.whatsapp.net/);
 });
 
-test('unsupported commands receive an explicit response instead of silence', async () => {
+test('unknown commands are ignored silently', async () => {
   const h = makeHarness();
   await emitMessage(h, '.play');
+  assert.equal(h.sent.length, 0);
+});
+
+test('a no-argument command with extra text is ignored silently', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.ping please');
+  assert.equal(h.sent.length, 0);
+});
+
+test('ordinary text containing a command name is ignored', async () => {
+  const h = makeHarness();
+  await emitMessage(h, 'hello .ping');
+  assert.equal(h.sent.length, 0);
+});
+
+test('an exact registered command still works', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.ping');
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /فعال نیست/);
+  assert.match(h.sent[0].payload.text, /ربات فعال است/);
 });
 
 test('link and ginfo aliases are routed to their group commands', async () => {
