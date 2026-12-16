@@ -144,6 +144,31 @@ test('antilink warn and kick modes can be selected and persisted', async () => {
   assert.equal(h.getGroupSettings().antiLinkMode, 'kick');
 });
 
+test('new group security switches are persisted with explicit confirmations', async () => {
+  const h = makeHarness();
+  for (const command of ['.antisticker on', '.antibadsticker on', '.antibadvideo on']) {
+    await emitMessage(h, command, true, '12345@g.us');
+  }
+  const settings = h.getGroupSettings();
+  assert.equal(settings.antisticker, true);
+  assert.equal(settings.antibadsticker, true);
+  assert.equal(settings.antibadvideo, true);
+  assert.match(h.sent[0].payload.text, /تمام استیکرها/);
+  assert.match(h.sent[1].payload.text, /استیکر خراب/);
+  assert.match(h.sent[2].payload.text, /ویدیوی خراب/);
+});
+
+test('admins can add a mentioned member to the persistent link allowlist', async () => {
+  const h = makeHarness();
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.linkallow add @15550000001', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.getGroupSettings().linkAllowedUsers, ['15550000001@s.whatsapp.net']);
+  assert.match(h.sent[0].payload.text, /اجازه ارسال لینک/);
+});
+
 test('font command returns styled text', async () => {
   const h = makeHarness();
   await emitMessage(h, '.font Hello');
