@@ -880,6 +880,11 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     }
     const target = targets[0];
     metadata = metadata || await socket.groupMetadata(jid);
+    const targetIsMember = (metadata.participants || []).some(p => [...jidAliases(p)].some(alias => alias === target));
+    if (!targetIsMember) {
+      await sendText(socket, jid, '❌ عضو انتخاب‌شده در این گروه پیدا نشد.', '❌ The selected account is not a member of this group.', language);
+      return true;
+    }
     if (isAdmin(metadata, target)) {
       await sendText(socket, jid, '❌ حساب مدیر گروه در فهرست ضدربات ثبت نمی‌شود.', '❌ Group admins cannot be added to the Anti-Bot list.', language);
       return true;
@@ -1076,6 +1081,8 @@ async function handleMessage(socket, message, store, ownerId) {
         const timer = setTimeout(async () => {
           antiBotTimers.delete(timerKey);
           try {
+            const latestSettings = await store.getGroupSettings(ownerId, jid);
+            if (!latestSettings.antibot || !(latestSettings.antiBotUsers || []).map(normalizeJid).includes(normalizeJid(sender))) return;
             const fresh = await socket.groupMetadata(jid);
             const botNowAdmin = isAdmin(fresh, botIdentities);
             const targetStillPresent = (fresh.participants || []).some(p => [...jidAliases(p)].some(alias => alias === normalizeJid(sender)));
