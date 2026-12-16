@@ -247,6 +247,71 @@ app.get('/api/admin/overview', async (req, res) => {
     res.status(503).json({ message: 'Admin data is unavailable.' });
   }
 });
+app.get('/api/admin/groups', async (req, res) => {
+  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  const entry = sockets.get(req.owner.id);
+  if (!entry || !entry.socket || !entry.socket.user) return res.status(409).json({ message: 'Connect the owner WhatsApp account first.' });
+  try {
+    const socket = entry.socket;
+    const groups = await socket.groupFetchAllParticipating();
+    const botJid = jidNormalizedUser(socket.user.id);
+    const result = [];
+    for (const [jid, group] of Object.entries(groups || {})) {
+      if (!jid.endsWith('@g.us')) continue;
+      const settings = await store.getGroupSettings(req.owner.id, jid);
+      let botIsAdmin = false;
+      try {
+        const metadata = await socket.groupMetadata(jid);
+        const bot = (metadata.participants || []).find(p => jidNormalizedUser(p.id || p.jid) === botJid);
+        botIsAdmin = Boolean(bot && (bot.admin === 'admin' || bot.admin === 'superadmin'));
+      } catch (_) {}
+      result.push({ jid, name: String(group.subject || jid).slice(0, 100), botIsAdmin, autoAds: Boolean(settings.autoAds) });
+    }
+    result.sort((a, b) => a.name.localeCompare(b.name));
+    res.set('Cache-Control', 'no-store');
+    res.json({ groups: result });
+  } catch (error) {
+    console.error('Admin group discovery failed:', error.message);
+    res.status(503).json({ message: 'Could not load WhatsApp groups.' });
+  }
+});
+app.post('/api/admin/ads/group', async (req, res) => {
+  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  const jid = String(req.body && req.body.jid || '');
+  const enabled = req.body && req.body.enabled;
+  if (!/^\d+-\d+@g\.us$/.test(jid) || typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid group setting.' });
+  const entry = sockets.get(req.owner.id);
+  if (!entry || !entry.socket) return res.status(409).json({ message: 'Owner WhatsApp account is not connected.' });
+  try {
+    const groups = await entry.socket.groupFetchAllParticipating();
+    if (!Object.prototype.hasOwnProperty.call(groups || {}, jid)) return res.status(404).json({ message: 'Group not found in this WhatsApp account.' });
+    const metadata = await entry.socket.groupMetadata(jid);
+    const botJid = jidNormalizedUser(entry.socket.user.id);
+    const bot = (metadata.participants || []).find(p => jidNormalizedUser(p.id || p.jid) === botJid);
+    if (!bot || (bot.admin !== 'admin' && bot.admin !== 'superadmin')) return res.status(403).json({ message: 'RAHMAN-XMD must be a group admin.' });
+    const settings = await store.getGroupSettings(req.owner.id, jid);
+    settings.autoAds = enabled;
+    await store.setGroupSettings(req.owner.id, jid, settings);
+    res.set('Cache-Control', 'no-store');
+    res.json({ jid, autoAds: enabled });
+  } catch (error) {
+    console.error('Admin group ad setting failed:', error.message);
+    res.status(503).json({ message: 'Could not save this group setting.' });
+  }
+});
+app.post('/api/admin/ads/global', async (req, res) => {
+  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  const enabled = req.body && req.body.enabled;
+  if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid advertising setting.' });
+  try {
+    await store.setAutoAdsEnabled(enabled);
+    res.set('Cache-Control', 'no-store');
+    res.json({ enabled });
+  } catch (error) {
+    console.error('Global ad setting failed:', error.message);
+    res.status(503).json({ message: 'Could not save advertising setting.' });
+  }
+});
 app.post('/api/admin/mode', async (req, res) => {
   if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
   const mode = String(req.body && req.body.mode || '');
