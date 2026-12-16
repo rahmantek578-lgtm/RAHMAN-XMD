@@ -169,6 +169,25 @@ test('admins can add a mentioned member to the persistent link allowlist', async
   assert.match(h.sent[0].payload.text, /اجازه ارسال لینک/);
 });
 
+test('Persian anti-link commands activate, disable, and select warning mode', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.ضدلینک فعال', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antilink, true);
+  assert.match(h.sent.at(-1).payload.text, /ضدلینک فعال شد/);
+  await emitMessage(h, '.ضدلینک هشدار', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antiLinkMode, 'warn');
+  await emitMessage(h, '.ضدلینک خاموش', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antilink, false);
+});
+
+test('Persian security aliases activate anti-spam and anti-insult', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.ضداسپم فعال', true, '12345@g.us');
+  await emitMessage(h, '.ضدتوهین فعال', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antispam, true);
+  assert.equal(h.getGroupSettings().antiinsult, true);
+});
+
 test('font command returns styled text', async () => {
   const h = makeHarness();
   await emitMessage(h, '.font Hello');
