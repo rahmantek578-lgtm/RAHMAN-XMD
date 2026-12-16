@@ -708,7 +708,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     metadata = metadata || await socket.groupMetadata(jid);
     const admins = (metadata.participants || []).filter(item => item.admin === 'admin' || item.admin === 'superadmin');
     const mentions = admins.map(item => item.id || item.jid).filter(Boolean);
-    await socket.sendMessage(jid, { text: '👮 Group admins: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join('', ') + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
+    await socket.sendMessage(jid, { text: '👮 Group admins: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join(' ') + '\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
     return true;
   }
   if (['mute', 'unmute', 'revoke'].includes(command)) {
