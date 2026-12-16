@@ -285,9 +285,9 @@ app.post('/api/admin/ads/group', async (req, res) => {
   const jid = String(req.body && req.body.jid || '');
   const accountId = String(req.body && req.body.ownerId || '');
   const enabled = req.body && req.body.enabled;
-  if (!/^\d+-\d+@g\.us$/.test(jid) || typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid group setting.' });
-  const entry = sockets.get(req.owner.id);
-  if (!entry || !entry.socket) return res.status(409).json({ message: 'Owner WhatsApp account is not connected.' });
+  if (!/^\d+-\d+@g\.us$/.test(jid) || !/^[0-9a-f-]{36}$/i.test(accountId) || typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid group setting.' });
+  const entry = sockets.get(accountId);
+  if (!entry || !entry.socket) return res.status(409).json({ message: 'Selected WhatsApp account is not connected.' });
   try {
     const groups = await entry.socket.groupFetchAllParticipating();
     if (!Object.prototype.hasOwnProperty.call(groups || {}, jid)) return res.status(404).json({ message: 'Group not found in this WhatsApp account.' });
