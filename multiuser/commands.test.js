@@ -267,3 +267,55 @@ test('group demote accepts a mentioned member and removes admin role', async () 
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'demote' });
 });
+
+
+test('strict anti-link mode confirms strict state and removes unallowed link senders', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.antilink kick', true, '12345@g.us');
+  assert.match(h.sent.at(-1).payload.text, /حالت ضدلینک سخت‌گیرانه فعال شد/);
+  h.sent.length = 0;
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000001@s.whatsapp.net', fromMe: false, id: 'link-message' },
+    message: { conversation: 'https://example.com' }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.sent.length, 2);
+  assert.equal(h.sent[0].payload.delete.id, 'link-message');
+  assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'remove' });
+  assert.deepEqual(h.sent[1].payload.mentions, ['15550000001@s.whatsapp.net']);
+  assert.match(h.sent[1].payload.text, /ربات آقای رحمان/);
+});
+
+test('warning anti-link mode deletes and mentions without removing the member', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.antilink warn', true, '12345@g.us');
+  h.sent.length = 0;
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000001@s.whatsapp.net', fromMe: false, id: 'warn-link' },
+    message: { conversation: 'https://example.com' }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.sent.length, 2);
+  assert.equal(h.sent[0].payload.delete.id, 'warn-link');
+  assert.deepEqual(h.sent[1].payload.mentions, ['15550000001@s.whatsapp.net']);
+  assert.equal(h.socket.lastGroupAction, undefined);
+  assert.match(h.sent[1].payload.text, /فقط هشدار داده می‌شود/);
+});
+
+test('a non-admin member with admin-granted link permission is exempt', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.antilink kick', true, '12345@g.us');
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.linkallow add @15550000001', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  h.sent.length = 0;
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000001@s.whatsapp.net', fromMe: false, id: 'allowed-link' },
+    message: { conversation: 'https://example.com' }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.sent.length, 0);
+  assert.equal(h.socket.lastGroupAction, undefined);
+});
