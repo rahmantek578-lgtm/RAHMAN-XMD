@@ -28,7 +28,7 @@ const ssl = process.env.PGSSL === 'require' ? { rejectUnauthorized: true } : fal
 const pool = new Pool({
   connectionString: databaseUrl,
   ssl,
-  max: Number(process.env.DB_POOL_MAX || 5),
+  max: (() => { const requested = Number.parseInt(process.env.DB_POOL_MAX || '5', 10); return Number.isInteger(requested) ? Math.min(30, Math.max(5, requested)) : 5; })(),
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });
