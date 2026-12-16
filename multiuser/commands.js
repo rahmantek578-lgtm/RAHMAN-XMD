@@ -151,7 +151,7 @@ function isAdmin(metadata, jid) {
 }
 function bilingual(fa, en) { return [fa, en].filter(Boolean).join('\n'); }
 async function sendText(socket, jid, fa, en) {
-  const footer = '📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+  const footer = '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
   await socket.sendMessage(jid, { text: bilingual(fa, en) + '\n\n' + footer });
 }
 
@@ -187,7 +187,9 @@ function validCommandInvocation(command, args, message) {
   if (command === 'add') return mentions.length > 0 || (args.length === 1 && /^\d{8,15}$/.test(args[0]));
   if (command === 'groupname') return value.length > 0 && value.length <= 100;
   if (command === 'groupdesc') return value.length > 0 && value.length <= 500;
-  if (command === 'lang') return args.length === 1 && args[0].toLowerCase() === 'en';
+  if (command === 'lang') return args.length === 1 && ['en', 'bilingual'].includes(args[0].toLowerCase());
+  if (command === 'warn') return mentions.length === 1 && args.length >= 1 && value.length <= 240;
+  if (['warnings', 'resetwarn'].includes(command)) return mentions.length === 1 && args.length === 1;
   if (command === 'badword') {
     const action = (args[0] || '').toLowerCase();
     const word = args.slice(1).join(' ').trim();
@@ -230,7 +232,8 @@ function buildChannelMenuText() {
     '.linkgroup | .revoke | .mute | .unmute | .leave (owner)',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 BOT SETTINGS | تنظیمات ربات 】',
-    '.lang en | .mode public/private | .botname name',
+    '.lang bilingual | .mode public/private | .botname name',
+    '.warn @member | .warnings @member | .resetwarn @member',
     '.setonline on/off | .ping | .alive | .uptime | .jid | .repo',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '🇦🇫 منوی ربات رحمان | 🇬🇧 RAHMAN-XMD BOT MENU',
@@ -280,7 +283,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
-    'lang', 'badword', 'antilink', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
+    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = 'en';
@@ -460,7 +463,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
         answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       }
       if (!answer) throw new Error('The AI provider returned an empty response');
-      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
+      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI | هوش مصنوعی رحمان\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 کانال رسمی | Official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     } catch (error) {
       console.error('AI command error:', error.message);
       const missing = error.message.includes('_API_KEY is not configured');
@@ -479,7 +482,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const normal = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     const bold = '𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵';
     const styled = Array.from(value, char => { const index = normal.indexOf(char); return index < 0 ? char : Array.from(bold)[index]; }).join('');
-    await socket.sendMessage(jid, { text: styled + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
+    await socket.sendMessage(jid, { text: styled + '\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     return true;
   }
   if (command === 'fullpp') {
@@ -487,7 +490,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     try {
       if (typeof socket.profilePictureUrl !== 'function') throw new Error('Profile picture lookup unavailable');
       const url = await socket.profilePictureUrl(target, 'image');
-      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-XMD | Profile photo\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
+      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-XMD | عکس پروفایل\\n🖼️ Profile photo\\n\\n📢 کانال رسمی | Official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     } catch {
       await sendText(socket, jid, '❌ عکس پروفایل در دسترس نیست یا کاربر عکس عمومی ندارد.', '❌ Profile photo is unavailable or not public.', language);
     }
@@ -536,7 +539,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 2. GROUP MANAGEMENT 〕━━━╮',
-      '│ .kick @user      │ Remove member',
+      '│ .kick (reply)    │ Remove member',
       '│ .add number      │ Add member',
       '│ .promote @user   │ Make admin',
       '│ .demote @user    │ Remove admin',
@@ -565,7 +568,10 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 4. SETTINGS 〕━━━╮',
-      '│ .lang en           │ English only',
+      '│ .lang bilingual    │ Persian + English replies',
+      '│ .warn @member      │ Give a member a warning',
+      '│ .warnings @member  │ View warning count',
+      '│ .resetwarn @member │ Reset warning count',
       '│ .mode public       │ Public mode',
       '│ .mode private      │ Private mode',
       '│ .settings          │ View settings',
@@ -709,7 +715,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     metadata = metadata || await socket.groupMetadata(jid);
     const admins = (metadata.participants || []).filter(item => item.admin === 'admin' || item.admin === 'superadmin');
     const mentions = admins.map(item => item.id || item.jid).filter(Boolean);
-    await socket.sendMessage(jid, { text: '👮 Group admins: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join(' ') + '\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
+    await socket.sendMessage(jid, { text: '👮 مدیران گروه | Group admins: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join(' ') + '\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
     return true;
   }
   if (['mute', 'unmute', 'revoke'].includes(command)) {
@@ -764,6 +770,54 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     await sendText(socket, jid,
       '👥 نام گروه: ' + metadata.subject + '\n👤 اعضا: ' + metadata.participants.length,
       '👥 Group: ' + metadata.subject + '\n👤 Members: ' + metadata.participants.length, language);
+    return true;
+  }
+  if (['warn', 'warnings', 'resetwarn'].includes(command)) {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط داخل گروه قابل استفاده است.', '❌ This command only works in groups.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند اخطار اعضا را مدیریت کنند.', '❌ Only group admins can manage member warnings.', language);
+      return true;
+    }
+    const target = normalizeJid(getMentions(message)[0]);
+    metadata = metadata || await socket.groupMetadata(jid);
+    const member = (metadata.participants || []).find(p => [...jidAliases(p)].includes(target));
+    if (!member || isAdmin(metadata, target)) {
+      await sendText(socket, jid, '❌ عضو عادی گروه را تگ کنید؛ اخطار برای مدیران ثبت نمی‌شود.', '❌ Mention a regular group member. Admins cannot receive bot warnings.', language);
+      return true;
+    }
+    const warningCounts = settings.warningCounts && typeof settings.warningCounts === 'object' ? settings.warningCounts : {};
+    const key = target;
+    const current = Math.max(0, Math.min(3, Number(warningCounts[key]) || 0));
+    if (command === 'warnings') {
+      await sendText(socket, jid, '⚠️ تعداد اخطارهای عضو: ' + current + ' از ۳', '⚠️ Member warning count: ' + current + ' of 3.', language);
+      return true;
+    }
+    if (command === 'resetwarn') {
+      delete warningCounts[key];
+      settings.warningCounts = warningCounts;
+      await saveSettings(jid, settings);
+      await sendText(socket, jid, '✅ شمارنده اخطار عضو پاک شد.', '✅ Member warning count was reset.', language);
+      return true;
+    }
+    const reason = args.slice(1).join(' ').trim() || 'عدم رعایت قوانین گروه | Group rules violation';
+    const next = current + 1;
+    warningCounts[key] = next;
+    settings.warningCounts = warningCounts;
+    await saveSettings(jid, settings);
+    if (next >= 3) {
+      const botIds = socket.user ? [socket.user.id, socket.user.lid, socket.user.phoneNumber] : [];
+      if (botIds.some(Boolean) && isAdmin(metadata, botIds)) {
+        await socket.groupParticipantsUpdate(jid, [target], 'remove');
+        await sendText(socket, jid, '⛔ عضو پس از دریافت ۳ اخطار از گروه حذف شد. دلیل: ' + reason, '⛔ The member was removed after 3 warnings. Reason: ' + reason, language);
+      } else {
+        await sendText(socket, jid, '⚠️ اخطار سوم ثبت شد، اما ربات مدیر گروه نیست و نمی‌تواند عضو را حذف کند. دلیل: ' + reason, '⚠️ The third warning was recorded, but the bot is not a group admin and cannot remove the member. Reason: ' + reason, language);
+      }
+    } else {
+      await sendText(socket, jid, '⚠️ اخطار ' + next + ' از ۳ ثبت شد. دلیل: ' + reason, '⚠️ Warning ' + next + ' of 3 recorded. Reason: ' + reason, language);
+    }
     return true;
   }
   if (command === 'antibot') {
@@ -847,17 +901,10 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   }
   if (command === 'lang') {
     if (!(await ensureAdmin())) {
-      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند زبان را تغییر دهند.', '❌ Only group admins can change the language.', language);
+      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند تنظیم زبان را ببینند.', '❌ Only group admins can view language settings.', language);
       return true;
     }
-    const selected = (args[0] || '').toLowerCase();
-    if (selected !== 'en') {
-      await sendText(socket, jid, 'English is the only supported bot language. Use .lang en.', 'English is the only supported bot language. Use .lang en.', language);
-      return true;
-    }
-    settings.language = 'en';
-    await saveSettings(jid, settings);
-    await sendText(socket, jid, '✅ English enabled.', '✅ English enabled.', 'en');
+    await sendText(socket, jid, '🌐 زبان پاسخ‌های RAHMAN-XMD همیشه فارسی و انگلیسی است. فرمان‌ها فقط انگلیسی هستند.', '🌐 RAHMAN-XMD replies are always Persian and English. Commands remain English only.', language);
     return true;
   }
   if (command === 'badword') {
