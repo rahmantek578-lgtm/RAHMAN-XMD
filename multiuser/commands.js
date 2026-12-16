@@ -238,7 +238,7 @@ function buildChannelMenuText() {
     'فارسی: .ضدلینک اخراج | English: .antilink kick',
     'فارسی: .ضدربات فعال/غیرفعال | English: .antibot on/off',
     'فارسی: .ضدربات افزودن @عضو / حذف @عضو | English: .antibot add/remove @member',
-    '    'فارسی: .ضداسپم فعال/غیرفعال | English: .antispam on/off',
+    'فارسی: .ضداسپم فعال/غیرفعال | English: .antispam on/off',
     'فارسی: .ضداستیکر فعال/غیرفعال | English: .antisticker on/off',
     'فارسی: .ضداستیکرخراب فعال/غیرفعال | English: .antibadsticker on/off',
     'فارسی: .ضدویدیویخراب فعال/غیرفعال | English: .antibadvideo on/off',
@@ -1050,8 +1050,15 @@ async function handleMessage(socket, message, store, ownerId) {
       ? [socket.user.id, socket.user.lid, socket.user.phoneNumber]
       : [];
     const metadata = await socket.groupMetadata(jid);
-    if (!botIdentities.some(Boolean) || !isAdmin(metadata, botIdentities)) {
+    const botIsAdmin = botIdentities.some(Boolean) && isAdmin(metadata, botIdentities);
+    if (!botIsAdmin) {
       console.warn('Group moderation skipped: bot admin identity did not match group participant metadata.');
+      if (settings.antibot && (settings.antiBotUsers || []).map(normalizeJid).includes(normalizeJid(sender)) && !isAdmin(metadata, sender)) {
+        const warning = settings.language === 'en'
+          ? '⚠️ Anti-Bot warning: This account was identified by a group admin. RAHMAN-XMD is not a group admin, so it cannot remove this account.'
+          : '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه مشخص شده است؛ اما رحمان ایکس ام دی مدیر گروه نیست و اجازه اخراج ندارد.';
+        await socket.sendMessage(jid, { text: warning + '\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
+      }
       return;
     }
 
@@ -1065,7 +1072,7 @@ async function handleMessage(socket, message, store, ownerId) {
       if (!antiBotTimers.has(timerKey)) {
         await socket.sendMessage(jid, { text: (language === 'en'
           ? '⚠️ Anti-Bot warning: This account was identified by a group admin for review. It will be removed in 30 seconds if it remains in the group.'
-          : '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه برای بررسی مشخص شده است. اگر تا ۳۰ ثانیه دیگر در گروه بماند، اخراج می‌شود.') + '\\n\\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
+          : '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه برای بررسی مشخص شده است. اگر تا ۳۰ ثانیه دیگر در گروه بماند، اخراج می‌شود.') + '\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
         const timer = setTimeout(async () => {
           antiBotTimers.delete(timerKey);
           try {
