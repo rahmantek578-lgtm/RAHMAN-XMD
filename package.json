@@ -25,6 +25,7 @@
     "@whiskeysockets/baileys": "7.0.2",
     "express": "^4.21.2",
     "pg": "^8.13.1",
+    "sharp": "^0.33.5",
     "pino": "^9.6.0"
   },
   "repository": {
