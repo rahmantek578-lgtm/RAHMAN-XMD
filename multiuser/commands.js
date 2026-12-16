@@ -22,6 +22,23 @@ function getText(message) {
     (body.videoMessage && body.videoMessage.caption) ||
     (body.documentMessage && body.documentMessage.caption) || '';
 }
+function getUnwrappedMessageBody(message) {
+  let body = message && message.message;
+  for (let i = 0; i < 5 && body; i++) {
+    const wrapped = body.ephemeralMessage || body.viewOnceMessage || body.viewOnceMessageV2 || body.viewOnceMessageV2Extension || body.documentWithCaptionMessage;
+    if (!wrapped) break;
+    body = wrapped.message || wrapped;
+  }
+  return body || null;
+}
+function isMediaMetadataBroken(media, expectedMimePrefix) {
+  if (!media || typeof media !== 'object') return true;
+  const mime = String(media.mimetype || '').toLowerCase();
+  const length = Number(media.fileLength || 0);
+  const mediaKey = media.mediaKey;
+  return !mime.startsWith(expectedMimePrefix) || !Number.isFinite(length) || length <= 0 ||
+    !mediaKey || !(Buffer.isBuffer(mediaKey) || mediaKey instanceof Uint8Array || typeof mediaKey === 'string');
+}
 function getStickerMessage(message) {
   let body = message && message.message;
   for (let i = 0; i < 5 && body; i++) {
@@ -156,7 +173,8 @@ function validCommandInvocation(command, args, message) {
     return ['add', 'remove'].includes(action) && word.length >= 2 && word.length <= 40;
   }
   if (command === 'antilink') return args.length === 1 && ['on', 'off', 'warn', 'kick'].includes(args[0].toLowerCase());
-  if (['antispam', 'antisticker', 'antiinsult', 'welcome', 'goodbye'].includes(command)) {
+  if (command === 'linkallow') return args.length === 2 && ['add', 'remove'].includes(args[0].toLowerCase()) && mentions.length > 0;
+  if (['antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'].includes(command)) {
     return args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase());
   }
   return false;
@@ -182,8 +200,11 @@ function buildChannelMenuText() {
     '◇ .antilink on/off — فعال/خاموش',
     '◇ .antilink warn — هشدار لینک',
     '◇ .antilink kick — اخراج فرستنده لینک',
+    '◇ .linkallow add/remove @کاربر — اجازه لینک',
     '◇ .antispam on/off — ضد اسپم',
-    '◇ .antisticker on/off — بررسی استیکر توهین‌آمیز',
+    '◇ .antisticker on/off — حذف تمام استیکرها',
+    '◇ .antibadsticker on/off — حذف استیکر خراب',
+    '◇ .antibadvideo on/off — حذف ویدیوی خراب',
     '◇ .antiinsult on/off — فیلتر واژه ممنوع',
     '◇ .badword add/remove واژه',
     '◇ .welcome on/off — خوش‌آمدگویی',
@@ -246,7 +267,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
-    'lang', 'badword', 'antilink', 'antispam', 'antisticker', 'antiinsult', 'welcome', 'goodbye'
+    'lang', 'badword', 'antilink', 'linkallow', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = settings.language === 'en' ? 'en' : 'fa';
@@ -513,8 +534,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 3. امنیت گروه | SECURITY 〕━━━╮',
-      '│ .antilink on/off   │ ضد لینک',
+      '│ .antilink warn/kick│ ضد لینک',
+      '│ .linkallow add/remove @عضو │ اجازه لینک',
       '│ .antispam on/off   │ ضد اسپم',
+      '│ .antisticker on/off│ حذف همه استیکرها',
+      '│ .antibadsticker on/off │ استیکر خراب',
+      '│ .antibadvideo on/off   │ ویدیوی خراب',
       '│ .antiinsult on/off │ ضد دشنام',
       '│ .badword add       │ افزودن واژه ممنوع',
       '│ .badword remove    │ حذف واژه ممنوع',
@@ -573,8 +598,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 3. GROUP SECURITY 〕━━━╮',
-      '│ .antilink on/off   │ Anti-link',
+      '│ .antilink warn/kick│ Anti-link',
+      '│ .linkallow add/remove @member │ Link allowlist',
       '│ .antispam on/off   │ Anti-spam',
+      '│ .antisticker on/off│ Remove all stickers',
+      '│ .antibadsticker on/off │ Broken stickers',
+      '│ .antibadvideo on/off   │ Broken videos',
       '│ .antiinsult on/off │ Anti-insult',
       '│ .badword add       │ Add blocked word',
       '│ .badword remove    │ Remove blocked word',
@@ -778,6 +807,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       'تنظیمات گروه:\nضد لینک: ' + (settings.antilink ? 'روشن' : 'خاموش') + '\nحالت ضد لینک: ' + ((settings.antiLinkMode || 'warn') === 'kick' ? 'اخراج' : 'هشدار') +
       '\nضد اسپم: ' + (settings.antispam ? 'روشن' : 'خاموش') +
       '\nضد استیکر: ' + (settings.antisticker ? 'روشن' : 'خاموش') +
+      '\nضد استیکر خراب: ' + (settings.antibadsticker ? 'روشن' : 'خاموش') +
+      '\nضد ویدیوی خراب: ' + (settings.antibadvideo ? 'روشن' : 'خاموش') +
+      '\nاعضای مجاز لینک: ' + (settings.linkAllowedUsers || []).length +
       '\nضد توهین: ' + (settings.antiinsult ? 'روشن' : 'خاموش') +
       '\nواژه‌های ممنوع: ' + (settings.blockedWords || []).length +
       '\nخوش‌آمد: ' + (settings.welcome ? 'روشن' : 'خاموش') +
@@ -785,6 +817,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       'Group settings:\nAnti-link: ' + (settings.antilink ? 'ON' : 'OFF') + '\nAnti-link mode: ' + ((settings.antiLinkMode || 'warn') === 'kick' ? 'Kick' : 'Warn') +
       '\nAnti-spam: ' + (settings.antispam ? 'ON' : 'OFF') +
       '\nAnti-sticker: ' + (settings.antisticker ? 'ON' : 'OFF') +
+      '\nBroken stickers: ' + (settings.antibadsticker ? 'ON' : 'OFF') +
+      '\nBroken videos: ' + (settings.antibadvideo ? 'ON' : 'OFF') +
+      '\nLink-allowed members: ' + (settings.linkAllowedUsers || []).length +
       '\nAnti-insult: ' + (settings.antiinsult ? 'ON' : 'OFF') +
       '\nBlocked words: ' + (settings.blockedWords || []).length +
       '\nWelcome: ' + (settings.welcome ? 'ON' : 'OFF') +
@@ -825,8 +860,26 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     await sendText(socket, jid, '✅ فهرست واژه‌ها به‌روز شد.', '✅ Blocked-word list updated.', language);
     return true;
   }
+  if (command === 'linkallow') {
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند فهرست اجازه لینک را تغییر دهند.', '❌ Only group admins can manage the link allowlist.', language);
+      return true;
+    }
+    const action = args[0].toLowerCase();
+    const targets = getMentions(message).map(normalizeJid).filter(Boolean);
+    if (!targets.length) {
+      await sendText(socket, jid, 'کاربر را با @ تگ کنید. نمونه: .linkallow add @کاربر', 'Mention a member. Example: .linkallow add @member', language);
+      return true;
+    }
+    const allowed = new Set((settings.linkAllowedUsers || []).map(normalizeJid));
+    for (const target of targets) action === 'add' ? allowed.add(target) : allowed.delete(target);
+    settings.linkAllowedUsers = [...allowed].slice(0, 100);
+    await saveSettings(jid, settings);
+    await sendText(socket, jid, action === 'add' ? '✅ اجازه ارسال لینک برای عضو انتخاب‌شده فعال شد.' : '✅ اجازه ارسال لینک برای عضو انتخاب‌شده برداشته شد.', action === 'add' ? '✅ Link permission granted to the selected member.' : '✅ Link permission removed from the selected member.', language);
+    return true;
+  }
   const settingNames = {
-    antilink: 'antilink', antispam: 'antispam', antisticker: 'antisticker', antiinsult: 'antiinsult', welcome: 'welcome', goodbye: 'goodbye'
+    antilink: 'antilink', antispam: 'antispam', antisticker: 'antisticker', antibadsticker: 'antibadsticker', antibadvideo: 'antibadvideo', antiinsult: 'antiinsult', welcome: 'welcome', goodbye: 'goodbye'
   };
   if (Object.hasOwn(settingNames, command)) {
     if (!(await ensureAdmin())) {
@@ -846,9 +899,17 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       settings[settingNames[command]] = selected === 'on';
     }
     await saveSettings(jid, settings);
-    const modeLabelFa = command === 'antilink' && ['warn', 'kick'].includes(selected) ? (selected === 'warn' ? 'حالت هشدار' : 'حالت اخراج') : 'تنظیم';
-    const modeLabelEn = command === 'antilink' && ['warn', 'kick'].includes(selected) ? (selected === 'warn' ? 'warning mode' : 'kick mode') : 'setting';
-    await sendText(socket, jid, '✅ ' + modeLabelFa + ' ذخیره شد.', '✅ Anti-link ' + modeLabelEn + ' saved.', language);
+    const labels = {
+      antilink: selected === 'off' ? ['ضدلینک غیرفعال شد.', 'Anti-link disabled.'] : selected === 'warn' || selected === 'kick' ? [selected === 'warn' ? 'حالت هشدار ضدلینک فعال شد.' : 'حالت اخراج ضدلینک فعال شد.', selected === 'warn' ? 'Anti-link warning mode enabled.' : 'Anti-link kick mode enabled.'] : ['ضدلینک فعال شد.', 'Anti-link enabled.'],
+      antispam: ['ضد اسپم ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Anti-spam ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
+      antisticker: ['حذف تمام استیکرها ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Removal of all stickers ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
+      antibadsticker: ['ضد استیکر خراب ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Broken-sticker filter ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
+      antibadvideo: ['ضد ویدیوی خراب ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Broken-video filter ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
+      antiinsult: ['ضد دشنام ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Anti-insult ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
+      welcome: ['خوش‌آمدگویی ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Welcome messages ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
+      goodbye: ['پیام خروج ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Goodbye messages ' + (selected === 'on' ? 'enabled.' : 'disabled.')]
+    };
+    await sendText(socket, jid, '✅ ' + labels[command][0], '✅ ' + labels[command][1], language);
     return true;
   }
   // Unknown commands are ignored silently.
@@ -879,7 +940,7 @@ async function handleMessage(socket, message, store, ownerId) {
     // Do not moderate messages sent by this bot account.
     if (message.key.fromMe) return;
     if (!isGroup) return;
-    if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antiinsult) return;
+    if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antibadsticker && !settings.antibadvideo && !settings.antiinsult) return;
     const botIdentities = socket.user
       ? [socket.user.id, socket.user.lid, socket.user.phoneNumber]
       : [];
@@ -894,23 +955,24 @@ async function handleMessage(socket, message, store, ownerId) {
 
     const body = getText(message);
     const sticker = getStickerMessage(message);
+    const mediaBody = getUnwrappedMessageBody(message);
+    const video = mediaBody && mediaBody.videoMessage;
+    const language = settings.language === 'en' ? 'en' : 'fa';
+    const warnAndDelete = async (fa, en) => {
+      await socket.sendMessage(jid, { delete: message.key });
+      await socket.sendMessage(jid, { text: (language === 'en' ? en : fa) + '\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+    };
+    const allowedLinkUsers = new Set((settings.linkAllowedUsers || []).map(normalizeJid));
+    if (settings.antibadsticker && sticker && isMediaMetadataBroken(sticker, 'image/webp')) {
+      await warnAndDelete('⚠️ هشدار ضد استیکر خراب: اطلاعات فایل استیکر ناقص یا نامعتبر بود؛ پیام حذف شد.', '⚠️ Broken-sticker warning: Sticker media metadata was incomplete or invalid; the message was deleted.');
+      return;
+    }
+    if (settings.antibadvideo && video && isMediaMetadataBroken(video, 'video/')) {
+      await warnAndDelete('⚠️ هشدار ضد ویدیوی خراب: اطلاعات فایل ویدیو ناقص یا نامعتبر بود؛ پیام حذف شد.', '⚠️ Broken-video warning: Video media metadata was incomplete or invalid; the message was deleted.');
+      return;
+    }
     if (settings.antisticker && sticker) {
-      try {
-        // Only remove a sticker when AI confidently detects targeted abusive content.
-        // Ordinary, harmless, or uncertain stickers are always allowed.
-        const review = await inspectStickerWithAI(socket, message);
-        if (!review.available) {
-          console.warn('Anti-sticker review skipped: configure OPENAI_API_KEY to enable image moderation.');
-        } else if (review.abusive) {
-          await socket.sendMessage(jid, { delete: message.key });
-          await sendText(socket, jid,
-            '⚠️ هشدار ضد استیکر: محتوای توهین‌آمیز تشخیص داده شد؛ استیکر حذف شد.',
-            '⚠️ Anti-sticker warning: Abusive content was detected; the sticker was deleted.',
-            settings.language === 'en' ? 'en' : 'fa');
-        }
-      } catch (error) {
-        console.error('Anti-sticker AI review failed; sticker was left untouched:', error.message);
-      }
+      await warnAndDelete('⚠️ هشدار ضد استیکر: ارسال استیکر در این گروه مجاز نیست؛ استیکر حذف شد.', '⚠️ Anti-sticker warning: Stickers are not allowed in this group; the sticker was deleted.');
       return;
     }
     const blockedWords = (Array.isArray(settings.blockedWords) ? settings.blockedWords : [])
@@ -924,16 +986,14 @@ async function handleMessage(socket, message, store, ownerId) {
         settings.language === 'en' ? 'en' : 'fa');
       return;
     }
-    if (settings.antilink && LINK_PATTERN.test(body)) {
+    if (settings.antilink && LINK_PATTERN.test(body) && !allowedLinkUsers.has(normalizeJid(sender))) {
       await socket.sendMessage(jid, { delete: message.key });
       const mode = settings.antiLinkMode || 'warn';
       if (mode === 'kick') {
         await socket.groupParticipantsUpdate(jid, [sender], 'remove');
+        await socket.sendMessage(jid, { text: '⛔ @' + String(sender).split('@')[0].split(':')[0] + ' به دلیل ارسال لینک بدون اجازه حذف شد.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       } else {
-        await sendText(socket, jid,
-          '⚠️ اخطار ضد لینک! ارسال لینک در این گروه مجاز نیست. لطفاً قوانین گروه را رعایت کنید.',
-          '⚠️ Anti-link warning! Links are not allowed in this group. Please follow the group rules.',
-          settings.language === 'en' ? 'en' : 'fa');
+        await socket.sendMessage(jid, { text: '⚠️ هشدار به @' + String(sender).split('@')[0].split(':')[0] + ': ارسال لینک در این گروه ممنوع است. پیام حذف شد.\n\n⚠️ Warning: Links are not allowed in this group. Your message was deleted.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       }
       return;
     }
@@ -946,7 +1006,7 @@ async function handleMessage(socket, message, store, ownerId) {
       recent.push(now);
       recentMessages.set(key, recent);
       if (recent.length >= 6) {
-        await socket.sendMessage(jid, { delete: message.key });
+        await warnAndDelete('⚠️ هشدار ضد اسپم: پیام‌های پی‌درپی شما حذف شد. کمی آهسته‌تر پیام بفرستید.', '⚠️ Anti-spam warning: Your rapid message was deleted. Please slow down.');
         recentMessages.delete(key);
       }
       if (recentMessages.size > 5000) {
