@@ -979,7 +979,6 @@ async function handleMessage(socket, message, store, ownerId) {
     const sticker = getStickerMessage(message);
     const mediaBody = getUnwrappedMessageBody(message);
     const video = mediaBody && mediaBody.videoMessage;
-    const language = 'en';
     const warnAndDelete = async (fa, en) => {
       await socket.sendMessage(jid, { delete: message.key });
       await socket.sendMessage(jid, { text: (language === 'en' ? en : fa) + '\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
