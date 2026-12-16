@@ -650,7 +650,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       await sendText(socket, jid, 'اعضای گروه پیدا نشدند.', 'No group members were found.', language);
       return true;
     }
-    await socket.sendMessage(jid, { text: (command === 'tagall' ? '📢 Announcement for all members' : (note || '📢')) + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
+    await socket.sendMessage(jid, { text: (command === 'tagall' ? '📢 اطلاعیه برای همه اعضا | Announcement for all members' : (note || '📢')) + '\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
     return true;
   }
   if (['promote', 'demote', 'kick', 'add'].includes(command)) {
@@ -1024,7 +1024,7 @@ async function handleMessage(socket, message, store, ownerId) {
     if (!botIsAdmin) {
       console.warn('Group moderation skipped: bot admin identity did not match group participant metadata.');
       if (settings.antibot && (settings.antiBotUsers || []).map(normalizeJid).includes(normalizeJid(sender)) && !isAdmin(metadata, sender)) {
-        const warning = '⚠️ Anti-Bot warning: This account was identified by a group admin. RAHMAN-XMD is not a group admin, so it cannot remove this account.';
+        const warning = '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه برای بررسی مشخص شده است. ربات مدیر گروه نیست و فعلاً نمی‌تواند آن را حذف کند.\n⚠️ Anti-Bot warning: This account was flagged by a group admin. RAHMAN-XMD is not a group admin and cannot remove it yet.';
         await socket.sendMessage(jid, { text: warning + '\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
       }
       return;
@@ -1038,7 +1038,7 @@ async function handleMessage(socket, message, store, ownerId) {
     if (settings.antibot && antiBotUsers.has(normalizeJid(sender))) {
       const timerKey = jid + ':' + normalizeJid(sender);
       if (!antiBotTimers.has(timerKey)) {
-        await socket.sendMessage(jid, { text: '⚠️ Anti-Bot warning: This account was identified by a group admin for review. It will be removed in 30 seconds if it remains in the group.\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⚠️ هشدار ضدربات: این حساب برای بررسی توسط مدیر گروه مشخص شده است. اگر پس از ۳۰ ثانیه هنوز در گروه باشد، حذف می‌شود.\n⚠️ Anti-Bot warning: This account was flagged by a group admin. It will be removed in 30 seconds if it remains in the group.\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
         const timer = setTimeout(async () => {
           antiBotTimers.delete(timerKey);
           try {
@@ -1049,7 +1049,7 @@ async function handleMessage(socket, message, store, ownerId) {
             const targetStillPresent = (fresh.participants || []).some(p => [...jidAliases(p)].some(alias => alias === normalizeJid(sender)));
             if (!targetStillPresent || !botNowAdmin || isAdmin(fresh, sender)) return;
             await socket.groupParticipantsUpdate(jid, [sender], 'remove');
-            await socket.sendMessage(jid, { text: '⛔ The account identified by the group admin was removed after the warning.' });
+            await socket.sendMessage(jid, { text: '⛔ حساب مشخص‌شده توسط مدیر پس از هشدار از گروه حذف شد.\n⛔ The account flagged by the group admin was removed after the warning.' });
           } catch (error) {
             console.error('Anti-Bot removal failed:', error.message);
           }
