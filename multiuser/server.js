@@ -121,12 +121,11 @@ async function startSocket(userId, requestPairing) {
         const connectedNumber = socket.user && socket.user.id
           ? String(socket.user.id).split('@')[0].split(':')[0].replace(/\D/g, '')
           : '';
-        // Send the startup notice only from the configured owner's own WhatsApp session.
-        // This prevents other multi-user sessions from messaging the owner on their behalf.
-        if (OWNER_NUMBER && connectedNumber === OWNER_NUMBER && !activationNotified.has(userId)) {
+        // Send the startup notice to the same WhatsApp account that connected this bot session.
+        if (connectedNumber && !activationNotified.has(userId)) {
           activationNotified.add(userId);
           try {
-            const ownerJid = jidNormalizedUser(OWNER_NUMBER + '@s.whatsapp.net');
+            const ownerJid = jidNormalizedUser(socket.user.id);
             const activationMessage = await socket.sendMessage(ownerJid, {
               image: activationLogo,
               caption: '👑 『 RAHMAN-XMD 』\n━━━━━━━━━━━━━━━━━━\n\n✅ ربات رحمان ایکس ام دی با موفقیت فعال شد!\nRAHMAN-XMD Bot Successfully Activated!\n\n🤖 دستیار هوشمند واتساپ آماده خدمت‌رسانی است.\nYour Smart WhatsApp Assistant Is Ready!\n\n━━━━━━━━━━━━━━━━━━\n🛡️ امنیت گروه‌ها | Group Security\n⚙️ مدیریت هوشمند | Smart Management\n🚫 ضداسپم و ضدلینک | Anti-Spam & Anti-Link\n🧠 هوش مصنوعی | AI Assistant\n\n━━━━━━━━━━━━━━━━━━\n💙 قدرت، هوشمندی و امنیت\nPOWERFUL • SMART • SECURE\n\n👑 Powered by RAIS RAHMAN'
