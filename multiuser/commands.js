@@ -2,6 +2,7 @@
 
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const recentMessages = new Map();
+const antiBotTimers = new Map();
 const PREFIX = '.';
 
 // Persian command aliases. English commands remain fully supported.
@@ -15,7 +16,7 @@ const PERSIAN_COMMAND_ALIASES = {
   'توضیحاتگروه': 'groupdesc', 'تنظیمات': 'settings', 'وضعیت': 'settings',
   'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
   'ضداستیکرخراب': 'antibadsticker', 'ضدویدیویخراب': 'antibadvideo',
-  'ضدتوهین': 'antiinsult', 'ضددشنام': 'antiinsult', 'خوشامد': 'welcome',
+  'ضدتوهین': 'antiinsult', 'ضددشنام': 'antiinsult', 'ضدربات': 'antibot', 'خوشامد': 'welcome',
   'خوشآمد': 'welcome', 'خداحافظی': 'goodbye', 'اجازهلینک': 'linkallow',
   'واژه': 'badword', 'زبان': 'lang', 'حالت': 'mode', 'نامربات': 'botname',
   'وضعیتآنلاین': 'setonline', 'تنظیمخوشامد': 'setwelcome',
@@ -209,6 +210,7 @@ function validCommandInvocation(command, args, message) {
   }
   if (command === 'antilink') return args.length === 1 && ['on', 'off', 'warn', 'kick'].includes(args[0].toLowerCase());
   if (command === 'linkallow') return args.length === 2 && ['add', 'remove'].includes(args[0].toLowerCase()) && mentions.length > 0;
+  if (command === 'antibot') return (args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase())) || (args.length === 2 && ['add', 'remove'].includes(args[0].toLowerCase()) && mentions.length > 0);
   if (['antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'].includes(command)) {
     return args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase());
   }
@@ -234,7 +236,9 @@ function buildChannelMenuText() {
     'فارسی: .ضدلینک فعال/غیرفعال | English: .antilink on/off',
     'فارسی: .ضدلینک هشدار | English: .antilink warn',
     'فارسی: .ضدلینک اخراج | English: .antilink kick',
-    'فارسی: .ضداسپم فعال/غیرفعال | English: .antispam on/off',
+    'فارسی: .ضدربات فعال/غیرفعال | English: .antibot on/off',
+    'فارسی: .ضدربات افزودن @عضو / حذف @عضو | English: .antibot add/remove @member',
+    '    'فارسی: .ضداسپم فعال/غیرفعال | English: .antispam on/off',
     'فارسی: .ضداستیکر فعال/غیرفعال | English: .antisticker on/off',
     'فارسی: .ضداستیکرخراب فعال/غیرفعال | English: .antibadsticker on/off',
     'فارسی: .ضدویدیویخراب فعال/غیرفعال | English: .antibadvideo on/off',
@@ -299,7 +303,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   const translatedFirstArgCommands = new Set([
     'antilink', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo',
     'antiinsult', 'welcome', 'goodbye', 'badword', 'linkallow', 'lang',
-    'mode', 'setonline', 'groupsprivacy'
+    'mode', 'setonline', 'groupsprivacy', 'antibot'
   ]);
   if (translatedFirstArgCommands.has(command) && args.length) {
     args[0] = PERSIAN_ARGUMENT_ALIASES[args[0].toLowerCase()] || args[0];
@@ -318,7 +322,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
-    'lang', 'badword', 'antilink', 'linkallow', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
+    'lang', 'badword', 'antilink', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = settings.language === 'en' ? 'en' : 'fa';
@@ -853,6 +857,50 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '👥 Group: ' + metadata.subject + '\n👤 Members: ' + metadata.participants.length, language);
     return true;
   }
+  if (command === 'antibot') {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ ضدربات فقط در گروه کار می‌کند.', '❌ Anti-Bot only works in groups.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند ضدربات را تنظیم کند.', '❌ Only a group admin can configure Anti-Bot.', language);
+      return true;
+    }
+    const action = (args[0] || '').toLowerCase();
+    if (action === 'on' || action === 'off') {
+      settings.antibot = action === 'on';
+      await saveSettings(jid, settings);
+      await sendText(socket, jid, action === 'on' ? '✅ ضدربات فعال شد. فقط حساب‌هایی که مدیر مشخص کند بررسی می‌شوند.' : '✅ ضدربات غیرفعال شد.', action === 'on' ? '✅ Anti-Bot enabled. Only accounts explicitly identified by an admin will be checked.' : '✅ Anti-Bot disabled.', language);
+      return true;
+    }
+    const targets = getMentions(message).map(normalizeJid).filter(Boolean);
+    if (!targets.length) {
+      await sendText(socket, jid, 'روش استفاده: .antibot on/off یا .antibot add/remove @عضو', 'Usage: .antibot on/off or .antibot add/remove @member', language);
+      return true;
+    }
+    const target = targets[0];
+    metadata = metadata || await socket.groupMetadata(jid);
+    if (isAdmin(metadata, target)) {
+      await sendText(socket, jid, '❌ حساب مدیر گروه در فهرست ضدربات ثبت نمی‌شود.', '❌ Group admins cannot be added to the Anti-Bot list.', language);
+      return true;
+    }
+    const botIds = socket.user ? [socket.user.id, socket.user.lid, socket.user.phoneNumber] : [];
+    if (jidAliases(botIds).has(target)) {
+      await sendText(socket, jid, '❌ خود RAHMAN-XMD را نمی‌توان در فهرست ضدربات ثبت کرد.', '❌ RAHMAN-XMD cannot be added to its own Anti-Bot list.', language);
+      return true;
+    }
+    const listed = new Set((settings.antiBotUsers || []).map(normalizeJid));
+    if (action === 'add') listed.add(target);
+    else if (action === 'remove') listed.delete(target);
+    else {
+      await sendText(socket, jid, 'روش استفاده: .antibot add/remove @عضو', 'Usage: .antibot add/remove @member', language);
+      return true;
+    }
+    settings.antiBotUsers = [...listed].slice(0, 50);
+    await saveSettings(jid, settings);
+    await sendText(socket, jid, action === 'add' ? '⚠️ حساب انتخاب‌شده به فهرست بررسی ضدربات اضافه شد. اگر پیام بفرستد، هشدار می‌گیرد و پس از ۳۰ ثانیه در صورت باقی‌ماندن در گروه اخراج می‌شود.' : '✅ حساب انتخاب‌شده از فهرست ضدربات حذف شد.', action === 'add' ? '⚠️ The selected account was added to the Anti-Bot review list. If it sends a message, it will be warned and removed after 30 seconds if it remains in the group.' : '✅ The selected account was removed from the Anti-Bot list.', language);
+    return true;
+  }
   if (command === 'settings') {
     if (!isGroup) {
       await sendText(socket, jid, '❌ تنظیمات گروه را داخل خود گروه ببینید.', '❌ View group settings inside the group chat.', language);
@@ -860,6 +908,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     }
     await sendText(socket, jid,
       'تنظیمات گروه:\nضد لینک: ' + (settings.antilink ? 'روشن' : 'خاموش') + '\nحالت ضد لینک: ' + ((settings.antiLinkMode || 'warn') === 'kick' ? 'اخراج' : 'هشدار') +
+      '\nضدربات: ' + (settings.antibot ? 'روشن' : 'خاموش') + '\nحساب‌های ثبت‌شده ضدربات: ' + (settings.antiBotUsers || []).length +
       '\nضد اسپم: ' + (settings.antispam ? 'روشن' : 'خاموش') +
       '\nضد استیکر: ' + (settings.antisticker ? 'روشن' : 'خاموش') +
       '\nضد استیکر خراب: ' + (settings.antibadsticker ? 'روشن' : 'خاموش') +
@@ -870,6 +919,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '\nخوش‌آمد: ' + (settings.welcome ? 'روشن' : 'خاموش') +
       '\nخداحافظی: ' + (settings.goodbye ? 'روشن' : 'خاموش'),
       'Group settings:\nAnti-link: ' + (settings.antilink ? 'ON' : 'OFF') + '\nAnti-link mode: ' + ((settings.antiLinkMode || 'warn') === 'kick' ? 'Kick' : 'Warn') +
+      '\nAnti-Bot: ' + (settings.antibot ? 'ON' : 'OFF') + '\nRegistered Anti-Bot accounts: ' + (settings.antiBotUsers || []).length +
       '\nAnti-spam: ' + (settings.antispam ? 'ON' : 'OFF') +
       '\nAnti-sticker: ' + (settings.antisticker ? 'ON' : 'OFF') +
       '\nBroken stickers: ' + (settings.antibadsticker ? 'ON' : 'OFF') +
@@ -995,7 +1045,7 @@ async function handleMessage(socket, message, store, ownerId) {
     // Do not moderate messages sent by this bot account.
     if (message.key.fromMe) return;
     if (!isGroup) return;
-    if (!settings.antilink && !settings.antispam && !settings.antisticker && !settings.antibadsticker && !settings.antibadvideo && !settings.antiinsult) return;
+    if (!settings.antibot && !settings.antilink && !settings.antispam && !settings.antisticker && !settings.antibadsticker && !settings.antibadvideo && !settings.antiinsult) return;
     const botIdentities = socket.user
       ? [socket.user.id, socket.user.lid, socket.user.phoneNumber]
       : [];
@@ -1007,6 +1057,32 @@ async function handleMessage(socket, message, store, ownerId) {
 
     // Never moderate group admins: their links and messages are exempt.
     if (isAdmin(metadata, sender)) return;
+
+    const language = settings.language === 'en' ? 'en' : 'fa';
+    const antiBotUsers = new Set((settings.antiBotUsers || []).map(normalizeJid));
+    if (settings.antibot && antiBotUsers.has(normalizeJid(sender))) {
+      const timerKey = jid + ':' + normalizeJid(sender);
+      if (!antiBotTimers.has(timerKey)) {
+        await socket.sendMessage(jid, { text: (language === 'en'
+          ? '⚠️ Anti-Bot warning: This account was identified by a group admin for review. It will be removed in 30 seconds if it remains in the group.'
+          : '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه برای بررسی مشخص شده است. اگر تا ۳۰ ثانیه دیگر در گروه بماند، اخراج می‌شود.') + '\\n\\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
+        const timer = setTimeout(async () => {
+          antiBotTimers.delete(timerKey);
+          try {
+            const fresh = await socket.groupMetadata(jid);
+            const botNowAdmin = isAdmin(fresh, botIdentities);
+            const targetStillPresent = (fresh.participants || []).some(p => [...jidAliases(p)].some(alias => alias === normalizeJid(sender)));
+            if (!targetStillPresent || !botNowAdmin || isAdmin(fresh, sender)) return;
+            await socket.groupParticipantsUpdate(jid, [sender], 'remove');
+            await socket.sendMessage(jid, { text: (language === 'en' ? '⛔ The account identified by the group admin was removed after the warning.' : '⛔ حسابی که مدیر گروه برای بررسی مشخص کرده بود، پس از هشدار از گروه اخراج شد.') });
+          } catch (error) {
+            console.error('Anti-Bot removal failed:', error.message);
+          }
+        }, 30 * 1000);
+        antiBotTimers.set(timerKey, timer);
+      }
+      return;
+    }
 
     const body = getText(message);
     const sticker = getStickerMessage(message);
