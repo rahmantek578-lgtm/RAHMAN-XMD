@@ -228,6 +228,7 @@ function buildChannelMenuText() {
     '【 AI & TOOLS | هوش مصنوعی و ابزارها 】',
     '.ai text | .gpt text | .gemini text | .font text',
     '.fullpp | .delete (reply)',
+    '.sticker (reply to image) | ساخت استیکر از عکس',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 GROUP SECURITY | امنیت گروه 】',
     '.antilink on/off | .antilink warn | .antilink kick',
@@ -508,7 +509,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   if (command === 'sticker') {
     try {
       let mediaMessage = null;
-      const directBody = message.message || {};
+      const directBody = getUnwrappedMessageBody(message) || {};
       if (directBody.imageMessage) {
         mediaMessage = message;
       } else {
@@ -532,7 +533,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
           'Reply to a regular image and send .sticker to create a sticker.', language);
         return true;
       }
-      const image = mediaMessage.message && mediaMessage.message.imageMessage;
+      const mediaBody = getUnwrappedMessageBody(mediaMessage);
+      const image = mediaBody && mediaBody.imageMessage;
       if (!image || !String(image.mimetype || '').toLowerCase().startsWith('image/')) {
         await sendText(socket, jid, '❌ فایل انتخاب‌شده عکس معتبر نیست.', '❌ The selected media is not a valid image.', language);
         return true;
