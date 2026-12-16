@@ -141,13 +141,16 @@ async function writeRecord(userId, key, value) {
 }
 async function getGroupSettings(ownerId, groupJid) {
   const r = await pool.query('SELECT settings FROM rahman_group_settings_v2 WHERE owner_id = $1 AND group_jid = $2', [ownerId, groupJid]);
-  return Object.assign({ antilink: false, antiLinkMode: 'warn', linkAllowedUsers: [], antispam: false, antisticker: false, antibadsticker: false, antibadvideo: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
+  return Object.assign({ antilink: false, antiLinkMode: 'warn', linkAllowedUsers: [], antibot: false, antiBotUsers: [], antispam: false, antisticker: false, antibadsticker: false, antibadvideo: false, antiinsult: false, blockedWords: [], warningCounts: {}, welcome: false, goodbye: false, welcomeText: '', language: 'bilingual' }, r.rows[0] ? r.rows[0].settings : {});
 }
 async function setGroupSettings(ownerId, groupJid, settings) {
   const safe = {
     antilink: Boolean(settings.antilink),
     antiLinkMode: settings.antiLinkMode === 'kick' ? 'kick' : 'warn',
     linkAllowedUsers: Array.isArray(settings.linkAllowedUsers) ? [...new Set(settings.linkAllowedUsers.map(value => String(value).trim().toLowerCase()).filter(value => value.length > 5 && value.length <= 120))].slice(0, 100) : [],
+    antibot: Boolean(settings.antibot),
+    antiBotUsers: Array.isArray(settings.antiBotUsers) ? [...new Set(settings.antiBotUsers.map(value => String(value).trim().toLowerCase()).filter(value => value.length > 5 && value.length <= 120))].slice(0, 50) : [],
+    warningCounts: settings.warningCounts && typeof settings.warningCounts === 'object' && !Array.isArray(settings.warningCounts) ? Object.fromEntries(Object.entries(settings.warningCounts).slice(0, 500).map(([jid, count]) => [String(jid).slice(0, 120), Math.max(0, Math.min(3, Number(count) || 0))])) : {},
     antispam: Boolean(settings.antispam),
     antisticker: Boolean(settings.antisticker),
     antibadsticker: Boolean(settings.antibadsticker),
