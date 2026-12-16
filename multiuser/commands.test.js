@@ -46,6 +46,17 @@ async function emitMessage(harness, text, fromMe = true, jid = '15550000000@s.wh
   await new Promise(resolve => setImmediate(resolve));
 }
 
+async function emitMentionCommand(harness, text, target, jid = '12345@g.us') {
+  harness.socket.ev.emit('messages.upsert', {
+    type: 'notify',
+    messages: [{
+      key: { remoteJid: jid, participant: '15550000000@s.whatsapp.net', fromMe: true },
+      message: { extendedTextMessage: { text, contextInfo: { mentionedJid: [target] } } }
+    }]
+  });
+  await new Promise(resolve => setImmediate(resolve));
+}
+
 test('reads ephemeral wrapped message text', () => {
   assert.equal(getText({ message: { ephemeralMessage: { message: { conversation: '.ping' } } } }), '.ping');
 });
@@ -186,6 +197,27 @@ test('English security commands activate anti-spam and anti-insult', async () =>
   await emitMessage(h, '.antiinsult on', true, '12345@g.us');
   assert.equal(h.getGroupSettings().antispam, true);
   assert.equal(h.getGroupSettings().antiinsult, true);
+});
+
+test('Anti-Bot member list is stored through the group settings handler', async () => {
+  const h = makeHarness();
+  await emitMentionCommand(h, '.antibot add @15550000001', '15550000001@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().antibot, false);
+  assert.deepEqual(h.getGroupSettings().antiBotUsers, ['15550000001@s.whatsapp.net']);
+});
+
+test('member warnings persist and the third warning removes a regular member', async () => {
+  const h = makeHarness();
+  const target = '15550000001@s.whatsapp.net';
+  await emitMentionCommand(h, '.warn @15550000001 first reason', target);
+  await emitMentionCommand(h, '.warn @15550000001 second reason', target);
+  assert.equal(h.getGroupSettings().warningCounts[target], 2);
+  await emitMentionCommand(h, '.warnings @15550000001', target);
+  assert.match(h.sent.at(-1).payload.text, /2 از ۳/);
+  await emitMentionCommand(h, '.warn @15550000001 third reason', target);
+  assert.equal(h.socket.lastGroupAction.action, 'remove');
+  assert.deepEqual(h.socket.lastGroupAction.targets, [target]);
+  assert.equal(h.getGroupSettings().warningCounts[target], 3);
 });
 
 test('font command returns styled text', async () => {
