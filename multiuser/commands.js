@@ -1,6 +1,7 @@
 'use strict';
 
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
+const sharp = require('sharp');
 const recentMessages = new Map();
 const antiBotTimers = new Map();
 const PREFIX = '.';
@@ -169,7 +170,7 @@ async function sendText(socket, jid, fa, en) {
 
 const NO_ARGUMENT_COMMANDS = new Set([
   'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
-  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'admins', 'mute',
+  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'admins', 'mute', 'sticker',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings',
   'promote', 'demote', 'kick'
 ]);
@@ -177,6 +178,7 @@ const NO_ARGUMENT_COMMANDS = new Set([
 function validCommandInvocation(command, args, message) {
   const value = args.join(' ').trim();
   const mentions = getMentions(message);
+  if (command === 'sticker') return args.length === 0;
   if (['promote', 'demote'].includes(command)) {
     // WhatsApp @mentions appear both in message text and contextInfo.
     return mentions.length > 0 && args.every(arg => /^@?[0-9A-Za-z._+-]+$/.test(arg));
@@ -226,6 +228,7 @@ function buildChannelMenuText() {
     '【 AI & TOOLS | هوش مصنوعی و ابزارها 】',
     '.ai text | .gpt text | .gemini text | .font text',
     '.fullpp | .delete (reply)',
+    '.sticker (reply to image) | ساخت استیکر از عکس',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 GROUP SECURITY | امنیت گروه 】',
     '.antilink on/off | .antilink warn | .antilink kick',
@@ -294,7 +297,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
-    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
+    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = 'en';
@@ -503,6 +506,66 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     await socket.sendMessage(jid, { text: styled + '\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     return true;
   }
+  if (command === 'sticker') {
+    try {
+      let mediaMessage = null;
+      const directBody = getUnwrappedMessageBody(message) || {};
+      if (directBody.imageMessage) {
+        mediaMessage = message;
+      } else {
+        const context = getMessageContextInfo(message);
+        const quoted = context && context.quotedMessage;
+        if (quoted && quoted.imageMessage) {
+          mediaMessage = {
+            key: {
+              remoteJid: jid,
+              id: context.stanzaId || 'quoted-image',
+              fromMe: false,
+              ...(context.participant ? { participant: context.participant } : {})
+            },
+            message: quoted
+          };
+        }
+      }
+      if (!mediaMessage) {
+        await sendText(socket, jid,
+          'برای ساخت استیکر، عکس معمولی را ریپلای کنید و .sticker بفرستید.',
+          'Reply to a regular image and send .sticker to create a sticker.', language);
+        return true;
+      }
+      const mediaBody = getUnwrappedMessageBody(mediaMessage);
+      const image = mediaBody && mediaBody.imageMessage;
+      if (!image || !String(image.mimetype || '').toLowerCase().startsWith('image/')) {
+        await sendText(socket, jid, '❌ فایل انتخاب‌شده عکس معتبر نیست.', '❌ The selected media is not a valid image.', language);
+        return true;
+      }
+      if (Number(image.fileLength || 0) > 8 * 1024 * 1024) {
+        await sendText(socket, jid, '❌ حجم عکس باید کمتر از ۸ مگابایت باشد.', '❌ The image must be smaller than 8 MB.', language);
+        return true;
+      }
+      const input = await downloadMediaMessage(
+        mediaMessage,
+        'buffer',
+        {},
+        { logger: require('pino')({ level: 'silent' }), reuploadRequest: socket.updateMediaMessage }
+      );
+      if (!Buffer.isBuffer(input) || input.length === 0 || input.length > 8 * 1024 * 1024) {
+        throw new Error('Image download was empty or exceeded the size limit.');
+      }
+      const sticker = await sharp(input, { limitInputPixels: 40000000 })
+        .rotate()
+        .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 80, effort: 4 })
+        .toBuffer();
+      await socket.sendMessage(jid, { sticker });
+    } catch (error) {
+      console.error('Sticker creation failed:', error.message);
+      await sendText(socket, jid,
+        '❌ ساخت استیکر ناموفق شد. عکس دیگری امتحان کنید.',
+        '❌ Sticker creation failed. Please try another image.', language);
+    }
+    return true;
+  }
   if (command === 'fullpp') {
     const target = getMentions(message)[0] || sender;
     try {
@@ -555,6 +618,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '│ .gpt4 <question> | میانبر GPT',
       '│ .gemini <question> | هوش مصنوعی Gemini',
       '│ .font <text> | تبدیل فونت',
+      '│ .sticker (reply to image) | ساخت استیکر از عکس',
       '│ .fullpp | عکس پروفایل',
       '│ .delete (reply) | حذف پیام',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',

@@ -25,7 +25,7 @@ function makeHarness(initialMode = 'public') {
   };
   let channelMenu = { key: { remoteJid: '120363000000000000@newsletter', id: 'channel-menu' }, message: { conversation: 'RAHMAN-XMD official channel menu' } };
   let autoAdsEnabled = false;
-  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', autoAds: false };
+  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', autoAds: false, antibot: false };
   const store = {
     async getChannelMenu() { return channelMenu; },
     async setChannelMenu(value) { channelMenu = value; },
@@ -83,7 +83,7 @@ test('owner receives a regular menu message with the official channel link', asy
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
   assert.match(h.sent[0].payload.text, /1\. هوش مصنوعی \| AI/);
   assert.match(h.sent[0].payload.text, /2\. مدیریت گروه \| GROUP/);
-  assert.match(h.sent[0].payload.text, /3\. امنیت گروه \| SECURITY/);
+  assert.match(h.sent[0].payload.text, /3\. امنیت گروه \| GROUP SECURITY/);
   assert.match(h.sent[0].payload.text, /4\. تنظیمات \| SETTINGS/);
   assert.match(h.sent[0].payload.text, /5\. ربات و مالک \| BOT & OWNER/);
   assert.ok(h.sent[0].payload.text.indexOf('1. هوش مصنوعی') < h.sent[0].payload.text.indexOf('2. مدیریت گروه'));
@@ -402,4 +402,12 @@ test('advertising control commands are no longer available in WhatsApp', async (
   await emitMessage(h, '.autoad on');
   await emitMessage(h, '.rahmanad on', true, '12345@g.us');
   assert.equal(h.sent.length, 0);
+});
+
+
+test('sticker command explains how to use it when no image is attached or quoted', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.sticker');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /Reply to a regular image/);
 });
