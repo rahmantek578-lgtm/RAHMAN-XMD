@@ -118,6 +118,48 @@ async function sendText(socket, jid, fa, en, language) {
   await socket.sendMessage(jid, { text: bilingual(fa, en, language) + '\n\n' + footer });
 }
 
+
+const NO_ARGUMENT_COMMANDS = new Set([
+  'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help', 'راهنما',
+  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'admins', 'mute',
+  'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings',
+  'promote', 'demote', 'kick'
+]);
+
+function validCommandInvocation(command, args, message) {
+  const value = args.join(' ').trim();
+  const mentions = getMentions(message);
+  if (NO_ARGUMENT_COMMANDS.has(command)) {
+    if (args.length !== 0) return false;
+    if (['promote', 'demote', 'kick'].includes(command)) return mentions.length > 0;
+    return true;
+  }
+  if (['tagall', 'hidetag'].includes(command)) return value.length <= 500;
+  if (command === 'channelpost') return value.length > 0 && value.length <= 1500;
+  if (command === 'setonline') return args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase());
+  if (command === 'groupsprivacy') return args.length === 1 && ['all', 'contacts', 'contact_blacklist'].includes(args[0].toLowerCase());
+  if (command === 'mode') return args.length === 1 && ['public', 'private'].includes(args[0].toLowerCase());
+  if (command === 'botname') return value.length > 0 && value.length <= 25;
+  if (command === 'setwelcome') return value.length > 0 && value.length <= 500;
+  if (['ai', 'gpt', 'gemini'].includes(command)) return value.length > 0 && value.length <= 4000;
+  if (command === 'font') return value.length > 0 && value.length <= 300;
+  if (command === 'updatebio') return value.length > 0 && value.length <= 139;
+  if (command === 'add') return mentions.length > 0 || (args.length === 1 && /^\d{8,15}$/.test(args[0]));
+  if (command === 'groupname') return value.length > 0 && value.length <= 100;
+  if (command === 'groupdesc') return value.length > 0 && value.length <= 500;
+  if (command === 'lang') return args.length === 1 && ['fa', 'en'].includes(args[0].toLowerCase());
+  if (command === 'badword') {
+    const action = (args[0] || '').toLowerCase();
+    const word = args.slice(1).join(' ').trim();
+    return ['add', 'remove'].includes(action) && word.length >= 2 && word.length <= 40;
+  }
+  if (command === 'antilink') return args.length === 1 && ['on', 'off', 'warn', 'kick'].includes(args[0].toLowerCase());
+  if (['antispam', 'antisticker', 'antiinsult', 'welcome', 'goodbye'].includes(command)) {
+    return args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase());
+  }
+  return false;
+}
+
 function buildChannelMenuText() {
   return [
     '╭━━━━━━━━━━━━━━━━━━━━╮',
@@ -181,7 +223,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   const isGroup = Boolean(jid && jid.endsWith('@g.us'));
   const isPrivate = Boolean(jid && (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')));
   if ((!isGroup && !isPrivate) || !text.startsWith(PREFIX)) return false;
-  const [rawCommand, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
+  // Commands must start at the beginning of the message. Malformed dot-prefixed
+  // messages are consumed silently and never trigger a reply.
+  const parsed = text.match(/^\.([^\s]+)(?:\s+([\s\S]*))?$/);
+  if (!parsed) return true;
+  const rawCommand = parsed[1];
+  const args = (parsed[2] || '').trim() ? parsed[2].trim().split(/\s+/) : [];
   let command = (rawCommand || '').toLowerCase();
   // .m is a short alias for the public command menu.
   if (command === 'm') command = 'menu';
@@ -192,6 +239,14 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   if (command === 'setname') command = 'botname';
   if (command === 'online') command = 'setonline';
   if (command === 'bio') command = 'updatebio';
+  // Only registered commands with their documented argument shape reach handlers.
+  const registeredCommands = new Set([
+    ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
+    'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
+    'font', 'updatebio', 'add', 'groupname', 'groupdesc', 'lang', 'badword',
+    'antilink', 'antispam', 'antisticker', 'antiinsult', 'welcome', 'goodbye'
+  ]);
+  if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = settings.language === 'en' ? 'en' : 'fa';
   let metadata = null;
   let senderAdmin = false;
@@ -782,10 +837,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     await sendText(socket, jid, '✅ ' + modeLabelFa + ' ذخیره شد.', '✅ Anti-link ' + modeLabelEn + ' saved.', language);
     return true;
   }
-  await sendText(socket, jid,
-    '❔ این فرمان در نسخهٔ فعلی فعال نیست: .' + command,
-    '❔ This command is not available in the current build: .' + command,
-    language);
+  // Unknown commands are ignored silently.
   return true;
 }
 
