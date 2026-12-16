@@ -448,7 +448,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
         answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       }
       if (!answer) throw new Error('The AI provider returned an empty response');
-      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
+      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     } catch (error) {
       console.error('AI command error:', error.message);
       const missing = error.message.includes('_API_KEY is not configured');
@@ -508,72 +508,6 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const seconds = total % 60;
     const duration = [days + 'd', hours + 'h', minutes + 'm', seconds + 's'].join(' ');
     const mode = await store.getBotMode();
-    const faMenu = [
-      '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
-      '       ✦ RAHMAN-XMD ✦',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '   Powerful WhatsApp Assistant',
-      '       Created by RAIS RAHMAN',
-      '',
-      '╭━━━〔 1. هوش مصنوعی | AI 〕━━━╮',
-      '│ .ai <سوال>       │ AI Assistant',
-      '│ .gpt <سوال>      │ GPT Assistant',
-      '│ .gpt4 <سوال>     │ GPT-4 Assistant',
-      '│ .gemini <سوال>   │ Gemini AI',
-      '│ .font <متن>      │ تغییر فونت',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '',
-      '╭━━━〔 2. مدیریت گروه | GROUP 〕━━━╮',
-      '│ .kick @user      │ اخراج عضو',
-      '│ .add number      │ افزودن عضو',
-      '│ .promote @user   │ مدیر کردن',
-      '│ .demote @user    │ حذف مدیریت',
-      '│ .tagall          │ تگ همه اعضا',
-      '│ .hidetag         │ تگ مخفی اعضا',
-      '│ .groupinfo       │ اطلاعات گروه',
-      '│ .admins          │ فهرست مدیران',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '',
-      '╭━━━〔 3. امنیت گروه | SECURITY 〕━━━╮',
-      '│ .antilink warn/kick│ ضد لینک',
-      '│ .antilink off      │ خاموش‌کردن ضد لینک',
-      '│ .linkallow add/remove @عضو │ اجازه لینک',
-      '│ .antispam on/off   │ ضد اسپم',
-      '│ .antisticker on/off│ حذف همه استیکرها',
-      '│ .antibadsticker on/off │ استیکر خراب',
-      '│ .antibadvideo on/off   │ ویدیوی خراب',
-      '│ .antiinsult on/off │ ضد دشنام',
-      '│ .badword add واژه  │ افزودن واژه ممنوع',
-      '│ .badword remove واژه│ حذف واژه ممنوع',
-      '│ .badword remove    │ حذف واژه ممنوع',
-      '│ .welcome on/off    │ خوش‌آمدگویی',
-      '│ .goodbye on/off    │ پیام خروج',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '',
-      '╭━━━〔 4. تنظیمات | SETTINGS 〕━━━╮',
-      '│ .lang fa           │ زبان فارسی',
-      '│ .lang en           │ زبان انگلیسی',
-      '│ .mode public       │ حالت عمومی',
-      '│ .mode private      │ حالت خصوصی',
-      '│ .settings          │ وضعیت تنظیمات',
-      '│ .setwelcome <text> │ تنظیم پیام خوش‌آمد',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '',
-      '╭━━━〔 5. ربات و مالک | BOT & OWNER 〕━━━╮',
-      '│ .ping       │ آزمایش ربات',
-      '│ .alive      │ وضعیت ربات',
-      '│ .uptime     │ زمان فعالیت',
-      '│ .jid        │ شناسه گفتگو',
-      '│ .repo       │ مخزن ربات',
-      '│ .botname <name> │ نام ربات',
-      '│ .leave      │ خروج ربات از گروه',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '',
-      '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
-      '      RAHMAN-XMD | RAIS RAHMAN',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '          ENGLISH ONLY'
-    ].join('\n');
     const enMenu = [
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '       ✦ RAHMAN-XMD ✦',
@@ -639,7 +573,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '      RAHMAN-XMD | RAIS RAHMAN',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '          Persian | English'
+      '          ENGLISH ONLY'
     ].join('\n');
     const menuText = enMenu;
     const channelLabel = '🔗 View Official Channel';
