@@ -446,7 +446,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
         if (!key) throw new Error('GEMINI_API_KEY is not configured');
         const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(key), {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: 'Answer in both Persian (Dari) and English. Put the Persian answer first, then the English version. Keep both versions concise and accurate.' }] }, contents: [{ parts: [{ text: prompt }] }] })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error && data.error.message || 'Gemini request failed');
@@ -456,7 +456,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
         if (!key) throw new Error('OPENAI_API_KEY is not configured');
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-          body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }], max_tokens: 700 })
+          body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'system', content: 'Answer in both Persian (Dari) and English. Put the Persian answer first, then the English version. Keep both versions concise and accurate.' }, { role: 'user', content: prompt }], max_tokens: 900 })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error && data.error.message || 'OpenAI request failed');
@@ -1066,6 +1066,17 @@ async function handleMessage(socket, message, store, ownerId) {
     if (settings.antibadvideo && video && isMediaMetadataBroken(video, 'video/')) {
       await warnAndDelete('⚠️ هشدار ضد ویدیوی خراب: اطلاعات فایل ویدیو ناقص یا نامعتبر بود؛ پیام حذف شد.', '⚠️ Broken-video warning: Video media metadata was incomplete or invalid; the message was deleted.');
       return;
+    }
+    if (settings.antibadsticker && sticker && process.env.OPENAI_API_KEY) {
+      try {
+        const review = await inspectStickerWithAI(socket, message);
+        if (review.available && review.abusive) {
+          await warnAndDelete('⚠️ هشدار استیکر نامناسب: محتوای توهین‌آمیز شناسایی شد؛ استیکر حذف شد.', '⚠️ Abusive-sticker warning: Targeted abusive content was detected; the sticker was deleted.');
+          return;
+        }
+      } catch (reviewError) {
+        console.warn('AI sticker review failed; sticker was not removed by AI:', reviewError.message);
+      }
     }
     if (settings.antisticker && sticker) {
       await warnAndDelete('⚠️ هشدار ضد استیکر: ارسال استیکر در این گروه مجاز نیست؛ استیکر حذف شد.', '⚠️ Anti-sticker warning: Stickers are not allowed in this group; the sticker was deleted.');
