@@ -149,7 +149,7 @@ function isAdmin(metadata, jid) {
   });
   return Boolean(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
 }
-function bilingual(fa, en) { return en; }
+function bilingual(fa, en) { return [fa, en].filter(Boolean).join('\n'); }
 async function sendText(socket, jid, fa, en) {
   const footer = '📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
   await socket.sendMessage(jid, { text: bilingual(fa, en) + '\n\n' + footer });
@@ -208,13 +208,13 @@ function buildChannelMenuText() {
     '          ✦ RAHMAN-XMD ✦',
     '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
     'Prefix: .',
-    'English commands only. Persian commands are disabled.',
+    '🇦🇫 فرمان‌ها فقط انگلیسی هستند | Commands are English only.',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 AI & TOOLS 】',
+    '【 AI & TOOLS | هوش مصنوعی و ابزارها 】',
     '.ai text | .gpt text | .gemini text | .font text',
     '.fullpp | .delete (reply)',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 GROUP SECURITY 】',
+    '【 GROUP SECURITY | امنیت گروه 】',
     '.antilink on/off | .antilink warn | .antilink kick',
     '.antibot on/off | .antibot add/remove @member',
     '.antispam on/off | .antisticker on/off',
@@ -223,18 +223,19 @@ function buildChannelMenuText() {
     '.linkallow add/remove @member',
     '.badword add/remove word | .setwelcome text | .settings',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 GROUP MANAGEMENT 】',
+    '【 GROUP MANAGEMENT | مدیریت گروه 】',
     '.groupinfo | .admins | .tagall text | .hidetag text',
     '.promote @member | .demote @member | .k (reply to a member)',
     '.add number | .groupname name | .groupdesc text',
     '.linkgroup | .revoke | .mute | .unmute | .leave (owner)',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 BOT SETTINGS 】',
+    '【 BOT SETTINGS | تنظیمات ربات 】',
     '.lang en | .mode public/private | .botname name',
     '.setonline on/off | .ping | .alive | .uptime | .jid | .repo',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    'RAHMAN-XMD | Created by RAIS RAHMAN',
-    'Official channel:',
+    '🇦🇫 منوی ربات رحمان | 🇬🇧 RAHMAN-XMD BOT MENU',
+    '👑 Created by RAIS RAHMAN | ساخته شده توسط رئیس رحمان',
+    '📢 Official channel | کانال رسمی:',
     'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
   ].join('\n');
 }
@@ -1008,7 +1009,7 @@ async function handleMessage(socket, message, store, ownerId) {
     const video = mediaBody && mediaBody.videoMessage;
     const warnAndDelete = async (fa, en) => {
       await socket.sendMessage(jid, { delete: message.key });
-      await socket.sendMessage(jid, { text: (language === 'en' ? en : fa) + '\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+      await socket.sendMessage(jid, { text: fa + '\n' + en + '\n\n📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
     };
     const senderHasLinkPermission = isLinkAllowed(metadata, sender, settings.linkAllowedUsers);
     if (settings.antibadsticker && sticker && isMediaMetadataBroken(sticker, 'image/webp')) {
@@ -1035,9 +1036,9 @@ async function handleMessage(socket, message, store, ownerId) {
       const mode = settings.antiLinkMode || 'warn';
       if (mode === 'kick') {
         await socket.groupParticipantsUpdate(jid, [sender], 'remove');
-        await socket.sendMessage(jid, { text: '⛔ @' + String(sender).split('@')[0].split(':')[0] + ' ; posting links without admin permission is not allowed. You have been removed by RAHMAN-XMD.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⛔ ارسال لینک بدون اجازه مدیران ممنوع است؛ شما توسط RAHMAN-XMD از گروه حذف شدید.\n⛔ Posting links without admin permission is not allowed. You have been removed by RAHMAN-XMD.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       } else {
-        await socket.sendMessage(jid, { text: '⚠️ Warning @' + String(sender).split('@')[0].split(':')[0] + ': Posting links without admin permission is not allowed. Your message was deleted. Warning mode does not remove you.\n\n⚠️ Warning: Links without admin permission are prohibited. Your message was deleted; warning mode does not remove you.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⚠️ هشدار @' + String(sender).split('@')[0].split(':')[0] + ': ارسال لینک بدون اجازه مدیران ممنوع است. پیام شما حذف شد؛ در حالت هشدار از گروه اخراج نمی‌شوید.\n⚠️ Warning: Posting links without admin permission is not allowed. Your message was deleted; warning mode does not remove you.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       }
       return;
     }
