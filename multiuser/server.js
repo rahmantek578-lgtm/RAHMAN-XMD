@@ -249,25 +249,30 @@ app.get('/api/admin/overview', async (req, res) => {
 });
 app.get('/api/admin/groups', async (req, res) => {
   if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
-  const entry = sockets.get(req.owner.id);
-  if (!entry || !entry.socket || !entry.socket.user) return res.status(409).json({ message: 'Connect the owner WhatsApp account first.' });
+  if (!sockets.size) return res.status(409).json({ message: 'No WhatsApp accounts are connected.' });
   try {
-    const socket = entry.socket;
-    const groups = await socket.groupFetchAllParticipating();
-    const botJid = jidNormalizedUser(socket.user.id);
     const result = [];
-    for (const [jid, group] of Object.entries(groups || {})) {
-      if (!jid.endsWith('@g.us')) continue;
-      const settings = await store.getGroupSettings(req.owner.id, jid);
-      let botIsAdmin = false;
-      try {
-        const metadata = await socket.groupMetadata(jid);
-        const bot = (metadata.participants || []).find(p => jidNormalizedUser(p.id || p.jid) === botJid);
-        botIsAdmin = Boolean(bot && (bot.admin === 'admin' || bot.admin === 'superadmin'));
-      } catch (_) {}
-      result.push({ jid, name: String(group.subject || jid).slice(0, 100), botIsAdmin, autoAds: Boolean(settings.autoAds) });
+    for (const [accountId, entry] of sockets.entries()) {
+      const socket = entry && entry.socket;
+      if (!socket || !socket.user) continue;
+      const groups = await socket.groupFetchAllParticipating();
+      const botJid = jidNormalizedUser(socket.user.id);
+      const user = await store.getUser(accountId);
+      const phone = String(user && user.phone || '');
+      const accountLabel = phone ? phone.slice(0, 3) + '••••' + phone.slice(-2) : 'Connected account';
+      for (const [jid, group] of Object.entries(groups || {})) {
+        if (!jid.endsWith('@g.us')) continue;
+        const settings = await store.getGroupSettings(accountId, jid);
+        let botIsAdmin = false;
+        try {
+          const metadata = await socket.groupMetadata(jid);
+          const bot = (metadata.participants || []).find(p => jidNormalizedUser(p.id || p.jid) === botJid);
+          botIsAdmin = Boolean(bot && (bot.admin === 'admin' || bot.admin === 'superadmin'));
+        } catch (_) {}
+        result.push({ ownerId: accountId, accountLabel, jid, name: String(group.subject || jid).slice(0, 100), botIsAdmin, autoAds: Boolean(settings.autoAds) });
+      }
     }
-    result.sort((a, b) => a.name.localeCompare(b.name));
+    result.sort((a, b) => a.accountLabel.localeCompare(b.accountLabel) || a.name.localeCompare(b.name));
     res.set('Cache-Control', 'no-store');
     res.json({ groups: result });
   } catch (error) {
@@ -278,6 +283,7 @@ app.get('/api/admin/groups', async (req, res) => {
 app.post('/api/admin/ads/group', async (req, res) => {
   if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
   const jid = String(req.body && req.body.jid || '');
+  const accountId = String(req.body && req.body.ownerId || '');
   const enabled = req.body && req.body.enabled;
   if (!/^\d+-\d+@g\.us$/.test(jid) || typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid group setting.' });
   const entry = sockets.get(req.owner.id);
@@ -289,9 +295,9 @@ app.post('/api/admin/ads/group', async (req, res) => {
     const botJid = jidNormalizedUser(entry.socket.user.id);
     const bot = (metadata.participants || []).find(p => jidNormalizedUser(p.id || p.jid) === botJid);
     if (!bot || (bot.admin !== 'admin' && bot.admin !== 'superadmin')) return res.status(403).json({ message: 'RAHMAN-XMD must be a group admin.' });
-    const settings = await store.getGroupSettings(req.owner.id, jid);
+    const settings = await store.getGroupSettings(accountId, jid);
     settings.autoAds = enabled;
-    await store.setGroupSettings(req.owner.id, jid, settings);
+    await store.setGroupSettings(accountId, jid, settings);
     res.set('Cache-Control', 'no-store');
     res.json({ jid, autoAds: enabled });
   } catch (error) {
