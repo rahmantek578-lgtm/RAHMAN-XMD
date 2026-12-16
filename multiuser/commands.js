@@ -3,6 +3,28 @@
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const recentMessages = new Map();
 const PREFIX = '.';
+
+// Persian command aliases. English commands remain fully supported.
+const PERSIAN_COMMAND_ALIASES = {
+  'منو': 'menu', 'راهنما': 'menu', 'ضدلینک': 'antilink',
+  'ضداسپم': 'antispam', 'ضداسپیکر': 'antisticker',
+  'ضداستیکر': 'antisticker', 'ضداستیکرخراب': 'antibadsticker',
+  'ضدویدیویخراب': 'antibadvideo', 'ضدتوهین': 'antiinsult',
+  'ضددشنام': 'antiinsult', 'خوشامد': 'welcome',
+  'خوشآمد': 'welcome', 'خداحافظی': 'goodbye',
+  'تنظیمات': 'settings', 'وضعیت': 'settings',
+  'مدیران': 'admins', 'اطلاعاتگروه': 'groupinfo',
+  'اخراج': 'kick', 'افزودن': 'add', 'ارتقا': 'promote',
+  'عزل': 'demote', 'سکوت': 'mute', 'لغوسکوت': 'unmute',
+  'لینکگروه': 'linkgroup', 'ابطاللینک': 'revoke',
+  'اجازهلینک': 'linkallow', 'واژه': 'badword'
+};
+const PERSIAN_ARGUMENT_ALIASES = {
+  'فعال': 'on', 'روشن': 'on', 'خاموش': 'off', 'غیرفعال': 'off',
+  'هشدار': 'warn', 'اخراج': 'kick', 'افزودن': 'add',
+  'حذف': 'remove', 'برداشتن': 'remove', 'فارسی': 'fa', 'انگلیسی': 'en',
+  'عمومی': 'public', 'خصوصی': 'private'
+};
 const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|io|co|me|info|biz|app|dev|xyz|site|online|store|pk|af|uk|us|de|ru|ir|in|tv|gg|ly|to)\b)/i;
 
 function getText(message) {
@@ -197,9 +219,16 @@ function buildChannelMenuText() {
     '◇ .delete — حذف پیام با پاسخ',
     '━━━━━━━━━━━━━━━━━━━━',
     '【 GROUP & SECURITY 】',
-    '◇ .antilink on/off — فعال/خاموش',
-    '◇ .antilink warn — هشدار لینک',
-    '◇ .antilink kick — اخراج فرستنده لینک',
+    '◇ .antilink on/off یا .ضدلینک فعال/خاموش — فعال/خاموش',
+    '◇ .antilink warn یا .ضدلینک هشدار — هشدار لینک',
+    '◇ .antilink kick یا .ضدلینک اخراج — اخراج فرستنده لینک',
+    '◇ .ضداسپم فعال/خاموش — ضد اسپم',
+    '◇ .ضداستیکر فعال/خاموش — حذف استیکرها',
+    '◇ .ضداستیکرخراب فعال/خاموش — فیلتر استیکر خراب',
+    '◇ .ضدویدیویخراب فعال/خاموش — فیلتر ویدیوی خراب',
+    '◇ .ضدتوهین فعال/خاموش — فیلتر واژه ممنوع',
+    '◇ .خوشامد فعال/خاموش — خوش‌آمدگویی',
+    '◇ .خداحافظی فعال/خاموش — پیام خروج',
     '◇ .antilink off — خاموش‌کردن ضد لینک',
     '◇ .linkallow add/remove @کاربر — اجازه لینک',
     '◇ .antispam on/off — ضد اسپم',
@@ -255,6 +284,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   const rawCommand = parsed[1];
   const args = (parsed[2] || '').trim() ? parsed[2].trim().split(/\s+/) : [];
   let command = (rawCommand || '').toLowerCase();
+  command = PERSIAN_COMMAND_ALIASES[command] || command;
+  // Translate Persian action words while preserving the remaining user text.
+  const normalizedArgs = args.map((arg, index) =>
+    PERSIAN_ARGUMENT_ALIASES[arg.toLowerCase()] || arg
+  );
+  args.splice(0, args.length, ...normalizedArgs);
   // .m is a short alias for the public command menu.
   if (command === 'm') command = 'menu';
   if (command === 'link') command = 'linkgroup';
