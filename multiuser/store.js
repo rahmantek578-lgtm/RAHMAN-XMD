@@ -141,14 +141,17 @@ async function writeRecord(userId, key, value) {
 }
 async function getGroupSettings(ownerId, groupJid) {
   const r = await pool.query('SELECT settings FROM rahman_group_settings_v2 WHERE owner_id = $1 AND group_jid = $2', [ownerId, groupJid]);
-  return Object.assign({ antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
+  return Object.assign({ antilink: false, antiLinkMode: 'warn', linkAllowedUsers: [], antispam: false, antisticker: false, antibadsticker: false, antibadvideo: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', language: 'fa' }, r.rows[0] ? r.rows[0].settings : {});
 }
 async function setGroupSettings(ownerId, groupJid, settings) {
   const safe = {
     antilink: Boolean(settings.antilink),
     antiLinkMode: settings.antiLinkMode === 'kick' ? 'kick' : 'warn',
+    linkAllowedUsers: Array.isArray(settings.linkAllowedUsers) ? [...new Set(settings.linkAllowedUsers.map(value => String(value).trim().toLowerCase()).filter(value => value.length > 5 && value.length <= 120))].slice(0, 100) : [],
     antispam: Boolean(settings.antispam),
     antisticker: Boolean(settings.antisticker),
+    antibadsticker: Boolean(settings.antibadsticker),
+    antibadvideo: Boolean(settings.antibadvideo),
     antiinsult: Boolean(settings.antiinsult),
     blockedWords: Array.isArray(settings.blockedWords) ? settings.blockedWords.map(word => String(word).slice(0, 40)).filter(Boolean).slice(0, 50) : [],
     welcome: Boolean(settings.welcome),
