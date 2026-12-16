@@ -403,3 +403,11 @@ test('advertising control commands are no longer available in WhatsApp', async (
   await emitMessage(h, '.rahmanad on', true, '12345@g.us');
   assert.equal(h.sent.length, 0);
 });
+
+
+test('sticker command explains how to use it when no image is attached or quoted', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.sticker');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /Reply to a regular image/);
+});
