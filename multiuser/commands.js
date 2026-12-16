@@ -5,30 +5,9 @@ const recentMessages = new Map();
 const antiBotTimers = new Map();
 const PREFIX = '.';
 
-// Persian command aliases. English commands remain fully supported.
-const PERSIAN_COMMAND_ALIASES = {
-  'منو': 'menu', 'راهنما': 'menu', 'زنده': 'alive', 'زمانفعالیت': 'uptime',
-  'پینگ': 'ping', 'مخزن': 'repo', 'شناسه': 'jid', 'مدیران': 'admins',
-  'اطلاعاتگروه': 'groupinfo', 'تگهمه': 'tagall', 'تگمخفی': 'hidetag',
-  'اخراج': 'kick', 'افزودن': 'add', 'ارتقا': 'promote', 'عزل': 'demote',
-  'سکوت': 'mute', 'لغوسکوت': 'unmute', 'لینکگروه': 'linkgroup',
-  'ابطاللینک': 'revoke', 'ترکگروه': 'leave', 'نامگروه': 'groupname',
-  'توضیحاتگروه': 'groupdesc', 'تنظیمات': 'settings', 'وضعیت': 'settings',
-  'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
-  'ضداستیکرخراب': 'antibadsticker', 'ضدویدیویخراب': 'antibadvideo',
-  'ضدتوهین': 'antiinsult', 'ضددشنام': 'antiinsult', 'ضدربات': 'antibot', 'خوشامد': 'welcome',
-  'خوشآمد': 'welcome', 'خداحافظی': 'goodbye', 'اجازهلینک': 'linkallow',
-  'واژه': 'badword', 'زبان': 'lang', 'حالت': 'mode', 'نامربات': 'botname',
-  'وضعیتآنلاین': 'setonline', 'تنظیمخوشامد': 'setwelcome',
-  'فونت': 'font', 'هوش': 'ai', 'جمینای': 'gemini', 'عکسپروفایل': 'fullpp',
-  'حذفپیام': 'delete'
-};
-const PERSIAN_ARGUMENT_ALIASES = {
-  'فعال': 'on', 'روشن': 'on', 'خاموش': 'off', 'غیرفعال': 'off',
-  'هشدار': 'warn', 'اخراج': 'kick', 'افزودن': 'add',
-  'حذف': 'remove', 'برداشتن': 'remove', 'فارسی': 'fa', 'انگلیسی': 'en',
-  'عمومی': 'public', 'خصوصی': 'private'
-};
+// Persian command aliases are disabled; English commands only.
+const PERSIAN_COMMAND_ALIASES = Object.freeze({});
+const PERSIAN_ARGUMENT_ALIASES = Object.freeze({});
 const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|io|co|me|info|biz|app|dev|xyz|site|online|store|pk|af|uk|us|de|ru|ir|in|tv|gg|ly|to)\b)/i;
 
 function getText(message) {
@@ -161,19 +140,15 @@ function isAdmin(metadata, jid) {
   });
   return Boolean(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
 }
-function bilingual(fa, en, language) {
-  return language === 'en' ? en : fa;
-}
-async function sendText(socket, jid, fa, en, language) {
-  const footer = language === 'en'
-    ? '📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-    : '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
-  await socket.sendMessage(jid, { text: bilingual(fa, en, language) + '\n\n' + footer });
+function bilingual(fa, en) { return en; }
+async function sendText(socket, jid, fa, en) {
+  const footer = '📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+  await socket.sendMessage(jid, { text: bilingual(fa, en) + '\n\n' + footer });
 }
 
 
 const NO_ARGUMENT_COMMANDS = new Set([
-  'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help', 'راهنما',
+  'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
   'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'admins', 'mute',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings',
   'promote', 'demote', 'kick'
@@ -202,7 +177,7 @@ function validCommandInvocation(command, args, message) {
   if (command === 'add') return mentions.length > 0 || (args.length === 1 && /^\d{8,15}$/.test(args[0]));
   if (command === 'groupname') return value.length > 0 && value.length <= 100;
   if (command === 'groupdesc') return value.length > 0 && value.length <= 500;
-  if (command === 'lang') return args.length === 1 && ['fa', 'en'].includes(args[0].toLowerCase());
+  if (command === 'lang') return args.length === 1 && args[0].toLowerCase() === 'en';
   if (command === 'badword') {
     const action = (args[0] || '').toLowerCase();
     const word = args.slice(1).join(' ').trim();
@@ -222,65 +197,36 @@ function buildChannelMenuText() {
     '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
     '          ✦ RAHMAN-XMD ✦',
     '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-    'پیشوند / Prefix: .',
-    'هر فرمان فارسی و انگلیسی قابل استفاده است / Persian & English commands are supported',
+    'Prefix: .',
+    'English commands only. Persian commands are disabled.',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 هوش مصنوعی و ابزارها | AI & TOOLS 】',
-    'فارسی: .هوش متن | English: .ai text',
-    'فارسی: .جمینای متن | English: .gemini text',
-    'فارسی: .فونت متن | English: .font text',
-    'فارسی: .عکسپروفایل | English: .fullpp',
-    'فارسی: .حذفپیام | English: .delete (reply)',
+    '【 AI & TOOLS 】',
+    '.ai text | .gpt text | .gemini text | .font text',
+    '.fullpp | .delete (reply)',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 امنیت گروه | GROUP SECURITY 】',
-    'فارسی: .ضدلینک فعال/غیرفعال | English: .antilink on/off',
-    'فارسی: .ضدلینک هشدار | English: .antilink warn',
-    'فارسی: .ضدلینک اخراج | English: .antilink kick',
-    'فارسی: .ضدربات فعال/غیرفعال | English: .antibot on/off',
-    'فارسی: .ضدربات افزودن @عضو / حذف @عضو | English: .antibot add/remove @member',
-    'فارسی: .ضداسپم فعال/غیرفعال | English: .antispam on/off',
-    'فارسی: .ضداستیکر فعال/غیرفعال | English: .antisticker on/off',
-    'فارسی: .ضداستیکرخراب فعال/غیرفعال | English: .antibadsticker on/off',
-    'فارسی: .ضدویدیویخراب فعال/غیرفعال | English: .antibadvideo on/off',
-    'فارسی: .ضدتوهین فعال/غیرفعال | English: .antiinsult on/off',
-    'فارسی: .خوشامد فعال/غیرفعال | English: .welcome on/off',
-    'فارسی: .خداحافظی فعال/غیرفعال | English: .goodbye on/off',
-    'فارسی: .اجازهلینک افزودن/حذف @عضو | English: .linkallow add/remove @member',
-    'فارسی: .واژه افزودن/حذف واژه | English: .badword add/remove word',
-    'فارسی: .تنظیمخوشامد متن | English: .setwelcome text',
-    'فارسی: .تنظیمات | English: .settings',
+    '【 GROUP SECURITY 】',
+    '.antilink on/off | .antilink warn | .antilink kick',
+    '.antibot on/off | .antibot add/remove @member',
+    '.antispam on/off | .antisticker on/off',
+    '.antibadsticker on/off | .antibadvideo on/off',
+    '.antiinsult on/off | .welcome on/off | .goodbye on/off',
+    '.linkallow add/remove @member',
+    '.badword add/remove word | .setwelcome text | .settings',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 مدیریت گروه | GROUP MANAGEMENT 】',
-    'فارسی: .اطلاعاتگروه | English: .groupinfo',
-    'فارسی: .مدیران | English: .admins',
-    'فارسی: .تگهمه متن | English: .tagall text',
-    'فارسی: .تگمخفی متن | English: .hidetag text',
-    'فارسی: .ارتقا @عضو | English: .promote @member',
-    'فارسی: .عزل @عضو | English: .demote @member',
-    'فارسی: .اخراج @عضو | English: .kick @member',
-    'فارسی: .افزودن شماره | English: .add number',
-    'فارسی: .نامگروه نام | English: .groupname name',
-    'فارسی: .توضیحاتگروه متن | English: .groupdesc text',
-    'فارسی: .لینکگروه | English: .linkgroup',
-    'فارسی: .ابطاللینک | English: .revoke',
-    'فارسی: .سکوت / .لغوسکوت | English: .mute / .unmute',
-    'فارسی: .ترکگروه | English: .leave (owner)',
+    '【 GROUP MANAGEMENT 】',
+    '.groupinfo | .admins | .tagall text | .hidetag text',
+    '.promote @member | .demote @member | .kick @member',
+    '.add number | .groupname name | .groupdesc text',
+    '.linkgroup | .revoke | .mute | .unmute | .leave (owner)',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 تنظیمات ربات | BOT SETTINGS 】',
-    'فارسی: .زبان فارسی/انگلیسی | English: .lang fa/en',
-    'فارسی: .حالت عمومی/خصوصی | English: .mode public/private',
-    'فارسی: .نامربات نام | English: .botname name',
-    'فارسی: .وضعیتآنلاین فعال/غیرفعال | English: .setonline on/off',
-    'فارسی: .پینگ | English: .ping',
-    'فارسی: .زنده | English: .alive',
-    'فارسی: .زمانفعالیت | English: .uptime',
-    'فارسی: .شناسه | English: .jid',
-    'فارسی: .مخزن | English: .repo',
+    '【 BOT SETTINGS 】',
+    '.lang en | .mode public/private | .botname name',
+    '.setonline on/off | .ping | .alive | .uptime | .jid | .repo',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     'RAHMAN-XMD | Created by RAIS RAHMAN',
-    '📢 کانال رسمی / Official channel:',
+    'Official channel:',
     'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-  ].join('\n');
+  ].join('\\n');
 }
 
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
@@ -325,7 +271,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     'lang', 'badword', 'antilink', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
-  const language = settings.language === 'en' ? 'en' : 'fa';
+  const language = 'en';
   let metadata = null;
   let senderAdmin = false;
   const ensureAdmin = async () => {
@@ -554,7 +500,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     await sendText(socket, jid, '✅ پیام حذف شد.', '✅ Message deleted.', language);
     return true;
   }
-  if (['menu', 'help', 'راهنما'].includes(command)) {
+  if (['menu', 'help'].includes(command)) {
     const total = Math.floor(process.uptime());
     const days = Math.floor(total / 86400);
     const hours = Math.floor((total % 86400) / 3600);
@@ -626,7 +572,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '      RAHMAN-XMD | RAIS RAHMAN',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      '          Persian | English'
+      '          ENGLISH ONLY'
     ].join('\n');
     const enMenu = [
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
@@ -658,6 +604,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '│ .antilink warn/kick│ Anti-link',
       '│ .antilink off      │ Disable anti-link',
       '│ .linkallow add/remove @member │ Link allowlist',
+      '│ .antibot on/off    │ Anti-Bot protection',
+      '│ .antibot add/remove @member │ Manage monitored accounts',
       '│ .antispam on/off   │ Anti-spam',
       '│ .antisticker on/off│ Remove all stickers',
       '│ .antibadsticker on/off │ Broken stickers',
@@ -671,8 +619,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 4. SETTINGS 〕━━━╮',
-      '│ .lang fa           │ Persian language',
-      '│ .lang en           │ English language',
+      '│ .lang en           │ English only',
       '│ .mode public       │ Public mode',
       '│ .mode private      │ Private mode',
       '│ .settings          │ View settings',
@@ -694,8 +641,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '          Persian | English'
     ].join('\n');
-    const menuText = language === 'en' ? enMenu : faMenu;
-    const channelLabel = language === 'en' ? '🔗 View Channel | مشاهده کانال' : '🔗 مشاهده کانال | View Channel';
+    const menuText = enMenu;
+    const channelLabel = '🔗 View Official Channel';
     await socket.sendMessage(jid, {
       text: menuText + '\n\n━━━━━━━━━━━━━━━━━━━━\n' + channelLabel +
         '\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
@@ -942,13 +889,13 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       return true;
     }
     const selected = (args[0] || '').toLowerCase();
-    if (!['fa', 'en'].includes(selected)) {
-      await sendText(socket, jid, 'روش استفاده: .lang fa یا .lang en', 'Usage: .lang fa or .lang en', language);
+    if (selected !== 'en') {
+      await sendText(socket, jid, 'English is the only supported bot language. Use .lang en.', 'English is the only supported bot language. Use .lang en.', language);
       return true;
     }
-    settings.language = selected;
+    settings.language = 'en';
     await saveSettings(jid, settings);
-    await sendText(socket, jid, selected === 'fa' ? '✅ زبان فارسی فعال شد.' : '✅ English enabled.', selected === 'fa' ? '✅ زبان فارسی فعال شد.' : '✅ English enabled.', selected);
+    await sendText(socket, jid, '✅ English enabled.', '✅ English enabled.', 'en');
     return true;
   }
   if (command === 'badword') {
@@ -1059,9 +1006,7 @@ async function handleMessage(socket, message, store, ownerId) {
     if (!botIsAdmin) {
       console.warn('Group moderation skipped: bot admin identity did not match group participant metadata.');
       if (settings.antibot && (settings.antiBotUsers || []).map(normalizeJid).includes(normalizeJid(sender)) && !isAdmin(metadata, sender)) {
-        const warning = settings.language === 'en'
-          ? '⚠️ Anti-Bot warning: This account was identified by a group admin. RAHMAN-XMD is not a group admin, so it cannot remove this account.'
-          : '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه مشخص شده است؛ اما رحمان ایکس ام دی مدیر گروه نیست و اجازه اخراج ندارد.';
+        const warning = '⚠️ Anti-Bot warning: This account was identified by a group admin. RAHMAN-XMD is not a group admin, so it cannot remove this account.';
         await socket.sendMessage(jid, { text: warning + '\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
       }
       return;
@@ -1070,14 +1015,12 @@ async function handleMessage(socket, message, store, ownerId) {
     // Never moderate group admins: their links and messages are exempt.
     if (isAdmin(metadata, sender)) return;
 
-    const language = settings.language === 'en' ? 'en' : 'fa';
+    const language = 'en';
     const antiBotUsers = new Set((settings.antiBotUsers || []).map(normalizeJid));
     if (settings.antibot && antiBotUsers.has(normalizeJid(sender))) {
       const timerKey = jid + ':' + normalizeJid(sender);
       if (!antiBotTimers.has(timerKey)) {
-        await socket.sendMessage(jid, { text: (language === 'en'
-          ? '⚠️ Anti-Bot warning: This account was identified by a group admin for review. It will be removed in 30 seconds if it remains in the group.'
-          : '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه برای بررسی مشخص شده است. اگر تا ۳۰ ثانیه دیگر در گروه بماند، اخراج می‌شود.') + '\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⚠️ Anti-Bot warning: This account was identified by a group admin for review. It will be removed in 30 seconds if it remains in the group.\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
         const timer = setTimeout(async () => {
           antiBotTimers.delete(timerKey);
           try {
@@ -1088,7 +1031,7 @@ async function handleMessage(socket, message, store, ownerId) {
             const targetStillPresent = (fresh.participants || []).some(p => [...jidAliases(p)].some(alias => alias === normalizeJid(sender)));
             if (!targetStillPresent || !botNowAdmin || isAdmin(fresh, sender)) return;
             await socket.groupParticipantsUpdate(jid, [sender], 'remove');
-            await socket.sendMessage(jid, { text: (language === 'en' ? '⛔ The account identified by the group admin was removed after the warning.' : '⛔ حسابی که مدیر گروه برای بررسی مشخص کرده بود، پس از هشدار از گروه اخراج شد.') });
+            await socket.sendMessage(jid, { text: '⛔ The account identified by the group admin was removed after the warning.' });
           } catch (error) {
             console.error('Anti-Bot removal failed:', error.message);
           }
@@ -1102,7 +1045,7 @@ async function handleMessage(socket, message, store, ownerId) {
     const sticker = getStickerMessage(message);
     const mediaBody = getUnwrappedMessageBody(message);
     const video = mediaBody && mediaBody.videoMessage;
-    const language = settings.language === 'en' ? 'en' : 'fa';
+    const language = 'en';
     const warnAndDelete = async (fa, en) => {
       await socket.sendMessage(jid, { delete: message.key });
       await socket.sendMessage(jid, { text: (language === 'en' ? en : fa) + '\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
@@ -1174,7 +1117,7 @@ function attach(socket, store, ownerId) {
       if (action !== 'add' && action !== 'remove') return;
       const enabled = action === 'add' ? settings.welcome : settings.goodbye;
       if (!enabled) return;
-      const language = settings.language === 'en' ? 'en' : 'fa';
+      const language = 'en';
       for (const participant of event.participants || []) {
         await sendText(socket, event.id,
           action === 'add' ? (settings.welcomeText || 'خوش آمدی به گروه 🌟') : 'یکی از اعضا گروه را ترک کرد.',
