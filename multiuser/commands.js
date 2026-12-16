@@ -96,14 +96,23 @@ async function inspectStickerWithAI(socket, message) {
   return { available: true, abusive: result.abusive === true && result.confidence === 'high' };
 }
 
-function getMentions(message) {
-  const body = message && message.message;
-  const info = body && (
+function getMessageContextInfo(message) {
+  const body = getUnwrappedMessageBody(message);
+  return body && (
     body.extendedTextMessage && body.extendedTextMessage.contextInfo ||
     body.imageMessage && body.imageMessage.contextInfo ||
-    body.videoMessage && body.videoMessage.contextInfo
-  );
+    body.videoMessage && body.videoMessage.contextInfo ||
+    body.documentMessage && body.documentMessage.contextInfo
+  ) || null;
+}
+function getMentions(message) {
+  const info = getMessageContextInfo(message);
   return info && Array.isArray(info.mentionedJid) ? info.mentionedJid : [];
+}
+function getQuotedParticipant(message) {
+  const info = getMessageContextInfo(message);
+  const participant = info && info.participant;
+  return participant ? normalizeJid(participant) : '';
 }
 function normalizeJid(jid) {
   return String(jid || '').trim().toLowerCase().replace(/:\d+(?=@)/, '');
@@ -157,10 +166,11 @@ const NO_ARGUMENT_COMMANDS = new Set([
 function validCommandInvocation(command, args, message) {
   const value = args.join(' ').trim();
   const mentions = getMentions(message);
-  if (['promote', 'demote', 'kick'].includes(command)) {
+  if (['promote', 'demote'].includes(command)) {
     // WhatsApp @mentions appear both in message text and contextInfo.
     return mentions.length > 0 && args.every(arg => /^@?[0-9A-Za-z._+-]+$/.test(arg));
   }
+  if (command === 'kick') return args.length === 0 && Boolean(getQuotedParticipant(message));
   if (NO_ARGUMENT_COMMANDS.has(command)) {
     return args.length === 0;
   }
@@ -215,7 +225,7 @@ function buildChannelMenuText() {
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 GROUP MANAGEMENT 】',
     '.groupinfo | .admins | .tagall text | .hidetag text',
-    '.promote @member | .demote @member | .kick @member',
+    '.promote @member | .demote @member | .k (reply to a member)',
     '.add number | .groupname name | .groupdesc text',
     '.linkgroup | .revoke | .mute | .unmute | .leave (owner)',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
@@ -256,6 +266,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
   }
   // .m is a short alias for the public command menu.
   if (command === 'm') command = 'menu';
+  if (command === 'k') command = 'kick';
   if (command === 'link') command = 'linkgroup';
   if (command === 'ginfo') command = 'groupinfo';
   if (command === 'del') command = 'delete';
@@ -640,14 +651,30 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       await sendText(socket, jid, '❌ ابتدا ربات را مدیر گروه کنید.', '❌ Make the bot a group admin first.', language);
       return true;
     }
-    let targets = getMentions(message);
+    let targets = command === 'kick'
+      ? [getQuotedParticipant(message)].filter(Boolean)
+      : getMentions(message);
     if (!targets.length && command === 'add') {
       const number = (args[0] || '').replace(/\D/g, '');
       if (/^\d{8,15}$/.test(number)) targets = [number + '@s.whatsapp.net'];
     }
     if (!targets.length) {
-      await sendText(socket, jid, 'کاربر را با @ تگ کنید. برای افزودن، شماره با کد کشور را بنویسید.', 'Mention a user with @. For add, provide a phone number with country code.', language);
+      await sendText(socket, jid, 'روی پیام عضو ریپلای کنید و .k را بفرستید. برای افزودن، شماره با کد کشور را بنویسید.', 'Reply to a member\'s message and send .k. For add, provide a phone number with country code.', language);
       return true;
+    }
+    if (command === 'kick') {
+      const target = targets[0];
+      if (isAdmin(metadata, target)) {
+        await sendText(socket, jid, '❌ این دستور فقط برای اخراج اعضای عادی است؛ ادمین‌های گروه قابل اخراج نیستند.', '❌ This command only removes regular members. Group admins cannot be removed with .k.', language);
+        return true;
+      }
+      const exists = (metadata.participants || []).some(participant =>
+        [...jidAliases(participant)].includes(normalizeJid(target))
+      );
+      if (!exists) {
+        await sendText(socket, jid, '❌ عضو موردنظر در این گروه پیدا نشد.', '❌ The replied member was not found in this group.', language);
+        return true;
+      }
     }
     const action = command === 'kick' ? 'remove' : command;
     await socket.groupParticipantsUpdate(jid, targets, action);
