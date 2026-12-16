@@ -141,7 +141,7 @@ async function writeRecord(userId, key, value) {
 }
 async function getGroupSettings(ownerId, groupJid) {
   const r = await pool.query('SELECT settings FROM rahman_group_settings_v2 WHERE owner_id = $1 AND group_jid = $2', [ownerId, groupJid]);
-  return Object.assign({ antilink: false, antiLinkMode: 'warn', linkAllowedUsers: [], antibot: false, antiBotUsers: [], antispam: false, antisticker: false, antibadsticker: false, antibadvideo: false, antiinsult: false, blockedWords: [], warningCounts: {}, welcome: false, goodbye: false, welcomeText: '', language: 'bilingual' }, r.rows[0] ? r.rows[0].settings : {});
+  return Object.assign({ antilink: false, antiLinkMode: 'warn', linkAllowedUsers: [], antibot: false, antiBotUsers: [], antispam: false, antisticker: false, antibadsticker: false, antibadvideo: false, antiinsult: false, blockedWords: [], warningCounts: {}, welcome: false, goodbye: false, welcomeText: '', autoAds: false, language: 'bilingual' }, r.rows[0] ? r.rows[0].settings : {});
 }
 async function setGroupSettings(ownerId, groupJid, settings) {
   const safe = {
@@ -160,6 +160,7 @@ async function setGroupSettings(ownerId, groupJid, settings) {
     welcome: Boolean(settings.welcome),
     goodbye: Boolean(settings.goodbye),
     welcomeText: typeof settings.welcomeText === 'string' ? settings.welcomeText.slice(0, 500) : '',
+    autoAds: Boolean(settings.autoAds),
     language: settings.language === 'en' ? 'en' : 'fa'
   };
   await pool.query(
@@ -167,6 +168,10 @@ async function setGroupSettings(ownerId, groupJid, settings) {
     'ON CONFLICT (owner_id, group_jid) DO UPDATE SET settings = EXCLUDED.settings, updated_at = NOW()',
     [ownerId, groupJid, JSON.stringify(safe)]
   );
+}
+async function listAdEnabledGroups(ownerId) {
+  const r = await pool.query("SELECT group_jid FROM rahman_group_settings_v2 WHERE owner_id = $1 AND settings->>'autoAds' = 'true'", [ownerId]);
+  return r.rows.map(row => row.group_jid);
 }
 async function setChannelMenu(message) {
   if (!message || !message.key || !message.message ||
@@ -192,6 +197,14 @@ async function getBotMode() {
 async function setBotMode(mode) {
   if (!['public', 'private'].includes(mode)) throw new Error('Invalid bot mode.');
   await pool.query("INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('mode', $1::jsonb) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()", [JSON.stringify({ mode })]);
+}
+async function getAutoAdsEnabled() {
+  const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'auto_ads_enabled'");
+  return Boolean(r.rowCount && r.rows[0].config_value && r.rows[0].config_value.enabled === true);
+}
+async function setAutoAdsEnabled(enabled) {
+  if (typeof enabled !== 'boolean') throw new Error('Auto-ad setting must be boolean.');
+  await pool.query("INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('auto_ads_enabled', $1::jsonb) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()", [JSON.stringify({ enabled })]);
 }
 async function getAdminOverview() {
   const r = await pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'connected')::int AS connected FROM rahman_multi_users");
@@ -246,4 +259,4 @@ function makeAuthState(userId, initAuthCreds) {
     return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
   })();
 }
-module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, getBotMode, setBotMode, setChannelMenu, getChannelMenu, getAdminOverview };
+module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
