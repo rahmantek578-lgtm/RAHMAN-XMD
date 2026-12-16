@@ -226,7 +226,7 @@ function buildChannelMenuText() {
     'RAHMAN-XMD | Created by RAIS RAHMAN',
     'Official channel:',
     'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-  ].join('\\n');
+  ].join('\n');
 }
 
 async function handleCommand(socket, message, settings, saveSettings, store, isOwner) {
@@ -304,7 +304,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
           await sendText(socket, jid, 'روش استفاده: .channelpost متن اطلاعیه (حداکثر ۱۵۰۰ حرف)', 'Usage: .channelpost announcement (up to 1500 characters)', language);
           return true;
         }
-        await socket.sendMessage(channelJid, { text: '📢 اطلاعیه رسمی RAHMAN-XMD | Official announcement\\n\\n' + announcement });
+        await socket.sendMessage(channelJid, { text: '📢 RAHMAN-XMD Official Announcement\\n\\n' + announcement });
       }
       await sendText(socket, jid, '✅ پست در کانال ارسال شد.', '✅ The post was published to the channel.', language);
     } catch (error) {
@@ -467,7 +467,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const normal = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     const bold = '𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵';
     const styled = Array.from(value, char => { const index = normal.indexOf(char); return index < 0 ? char : Array.from(bold)[index]; }).join('');
-    await socket.sendMessage(jid, { text: styled + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
+    await socket.sendMessage(jid, { text: styled + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     return true;
   }
   if (command === 'fullpp') {
@@ -475,7 +475,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     try {
       if (typeof socket.profilePictureUrl !== 'function') throw new Error('Profile picture lookup unavailable');
       const url = await socket.profilePictureUrl(target, 'image');
-      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-XMD | Profile photo\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
+      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ RAHMAN-XMD | Profile photo\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     } catch {
       await sendText(socket, jid, '❌ عکس پروفایل در دسترس نیست یا کاربر عکس عمومی ندارد.', '❌ Profile photo is unavailable or not public.', language);
     }
@@ -623,7 +623,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       await sendText(socket, jid, 'اعضای گروه پیدا نشدند.', 'No group members were found.', language);
       return true;
     }
-    await socket.sendMessage(jid, { text: (command === 'tagall' ? '📢 اعلامیه برای همه اعضا' : (note || '📢')) + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
+    await socket.sendMessage(jid, { text: (command === 'tagall' ? '📢 Announcement for all members' : (note || '📢')) + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
     return true;
   }
   if (['promote', 'demote', 'kick', 'add'].includes(command)) {
@@ -681,7 +681,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     metadata = metadata || await socket.groupMetadata(jid);
     const admins = (metadata.participants || []).filter(item => item.admin === 'admin' || item.admin === 'superadmin');
     const mentions = admins.map(item => item.id || item.jid).filter(Boolean);
-    await socket.sendMessage(jid, { text: '👮 مدیران گروه: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join('، ') + '\\n\\n📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
+    await socket.sendMessage(jid, { text: '👮 Group admins: ' + mentions.map(value => '@' + value.split('@')[0].split(':')[0]).join('', ') + '\\n\\n📢 RAHMAN-XMD official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions });
     return true;
   }
   if (['mute', 'unmute', 'revoke'].includes(command)) {
@@ -1009,9 +1009,9 @@ async function handleMessage(socket, message, store, ownerId) {
       const mode = settings.antiLinkMode || 'warn';
       if (mode === 'kick') {
         await socket.groupParticipantsUpdate(jid, [sender], 'remove');
-        await socket.sendMessage(jid, { text: '⛔ @' + String(sender).split('@')[0].split(':')[0] + ' ، ارسال لینک بدون اجازه مدیران گروه ممنوع است. شما توسط دستیار گروه، ربات آقای رحمان، از گروه اخراج شدید.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⛔ @' + String(sender).split('@')[0].split(':')[0] + ' ; posting links without admin permission is not allowed. You have been removed by RAHMAN-XMD.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       } else {
-        await socket.sendMessage(jid, { text: '⚠️ هشدار به @' + String(sender).split('@')[0].split(':')[0] + ': ارسال لینک بدون اجازه مدیران گروه ممنوع است؛ پیام شما حذف شد. در این حالت فقط هشدار داده می‌شود و اخراج انجام نمی‌شود.\n\n⚠️ Warning: Links without admin permission are prohibited. Your message was deleted; warning mode does not remove you.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: '⚠️ Warning @' + String(sender).split('@')[0].split(':')[0] + ': Posting links without admin permission is not allowed. Your message was deleted. Warning mode does not remove you.\n\n⚠️ Warning: Links without admin permission are prohibited. Your message was deleted; warning mode does not remove you.\n\n📢 RAHMAN-XMD official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
       }
       return;
     }
