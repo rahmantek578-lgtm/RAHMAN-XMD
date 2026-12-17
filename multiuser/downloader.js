@@ -73,7 +73,8 @@ async function downloadMedia(input, type, options = {}) {
         ? 'bestaudio[filesize<45M]/bestaudio'
         : 'best[filesize<45M][ext=mp4]/best[filesize<45M]/best'
     };
-    const source = isSearch ? 'ytsearch1:' + searchQuery : input;\n    const child = ytdlp.exec(source, options, {
+    const source = isSearch ? 'ytsearch1:' + searchQuery : input;
+    const child = ytdlp.exec(source, options, {
       timeout: DOWNLOAD_TIMEOUT_MS,
       killSignal: 'SIGKILL',
       windowsHide: true
