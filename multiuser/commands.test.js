@@ -29,8 +29,8 @@ function makeHarness(initialMode = 'public') {
   const store = {
     async getChannelMenu() { return channelMenu; },
     async setChannelMenu(value) { channelMenu = value; },
-    async getBotMode() { return mode; },
-    async setBotMode(value) { mode = value; },
+    async getBotMode(accountId) { assert.equal(accountId, 'owner', 'bot mode must be read for the current WhatsApp account'); return mode; },
+    async setBotMode(accountId, value) { assert.equal(accountId, 'owner', 'bot mode must be saved for the current WhatsApp account'); mode = value; },
     async getAutoAdsEnabled() { return autoAdsEnabled; },
     async setAutoAdsEnabled(value) { autoAdsEnabled = value; },
     async listAdEnabledGroups() { return groupSettings.autoAds ? ['12345@g.us'] : []; },
