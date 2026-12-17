@@ -1264,8 +1264,6 @@ const AUTO_AD_TEXT = [
   'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m',
   '',
   '👑 سازنده | Creator: RAIS RAHMAN',
-  '📞 +93 770 075 129',
-  '📞 +93 794 411 265',
   '',
   '✨ POWERFUL • SMART • SECURE'
 ].join('\n');
