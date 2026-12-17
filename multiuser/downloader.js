@@ -13,7 +13,7 @@ function detectPlatform(input) {
   let parsed;
   try { parsed = new URL(String(input)); } catch { return null; }
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return null;
-  const host = parsed.hostname.toLowerCase().replace(/\\.$/, '');
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
   if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'].includes(host)) return 'youtube';
   if (['tiktok.com', 'www.tiktok.com', 'm.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'].includes(host)) return 'tiktok';
   if (['instagram.com', 'www.instagram.com'].includes(host)) return 'instagram';
@@ -44,9 +44,10 @@ async function downloadMedia(input, type) {
   if (!validateMediaUrl(input)) throw new Error('UNSUPPORTED_URL');
   if (activeDownloads >= MAX_ACTIVE_DOWNLOADS) throw new Error('DOWNLOAD_BUSY');
   activeDownloads++;
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'rahman-xmd-'));
+  let directory;
   let keepDirectory = false;
   try {
+    directory = await fs.mkdtemp(path.join(os.tmpdir(), 'rahman-xmd-'));
     const ytdlp = require('youtube-dl-exec');
     const options = {
       noPlaylist: true,
@@ -88,14 +89,11 @@ async function downloadMedia(input, type) {
       mimetype: mimeForExtension(extension, type)
     };
   } catch (error) {
-    await fs.rm(directory, { recursive: true, force: true }).catch(() => {});
+    if (directory) await fs.rm(directory, { recursive: true, force: true }).catch(() => {});
     if (error && error.code === 'ENOENT') throw new Error('DOWNLOADER_NOT_INSTALLED');
     throw error;
   } finally {
     activeDownloads--;
-    if (!keepDirectory) {
-      // Failure cleanup is handled in the catch block.
-    }
   }
 }
 
