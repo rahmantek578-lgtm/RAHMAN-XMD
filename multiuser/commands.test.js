@@ -497,6 +497,17 @@ test('sticker command explains how to use it when no image is attached or quoted
   assert.match(h.sent[0].payload.text, /Reply to a regular image/);
 });
 
+test('anti-insult detects blocked words anywhere in Persian messages including spaced and Arabic variants', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.badword add دشنام', true, '12345@g.us');
+  await emitMessage(h, '.antiinsult on', true, '12345@g.us');
+  h.sent.length = 0;
+  await emitMemberCommand(h, 'سلام دوست من، د ش نام گفتی؟', '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 2);
+  assert.deepEqual(h.sent[0].payload.delete, { remoteJid: '12345@g.us', participant: '15550000001@s.whatsapp.net', fromMe: false, id: undefined });
+  assert.match(h.sent[1].payload.text, /هشدار ضد دشنام/);
+});
+
 test('welcome and goodbye events mention the correct member and personalize owner templates', async () => {
   const h = makeHarness();
   h.setGroupSettings({
