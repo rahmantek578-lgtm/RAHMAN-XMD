@@ -161,6 +161,7 @@ async function setGroupSettings(ownerId, groupJid, settings) {
     welcome: Boolean(settings.welcome),
     goodbye: Boolean(settings.goodbye),
     welcomeText: typeof settings.welcomeText === 'string' ? settings.welcomeText.slice(0, 500) : '',
+    goodbyeText: typeof settings.goodbyeText === 'string' ? settings.goodbyeText.slice(0, 500) : '',
     autoAds: Boolean(settings.autoAds),
     language: settings.language === 'en' ? 'en' : 'fa'
   };
