@@ -2,7 +2,7 @@
 
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const sharp = require('sharp');
-const { detectPlatform, validateMediaUrl, downloadMedia, cleanupDownload } = require('./downloader');
+const { detectPlatform, validateMediaUrl, normalizeSearchQuery, downloadMedia, cleanupDownload } = require('./downloader');
 const recentMessages = new Map();
 const antiBotTimers = new Map();
 const PREFIX = '.';
@@ -201,7 +201,13 @@ function validCommandInvocation(command, args, message) {
   if (command === 'botname') return value.length > 0 && value.length <= 25;
   if (['setwelcome', 'setgoodbye'].includes(command)) return value.length > 0 && value.length <= 500;
   if (['ai', 'gpt', 'gemini'].includes(command)) return value.length > 0 && value.length <= 4000;
-  if (['play', 'song', 'audio', 'video', 'download', 'yt', 'youtube', 'tiktok', 'instagram', 'ig'].includes(command)) return args.length === 1 && value.length <= 2048 && /^https:\/\//i.test(value);
+  if (['play', 'song', 'audio'].includes(command)) {
+    return args.length >= 1 && value.length <= 2048 &&
+      (/^https:\/\//i.test(value) ? args.length === 1 : Boolean(normalizeSearchQuery(value)));
+  }
+  if (['video', 'download', 'yt', 'youtube', 'tiktok', 'instagram', 'ig'].includes(command)) {
+    return args.length === 1 && value.length <= 2048 && /^https:\/\//i.test(value);
+  }
   if (command === 'font') return value.length > 0 && value.length <= 300;
   if (command === 'updatebio') return value.length > 0 && value.length <= 139;
   if (command === 'add') return mentions.length > 0 || (args.length === 1 && /^\d{8,15}$/.test(args[0]));
@@ -234,10 +240,10 @@ function buildChannelMenuText() {
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 AI & TOOLS | هوش مصنوعی و ابزارها 】',
     '.ai text | .gpt text | .gemini text | .font text',
-    '.play URL (audio) | .video URL | .download URL',
+    '.play song name or URL (audio) | .video URL | .download URL',
     '.yt URL | .tiktok URL | .instagram URL',
     '.fullpp | .delete (reply)',
-    '.play URL | .video URL | .download URL',
+    '.play song name or URL | .video URL | .download URL',
     '.yt URL | .tiktok URL | .instagram URL',
     '.sticker (reply to image) | ساخت استیکر از عکس',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
@@ -412,18 +418,22 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     }
   }
   if (['play', 'video', 'download', 'yt', 'tiktok', 'instagram'].includes(command)) {
-    const mediaUrl = args[0];
-    const platform = detectPlatform(mediaUrl);
+    const mediaInput = args.join(' ').trim();
+    const searchQuery = command === 'play' && !/^https:\/\//i.test(mediaInput)
+      ? normalizeSearchQuery(mediaInput) : '';
+    const platform = searchQuery ? 'youtube' : detectPlatform(mediaInput);
     const expectedPlatform = command === 'yt' ? 'youtube' : command;
-    if (!platform || !validateMediaUrl(mediaUrl) || (['yt', 'tiktok', 'instagram'].includes(command) && platform !== expectedPlatform)) {
+    if ((!searchQuery && (!platform || !validateMediaUrl(mediaInput))) ||
+        (searchQuery && command !== 'play') ||
+        (['yt', 'tiktok', 'instagram'].includes(command) && platform !== expectedPlatform)) {
       await sendText(socket, jid, '❌ لینک معتبر نیست. فقط لینک عمومی از سرویس‌های پشتیبانی‌شده را بفرستید.', '❌ Invalid link. Send a public link from a supported platform.', language);
       return true;
     }
     const mediaType = command === 'play' ? 'audio' : 'video';
-    await sendText(socket, jid, '⏳ دریافت رسانه شروع شد؛ لطفاً کمی صبر کنید. فقط محتوایی را دریافت کنید که اجازهٔ ذخیره‌اش را دارید.', '⏳ Media download started. Please wait. Only download content you have permission to save.', language);
+    await sendText(socket, jid, searchQuery ? '🔎 آهنگ جست‌وجو می‌شود؛ لطفاً کمی صبر کنید. فقط محتوایی را دریافت کنید که اجازهٔ ذخیره‌اش را دارید.' : '⏳ دریافت رسانه شروع شد؛ لطفاً کمی صبر کنید. فقط محتوایی را دریافت کنید که اجازهٔ ذخیره‌اش را دارید.', searchQuery ? '🔎 Searching for the song. Please wait. Only download content you have permission to save.' : '⏳ Media download started. Please wait. Only download content you have permission to save.', language);
     let result;
     try {
-      result = await downloadMedia(mediaUrl, mediaType);
+      result = await downloadMedia(mediaInput, mediaType, searchQuery ? { searchQuery } : {});
       const caption = '✅ RAHMAN-XMD | ' + (mediaType === 'audio' ? 'Audio' : 'Video') + '\n📦 ' + (result.size / (1024 * 1024)).toFixed(1) + ' MB';
       if (mediaType === 'audio') {
         await socket.sendMessage(jid, { audio: { url: result.filePath }, mimetype: result.mimetype, ptt: false });
@@ -676,7 +686,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '│ .sticker (reply to image) | ساخت استیکر از عکس',
       '│ .fullpp | عکس پروفایل',
       '│ .delete (reply) | حذف پیام',
-      '│ .play URL | دریافت صوت از لینک عمومی',
+      '│ .play <song name or URL> | جست‌وجو و دریافت صوت',
       '│ .video URL | دریافت ویدیو',
       '│ .yt URL | ویدیوی یوتیوب',
       '│ .tiktok URL | ویدیوی تیک‌تاک',
@@ -1379,4 +1389,4 @@ function attach(socket, store, ownerId) {
     }
   });
 }
-module.exports = { attach, getText };
+module.exports = { attach, getText, validCommandInvocation };
