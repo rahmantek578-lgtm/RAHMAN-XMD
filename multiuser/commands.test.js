@@ -3,8 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { attach, getText } = require('./commands');
-const { detectPlatform, validateMediaUrl } = require('./downloader');
+const { attach, getText, validCommandInvocation } = require('./commands');
+const { detectPlatform, validateMediaUrl, normalizeSearchQuery } = require('./downloader');
 
 function makeHarness(initialMode = 'public') {
   const sent = [];
@@ -90,6 +90,22 @@ test('download commands reject unsupported domains with a clear bilingual reply'
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /لینک معتبر نیست/);
   assert.match(h.sent[0].payload.text, /Invalid link/);
+});
+
+
+test('play accepts a song title while other download commands still require public URLs', () => {
+  assert.equal(validCommandInvocation('play', ['Believer', 'Imagine', 'Dragons'], { message: { conversation: '.play Believer Imagine Dragons' } }), true);
+  assert.equal(validCommandInvocation('play', ['https://www.youtube.com/watch?v=abc123'], { message: { conversation: '.play https://www.youtube.com/watch?v=abc123' } }), true);
+  assert.equal(validCommandInvocation('video', ['Believer'], { message: { conversation: '.video Believer' } }), false);
+  assert.equal(validCommandInvocation('yt', ['Believer'], { message: { conversation: '.yt Believer' } }), false);
+});
+
+test('song search query normalization rejects empty, URL, oversized, and multiline input', () => {
+  assert.equal(normalizeSearchQuery('  Believer   Imagine Dragons  '), 'Believer Imagine Dragons');
+  assert.equal(normalizeSearchQuery('https://youtube.com/watch?v=abc'), '');
+  assert.equal(normalizeSearchQuery('   '), '');
+  assert.equal(normalizeSearchQuery('line one\\nline two'), '');
+  assert.equal(normalizeSearchQuery('x'.repeat(181)), '');
 });
 
 test('reads ephemeral wrapped message text', () => {
