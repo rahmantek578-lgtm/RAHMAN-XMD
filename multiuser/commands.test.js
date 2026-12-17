@@ -505,6 +505,8 @@ test('group language can be selected and persists Persian, English, or bilingual
   assert.equal(h.getGroupSettings().language, 'bilingual');
   assert.match(h.sent.at(-1).payload.text, /پاسخ‌های فارسی و انگلیسی فعال شد/);
   assert.match(h.sent.at(-1).payload.text, /Persian and English replies enabled/);
+  await emitMessage(h, '.settings', true, '12345@g.us');
+  assert.match(h.sent.at(-1).payload.text, /Reply language: Persian and English/);
 });
 
 
