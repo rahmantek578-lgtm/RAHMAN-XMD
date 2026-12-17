@@ -257,7 +257,7 @@ function buildChannelMenuText() {
   ].join('\n');
 }
 
-async function handleCommand(socket, message, settings, saveSettings, store, isOwner, isCreator) {
+async function handleCommand(socket, message, settings, saveSettings, store, ownerId, isOwner, isCreator) {
   const jid = message.key.remoteJid;
   const sender = message.key.participant || message.key.remoteJid;
   const text = getText(message).trim();
@@ -406,7 +406,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
       await sendText(socket, jid, 'روش استفاده: .mode public یا .mode private', 'Usage: .mode public or .mode private', language);
       return true;
     }
-    await store.setBotMode(selected);
+    await store.setBotMode(ownerId, selected);
     await sendText(socket, jid,
       selected === 'private'
         ? '🔒 حالت خصوصی فعال شد. مالک دسترسی کامل دارد و مدیران گروه فقط فرمان‌های مدیریتی را اجرا می‌کنند؛ کاربران عادی دسترسی ندارند.'
@@ -603,7 +603,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, isO
     const minutes = Math.floor((total % 3600) / 60);
     const seconds = total % 60;
     const duration = [days + 'd', hours + 'h', minutes + 'm', seconds + 's'].join(' ');
-    const mode = await store.getBotMode();
+    const mode = await store.getBotMode(ownerId);
     const bilingualMenu = [
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '       ✦ RAHMAN-XMD ✦',
@@ -1084,7 +1084,7 @@ async function handleMessage(socket, message, store, ownerId) {
     : { language: 'fa', antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false };
   const sender = message.key.participant || message.key.remoteJid;
   try {
-    const mode = await store.getBotMode();
+    const mode = await store.getBotMode(ownerId);
     const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
     const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\D/g, '');
     const creatorNumbers = new Set([ownerNumber, '93770075129', '93794411265'].filter(Boolean));
@@ -1103,7 +1103,7 @@ async function handleMessage(socket, message, store, ownerId) {
       const groupMetadata = await socket.groupMetadata(jid);
       if (!isAdmin(groupMetadata, sender)) return;
     }
-    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, isOwner, isCreator)) return;
+    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, ownerId, isOwner, isCreator)) return;
     // Do not moderate messages sent by this bot account.
     if (message.key.fromMe) return;
     if (!isGroup) return;
