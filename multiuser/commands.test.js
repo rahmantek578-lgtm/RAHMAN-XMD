@@ -619,3 +619,33 @@ test('anti-spam counters are scoped to the active WhatsApp account and delete th
   assert.match(h.sent[1].payload.text, /Anti-spam warning/);
 });
 
+test('anti-spam counts sticker-only messages without captions', async () => {
+  const h = makeHarness();
+  h.setGroupSettings({ antispam: true });
+  for (let i = 0; i < 6; i++) {
+    h.socket.ev.emit('messages.upsert', {
+      type: 'notify',
+      messages: [{
+        key: {
+          remoteJid: '12345@g.us',
+          participant: '15550000001@s.whatsapp.net',
+          fromMe: false,
+          id: 'sticker-spam-' + i
+        },
+        message: {
+          stickerMessage: {
+            mimetype: 'image/webp',
+            fileLength: 128,
+            mediaKey: Buffer.from('test-media-key')
+          }
+        }
+      }]
+    });
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert.equal(h.sent.length, 2);
+  assert.equal(h.sent[0].payload.delete.id, 'sticker-spam-5');
+  assert.match(h.sent[1].payload.text, /هشدار ضد اسپم/);
+  assert.match(h.sent[1].payload.text, /Anti-spam warning/);
+});
+
