@@ -310,6 +310,14 @@ test('private mode blocks regular users from all commands in groups', async () =
   assert.equal(h.sent.length, 0);
 });
 
+test('legacy hard-coded creator numbers cannot bypass private mode', async () => {
+  for (const number of ['93770075129', '93794411265']) {
+    const h = makeHarness('private');
+    await emitMessage(h, '.menu', false, number + '@s.whatsapp.net');
+    assert.equal(h.sent.length, 0);
+  }
+});
+
 test('private mode does not give group admins public user commands', async () => {
   const h = makeHarness('private');
   await emitMemberCommand(h, '.menu', '15550000000@s.whatsapp.net');
