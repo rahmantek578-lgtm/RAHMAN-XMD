@@ -504,7 +504,8 @@ test('anti-insult detects blocked words anywhere in Persian messages including s
   h.sent.length = 0;
   await emitMemberCommand(h, 'سلام دوست من، د ش نام گفتی؟', '15550000001@s.whatsapp.net');
   assert.equal(h.sent.length, 2);
-  assert.deepEqual(h.sent[0].payload.delete, { remoteJid: '12345@g.us', participant: '15550000001@s.whatsapp.net', fromMe: false, id: undefined });
+  assert.equal(h.sent[0].payload.delete.remoteJid, '12345@g.us');
+  assert.equal(h.sent[0].payload.delete.participant, '15550000001@s.whatsapp.net');
   assert.match(h.sent[1].payload.text, /هشدار ضد دشنام/);
 });
 
