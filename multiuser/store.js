@@ -163,7 +163,7 @@ async function setGroupSettings(ownerId, groupJid, settings) {
     welcomeText: typeof settings.welcomeText === 'string' ? settings.welcomeText.slice(0, 500) : '',
     goodbyeText: typeof settings.goodbyeText === 'string' ? settings.goodbyeText.slice(0, 500) : '',
     autoAds: Boolean(settings.autoAds),
-    language: settings.language === 'en' ? 'en' : 'fa'
+    language: ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual'
   };
   await pool.query(
     'INSERT INTO rahman_group_settings_v2 (owner_id, group_jid, settings) VALUES ($1, $2, $3::jsonb) ' +
