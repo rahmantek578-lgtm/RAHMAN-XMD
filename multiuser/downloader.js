@@ -65,6 +65,7 @@ async function downloadMedia(input, type, options = {}) {
       noWarnings: true,
       noProgress: true,
       noPart: true,
+      jsRuntimes: 'node',
       restrictFilenames: true,
       socketTimeout: 15,
       retries: 1,
@@ -80,7 +81,18 @@ async function downloadMedia(input, type, options = {}) {
       killSignal: 'SIGKILL',
       windowsHide: true
     });
-    await child;
+    let stderr = '';
+    if (child.stderr) {
+      child.stderr.on('data', chunk => {
+        stderr = (stderr + chunk.toString()).slice(-6000);
+      });
+    }
+    try {
+      await child;
+    } catch (error) {
+      error.downloaderStderr = stderr;
+      throw error;
+    }
     const entries = await fs.readdir(directory, { withFileTypes: true });
     const candidates = entries.filter(entry => entry.isFile() && !entry.name.endsWith('.part'));
     if (candidates.length !== 1) throw new Error('MEDIA_NOT_FOUND');
