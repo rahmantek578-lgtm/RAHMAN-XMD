@@ -506,3 +506,19 @@ test('group language can be selected and persists Persian, English, or bilingual
   assert.match(h.sent.at(-1).payload.text, /پاسخ‌های فارسی و انگلیسی فعال شد/);
   assert.match(h.sent.at(-1).payload.text, /Persian and English replies enabled/);
 });
+
+
+test('broken-sticker filter explains that AI content review needs an API key', async () => {
+  const previous = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    const h = makeHarness();
+    await emitMessage(h, '.antibadsticker on', true, '12345@g.us');
+    assert.equal(h.getGroupSettings().antibadsticker, true);
+    assert.match(h.sent.at(-1).payload.text, /بررسی محتوای توهین‌آمیز به کلید هوش مصنوعی نیاز دارد/);
+    assert.match(h.sent.at(-1).payload.text, /AI content review requires an API key/);
+  } finally {
+    if (previous === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previous;
+  }
+});
