@@ -522,3 +522,20 @@ test('broken-sticker filter explains that AI content review needs an API key', a
     else process.env.OPENAI_API_KEY = previous;
   }
 });
+
+
+test('anti-link moderation uses the selected English group language', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.lang en', true, '12345@g.us');
+  await emitMessage(h, '.antilink warn', true, '12345@g.us');
+  h.sent.length = 0;
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
+    key: { remoteJid: '12345@g.us', participant: '15550000001@s.whatsapp.net', fromMe: false, id: 'english-link' },
+    message: { conversation: 'https://example.com' }
+  }] });
+  await new Promise(resolve => setImmediate(resolve));
+  const warning = h.sent.at(-1).payload.text;
+  assert.match(warning, /Posting links without admin permission is not allowed/);
+  assert.doesNotMatch(warning, /ارسال لینک بدون اجازه مدیران/);
+  assert.match(warning, /Official RAHMAN-XMD channel/);
+});
