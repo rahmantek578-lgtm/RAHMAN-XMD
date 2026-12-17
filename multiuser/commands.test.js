@@ -25,7 +25,7 @@ function makeHarness(initialMode = 'public') {
   };
   let channelMenu = { key: { remoteJid: '120363000000000000@newsletter', id: 'channel-menu' }, message: { conversation: 'RAHMAN-XMD official channel menu' } };
   let autoAdsEnabled = false;
-  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', goodbyeText: '', autoAds: false, antibot: false };
+  let groupSettings = { language: 'bilingual', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', goodbyeText: '', autoAds: false, antibot: false };
   const store = {
     async getChannelMenu() { return channelMenu; },
     async setChannelMenu(value) { channelMenu = value; },
