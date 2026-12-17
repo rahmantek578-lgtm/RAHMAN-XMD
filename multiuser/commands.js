@@ -1320,7 +1320,7 @@ function attach(socket, store, ownerId) {
           : '👋 خداحافظ ' + mention + '! | Goodbye ' + mention + '!';
         const messageText = (customText || fallback)
           .replace(/\{user\}|\{name\}|\{mention\}/gi, mention);
-        : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+        const footer = '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
         await socket.sendMessage(event.id, {
           text: messageText + '\n\n' + footer,
           mentions: number ? [participant] : []
