@@ -458,3 +458,32 @@ test('sticker command explains how to use it when no image is attached or quoted
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /Reply to a regular image/);
 });
+
+test('welcome and goodbye events mention the correct member and personalize owner templates', async () => {
+  const h = makeHarness();
+  h.setGroupSettings({
+    welcome: true,
+    goodbye: true,
+    welcomeText: 'Welcome {user}!',
+    goodbyeText: 'Goodbye {name}!'
+  });
+  h.socket.ev.emit('group-participants.update', {
+    id: '12345@g.us',
+    action: 'add',
+    participants: ['15550000001@s.whatsapp.net']
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /Welcome @15550000001!/);
+  assert.deepEqual(h.sent[0].payload.mentions, ['15550000001@s.whatsapp.net']);
+  h.sent.length = 0;
+  h.socket.ev.emit('group-participants.update', {
+    id: '12345@g.us',
+    action: 'remove',
+    participants: ['15550000001@s.whatsapp.net']
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /Goodbye @15550000001!/);
+  assert.deepEqual(h.sent[0].payload.mentions, ['15550000001@s.whatsapp.net']);
+});
