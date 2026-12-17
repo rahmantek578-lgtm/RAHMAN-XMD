@@ -603,3 +603,19 @@ test('default welcome and goodbye messages follow the selected group language', 
   assert.match(h.sent[0].payload.text, /Official RAHMAN-XMD channel/);
   assert.doesNotMatch(h.sent[0].payload.text, /کانال رسمی RAHMAN-XMD/);
 });
+
+test('anti-spam counters are scoped to the active WhatsApp account and delete the sixth rapid message', async () => {
+  const h = makeHarness();
+  h.setGroupSettings({ antispam: true });
+  for (let i = 0; i < 5; i++) {
+    await emitMemberCommand(h, 'rapid message ' + i, '15550000001@s.whatsapp.net');
+  }
+  assert.equal(h.sent.length, 0);
+  await emitMemberCommand(h, 'rapid message 6', '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 2);
+  assert.equal(h.sent[0].payload.delete.remoteJid, '12345@g.us');
+  assert.equal(h.sent[0].payload.delete.participant, '15550000001@s.whatsapp.net');
+  assert.match(h.sent[1].payload.text, /هشدار ضد اسپم/);
+  assert.match(h.sent[1].payload.text, /Anti-spam warning/);
+});
+
