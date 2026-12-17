@@ -66,6 +66,7 @@ async function downloadMedia(input, type, options = {}) {
       noProgress: true,
       noPart: true,
       jsRuntimes: 'node',
+      remoteComponents: 'ejs:github',
       restrictFilenames: true,
       socketTimeout: 15,
       retries: 1,
