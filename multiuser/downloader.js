@@ -59,7 +59,7 @@ async function downloadMedia(input, type, options = {}) {
   try {
     directory = await fs.mkdtemp(path.join(os.tmpdir(), 'rahman-xmd-'));
     const ytdlp = require('youtube-dl-exec');
-    const options = {
+    const ytdlpOptions = {
       noPlaylist: true,
       noWarnings: true,
       noProgress: true,
@@ -74,7 +74,7 @@ async function downloadMedia(input, type, options = {}) {
         : 'best[filesize<45M][ext=mp4]/best[filesize<45M]/best'
     };
     const source = isSearch ? 'ytsearch1:' + searchQuery : input;
-    const child = ytdlp.exec(source, options, {
+    const child = ytdlp.exec(source, ytdlpOptions, {
       timeout: DOWNLOAD_TIMEOUT_MS,
       killSignal: 'SIGKILL',
       windowsHide: true
