@@ -168,7 +168,7 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
         ? '📢 Official RAHMAN-XMD channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
     : language === 'fa'
       ? '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-        : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+        const footer = '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
   await socket.sendMessage(jid, { text: selected + '\n\n' + footer });
 }
 
