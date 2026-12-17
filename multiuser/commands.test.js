@@ -104,7 +104,7 @@ test('song search query normalization rejects empty, URL, oversized, and multili
   assert.equal(normalizeSearchQuery('  Believer   Imagine Dragons  '), 'Believer Imagine Dragons');
   assert.equal(normalizeSearchQuery('https://youtube.com/watch?v=abc'), '');
   assert.equal(normalizeSearchQuery('   '), '');
-  assert.equal(normalizeSearchQuery('line one\\nline two'), '');
+  assert.equal(normalizeSearchQuery('line one' + String.fromCharCode(10) + 'line two'), '');
   assert.equal(normalizeSearchQuery('x'.repeat(181)), '');
 });
 
