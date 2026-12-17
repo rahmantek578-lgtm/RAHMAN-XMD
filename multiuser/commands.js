@@ -1313,12 +1313,14 @@ function attach(socket, store, ownerId) {
         const number = String(participant).split('@')[0].split(':')[0].replace(/\D/g, '');
         const mention = number ? '@' + number : 'عضو گروه | group member';
         const customText = action === 'add' ? settings.welcomeText : settings.goodbyeText;
+        const language = ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual';
         const fallback = action === 'add'
-          ? '🌟 خوش آمدی ' + mention + ' به گروه! | Welcome ' + mention + ' to the group!'
-          : '👋 خداحافظ ' + mention + '! | Goodbye ' + mention + '!';
+          ? language === 'fa' ? '🌟 خوش آمدی ' + mention + ' به گروه!' : language === 'en' ? '🌟 Welcome ' + mention + ' to the group!' : '🌟 خوش آمدی ' + mention + ' به گروه! | Welcome ' + mention + ' to the group!'
+          : language === 'fa' ? '👋 خداحافظ ' + mention + '!' : language === 'en' ? '👋 Goodbye ' + mention + '!' : '👋 خداحافظ ' + mention + '! | Goodbye ' + mention + '!';
+        const messageText = (customText || fallback)
         const messageText = (customText || fallback)
           .replace(/\{user\}|\{name\}|\{mention\}/gi, mention);
-        const footer = '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+        const footer = language === 'fa' ? '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' : language === 'en' ? '📢 Official RAHMAN-XMD channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
         await socket.sendMessage(event.id, {
           text: messageText + '\n\n' + footer,
           mentions: number ? [participant] : []
