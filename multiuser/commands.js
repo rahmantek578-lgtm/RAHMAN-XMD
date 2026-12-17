@@ -988,7 +988,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '\nضد توهین: ' + (settings.antiinsult ? 'روشن' : 'خاموش') +
       '\nواژه‌های ممنوع: ' + (settings.blockedWords || []).length +
       '\nخوش‌آمد: ' + (settings.welcome ? 'روشن' : 'خاموش') +
-      '\nخداحافظی: ' + (settings.goodbye ? 'روشن' : 'خاموش'),
+      '\nزبان پاسخ: ' + (settings.language === 'fa' ? 'فارسی' : settings.language === 'en' ? 'انگلیسی' : 'فارسی و انگلیسی') + '\nخداحافظی: ' + (settings.goodbye ? 'روشن' : 'خاموش'),
       'Group settings:\nAnti-link: ' + (settings.antilink ? 'ON' : 'OFF') + '\nAnti-link mode: ' + ((settings.antiLinkMode || 'warn') === 'kick' ? 'Kick' : 'Warn') +
       '\nAnti-Bot: ' + (settings.antibot ? 'ON' : 'OFF') + '\nRegistered Anti-Bot accounts: ' + (settings.antiBotUsers || []).length +
       '\nAnti-spam: ' + (settings.antispam ? 'ON' : 'OFF') +
@@ -999,7 +999,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '\nAnti-insult: ' + (settings.antiinsult ? 'ON' : 'OFF') +
       '\nBlocked words: ' + (settings.blockedWords || []).length +
       '\nWelcome: ' + (settings.welcome ? 'ON' : 'OFF') +
-      '\nGoodbye: ' + (settings.goodbye ? 'ON' : 'OFF'), language);
+      '\nReply language: ' + (settings.language === 'fa' ? 'Persian' : settings.language === 'en' ? 'English' : 'Persian and English') + '\nGoodbye: ' + (settings.goodbye ? 'ON' : 'OFF'), language);
     return true;
   }
   if (command === 'lang') {
