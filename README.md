@@ -22,7 +22,7 @@ Created by **RAIS RAHMAN**.
 - The configured deployment currently exposes one server, not a fabricated list of servers.
 - The free Render service may sleep when idle; continuous 24/7 availability is not guaranteed.
 - Pairing must be tested with a real WhatsApp account before it can be called verified.
-- AI, media downloading, music, and other advanced commands are not included in the current multi-user command module.
+- Media downloading supports public YouTube, TikTok, and Instagram links through `.play`, `.video`, `.download`, `.yt`, `.tiktok`, and `.instagram`. Use only content you own or have permission to save. Files are limited to 45 MB; availability depends on the source platform and server runtime.
 
 ## Deployment | راه‌اندازی
 
@@ -69,7 +69,12 @@ Never publish database URLs, encryption keys, or pairing codes.
 .welcome on|off
 .goodbye on|off
 .badword add <word>
-.badword remove <word>
+ .badword remove <word>
+.play <public URL> (audio)
+.video <public URL>
+.yt <YouTube URL>
+.tiktok <TikTok URL>
+.instagram <Instagram URL>
 ```
 
 The bot must have the required group-admin permissions to remove messages. Group administrators can change group settings.
