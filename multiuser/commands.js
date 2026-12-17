@@ -1309,7 +1309,7 @@ async function handleMessage(socket, message, store, ownerId) {
     if (settings.antispam && body.length > 0 && sender) {
       const now = Date.now();
       // Count all messages from the same sender, not only identical text.
-      const key = jid + ':' + sender;
+      const key = String(ownerId) + ':' + jid + ':' + normalizeJid(sender);
       const previous = recentMessages.get(key) || [];
       const recent = previous.filter(time => now - time < 8000);
       recent.push(now);
