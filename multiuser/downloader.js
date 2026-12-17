@@ -41,8 +41,8 @@ function mimeForExtension(extension, type) {
 
 function normalizeSearchQuery(input) {
   if (typeof input !== 'string') return '';
-  const query = input.trim().replace(/\\s+/g, ' ');
-  if (!query || query.length > 180 || /[\\r\\n\\0]/.test(query) || /^https?:\\/\\//i.test(query)) return '';
+  const query = input.trim().replace(/\s+/g, ' ');
+  if (!query || query.length > 180 || /[\r\n\0]/.test(query) || /^https?:\/\//i.test(query)) return '';
   return query;
 }
 
