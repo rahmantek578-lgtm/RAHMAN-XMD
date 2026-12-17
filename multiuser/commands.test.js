@@ -407,7 +407,7 @@ test('strict anti-link mode confirms strict state and removes unallowed link sen
   assert.equal(h.sent[0].payload.delete.id, 'link-message');
   assert.deepEqual(h.socket.lastGroupAction, { jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'remove' });
   assert.deepEqual(h.sent[1].payload.mentions, ['15550000001@s.whatsapp.net']);
-  assert.match(h.sent[1].payload.text, /ربات آقای رحمان/);
+  assert.match(h.sent[1].payload.text, /RAHMAN-XMD/);
 });
 
 test('warning anti-link mode deletes and mentions without removing the member', async () => {
@@ -423,7 +423,7 @@ test('warning anti-link mode deletes and mentions without removing the member', 
   assert.equal(h.sent[0].payload.delete.id, 'warn-link');
   assert.deepEqual(h.sent[1].payload.mentions, ['15550000001@s.whatsapp.net']);
   assert.equal(h.socket.lastGroupAction, undefined);
-  assert.match(h.sent[1].payload.text, /فقط هشدار داده می‌شود/);
+  assert.match(h.sent[1].payload.text, /در حالت هشدار از گروه اخراج نمی‌شوید/);
 });
 
 test('a non-admin member with admin-granted link permission is exempt', async () => {
