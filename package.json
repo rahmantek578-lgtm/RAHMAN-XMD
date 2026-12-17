@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node multiuser/server.js",
     "start:multiuser": "node multiuser/server.js",
-    "check:multiuser": "node --check multiuser/server.js && node --check multiuser/store.js && node --check multiuser/commands.js",
+    "check:multiuser": "node --check multiuser/server.js && node --check multiuser/store.js && node --check multiuser/commands.js && node --check multiuser/downloader.js",
     "test": "node --test"
   },
   "keywords": [
