@@ -487,3 +487,22 @@ test('welcome and goodbye events mention the correct member and personalize owne
   assert.match(h.sent[0].payload.text, /Goodbye @15550000001!/);
   assert.deepEqual(h.sent[0].payload.mentions, ['15550000001@s.whatsapp.net']);
 });
+
+
+test('group language can be selected and persists Persian, English, or bilingual replies', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.lang fa', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().language, 'fa');
+  assert.match(h.sent.at(-1).payload.text, /زبان فارسی فعال شد/);
+  assert.doesNotMatch(h.sent.at(-1).payload.text, /Persian and English replies enabled/);
+
+  await emitMessage(h, '.lang en', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().language, 'en');
+  assert.match(h.sent.at(-1).payload.text, /English replies enabled/);
+  assert.doesNotMatch(h.sent.at(-1).payload.text, /زبان انگلیسی فعال شد/);
+
+  await emitMessage(h, '.lang bilingual', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().language, 'bilingual');
+  assert.match(h.sent.at(-1).payload.text, /پاسخ‌های فارسی و انگلیسی فعال شد/);
+  assert.match(h.sent.at(-1).payload.text, /Persian and English replies enabled/);
+});
