@@ -13,7 +13,7 @@ const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
   'promote', 'demote', 'kick', 'k', 'tagall', 'hidetag', 'add', 'groupname',
   'groupdesc', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink',
   'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker',
-  'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setwelcome',
+  'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setwelcome', 'setgoodbye',
   'settings', 'lang'
 ]);
 
@@ -193,7 +193,7 @@ function validCommandInvocation(command, args, message) {
   if (command === 'groupsprivacy') return args.length === 1 && ['all', 'contacts', 'contact_blacklist'].includes(args[0].toLowerCase());
   if (command === 'mode') return args.length === 1 && ['public', 'private'].includes(args[0].toLowerCase());
   if (command === 'botname') return value.length > 0 && value.length <= 25;
-  if (command === 'setwelcome') return value.length > 0 && value.length <= 500;
+  if (['setwelcome', 'setgoodbye'].includes(command)) return value.length > 0 && value.length <= 500;
   if (['ai', 'gpt', 'gemini'].includes(command)) return value.length > 0 && value.length <= 4000;
   if (command === 'font') return value.length > 0 && value.length <= 300;
   if (command === 'updatebio') return value.length > 0 && value.length <= 139;
@@ -297,7 +297,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
-    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'
+    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = 'en';
@@ -435,23 +435,29 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     await sendText(socket, jid, '✅ نام پروفایل واتساپ تغییر کرد.', '✅ WhatsApp profile name updated.', language);
     return true;
   }
-  if (command === 'setwelcome') {
+  if (command === 'setwelcome' || command === 'setgoodbye') {
+    const isWelcome = command === 'setwelcome';
     if (!isGroup) {
-      await sendText(socket, jid, 'برای تنظیم پیام خوش‌آمد، این فرمان را داخل گروه بفرستید.', 'Send this command inside the group whose welcome message you want to set.', language);
+      await sendText(socket, jid, 'این فرمان را داخل گروه موردنظر بفرستید.', 'Send this command inside the target group.', language);
       return true;
     }
-    if (!(await ensureAdmin())) {
-      await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند پیام خوش‌آمد را تنظیم کند.', '❌ Only group admins can set the welcome message.', language);
+    if (!isOwner) {
+      await sendText(socket, jid, '❌ فقط مالک همین حساب ربات می‌تواند پیام خوش‌آمد و خداحافظی را تنظیم کند.', '❌ Only the owner of this WhatsApp bot account can customize welcome and goodbye messages.', language);
       return true;
     }
-    const welcomeText = args.join(' ').trim();
-    if (!welcomeText || welcomeText.length > 500) {
-      await sendText(socket, jid, 'روش استفاده: .setwelcome متن خوش‌آمدگویی (حداکثر ۵۰۰ حرف)', 'Usage: .setwelcome welcome text (up to 500 characters)', language);
+    const customText = args.join(' ').trim();
+    if (!customText || customText.length > 500) {
+      await sendText(socket, jid,
+        isWelcome ? 'روش استفاده: .setwelcome متن خوش‌آمدگویی (حداکثر ۵۰۰ حرف)' : 'روش استفاده: .setgoodbye متن خداحافظی (حداکثر ۵۰۰ حرف)',
+        isWelcome ? 'Usage: .setwelcome welcome text (up to 500 characters)' : 'Usage: .setgoodbye goodbye text (up to 500 characters)', language);
       return true;
     }
-    settings.welcomeText = welcomeText;
+    if (isWelcome) settings.welcomeText = customText;
+    else settings.goodbyeText = customText;
     await saveSettings(jid, settings);
-    await sendText(socket, jid, '✅ پیام خوش‌آمد ذخیره شد.', '✅ Welcome message saved.', language);
+    await sendText(socket, jid,
+      isWelcome ? '✅ پیام خوش‌آمدگویی ذخیره شد.' : '✅ پیام خداحافظی ذخیره شد.',
+      isWelcome ? '✅ Welcome message saved.' : '✅ Goodbye message saved.', language);
     return true;
   }
   if (['ai', 'gpt', 'gemini'].includes(command)) {
@@ -658,6 +664,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '│ .welcome on/off | خوش‌آمدگویی',
       '│ .goodbye on/off | پیام خروج',
       '│ .setwelcome text | تنظیم پیام خوش‌آمد',
+      '│ .setgoodbye text | تنظیم پیام خداحافظی (فقط مالک)',
       '│ .settings | وضعیت تنظیمات گروه',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
@@ -1039,7 +1046,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     antilink: 'antilink', antispam: 'antispam', antisticker: 'antisticker', antibadsticker: 'antibadsticker', antibadvideo: 'antibadvideo', antiinsult: 'antiinsult', welcome: 'welcome', goodbye: 'goodbye'
   };
   if (Object.hasOwn(settingNames, command)) {
-    if (!(await ensureAdmin())) {
+    if (['welcome', 'goodbye'].includes(command)) {
+      if (!isOwner) {
+        await sendText(socket, jid, '❌ فقط مالک همین حساب ربات می‌تواند خوش‌آمدگویی و خداحافظی را فعال یا غیرفعال کند.', '❌ Only the owner of this WhatsApp bot account can enable or disable welcome and goodbye messages.', language);
+        return true;
+      }
+    } else if (!(await ensureAdmin())) {
       await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند این تنظیم را تغییر دهند.', '❌ Only group admins can change this setting.', language);
       return true;
     }
@@ -1282,8 +1294,8 @@ function attach(socket, store, ownerId) {
       const language = 'en';
       for (const participant of event.participants || []) {
         await sendText(socket, event.id,
-          action === 'add' ? (settings.welcomeText || 'خوش آمدی به گروه 🌟') : 'یکی از اعضا گروه را ترک کرد.',
-          action === 'add' ? (settings.welcomeText || 'Welcome to the group 🌟') : 'A member left the group.',
+          action === 'add' ? (settings.welcomeText || 'خوش آمدی به گروه 🌟') : (settings.goodbyeText || 'یکی از اعضای گروه را ترک کرد.'),
+          action === 'add' ? (settings.welcomeText || 'Welcome to the group 🌟') : (settings.goodbyeText || 'A group member has left.'),
           language);
       }
     } catch (error) {
