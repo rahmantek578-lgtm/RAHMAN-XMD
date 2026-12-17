@@ -40,6 +40,28 @@ function getText(message) {
     (body.videoMessage && body.videoMessage.caption) ||
     (body.documentMessage && body.documentMessage.caption) || '';
 }
+function normalizeModerationText(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u0640\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '')
+    .replace(/[\u064b-\u065f\u0670]/g, '')
+    .replace(/[يى]/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/ة/g, 'ه')
+    .replace(/[آأإٱ]/g, 'ا')
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+function containsBlockedWord(text, words) {
+  const normalizedText = normalizeModerationText(text);
+  if (!normalizedText) return false;
+  return (Array.isArray(words) ? words : []).some(word => {
+    const normalizedWord = normalizeModerationText(word);
+    return normalizedWord.length >= 2 && normalizedText.includes(normalizedWord);
+  });
+}
+
 function getUnwrappedMessageBody(message) {
   let body = message && message.message;
   for (let i = 0; i < 5 && body; i++) {
@@ -1268,10 +1290,8 @@ async function handleMessage(socket, message, store, ownerId) {
       await warnAndDelete('⚠️ هشدار ضد استیکر: ارسال استیکر در این گروه مجاز نیست؛ استیکر حذف شد.', '⚠️ Anti-sticker warning: Stickers are not allowed in this group; the sticker was deleted.');
       return;
     }
-    const blockedWords = (Array.isArray(settings.blockedWords) ? settings.blockedWords : [])
-      .map(word => String(word || '').trim().toLowerCase())
-      .filter(Boolean);
-    if (settings.antiinsult && body && blockedWords.some(word => body.toLowerCase().includes(word))) {
+    const blockedWords = Array.isArray(settings.blockedWords) ? settings.blockedWords : [];
+    if (settings.antiinsult && body && containsBlockedWord(body, blockedWords)) {
       await warnAndDelete('⚠️ هشدار ضد دشنام: لطفاً از واژه‌های توهین‌آمیز استفاده نکنید. پیام حذف شد.', '⚠️ Anti-insult warning: Please avoid abusive words. The message was deleted.');
       return;
     }
