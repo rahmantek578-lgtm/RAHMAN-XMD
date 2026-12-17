@@ -90,6 +90,7 @@ async function initStore() {
     'record_key TEXT NOT NULL, payload TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
     'PRIMARY KEY (user_id, record_key))'
   );
+  await pool.query("ALTER TABLE rahman_multi_users ADD COLUMN IF NOT EXISTS bot_mode VARCHAR(10) NOT NULL DEFAULT 'public'");
   await pool.query('CREATE INDEX IF NOT EXISTS rahman_multi_users_status_idx ON rahman_multi_users(status)');
   await pool.query('CREATE TABLE IF NOT EXISTS rahman_bot_config (config_key TEXT PRIMARY KEY, config_value JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
   await pool.query(
@@ -190,13 +191,16 @@ async function getChannelMenu() {
   const payload = r.rowCount && r.rows[0].config_value && r.rows[0].config_value.payload;
   return payload ? JSON.parse(payload, BufferJSON.reviver) : null;
 }
-async function getBotMode() {
-  const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'mode'");
-  return r.rowCount ? r.rows[0].config_value.mode : 'public';
+async function getBotMode(userId) {
+  if (!userId) throw new Error('A WhatsApp account ID is required to read bot mode.');
+  const r = await pool.query('SELECT bot_mode FROM rahman_multi_users WHERE id = $1', [userId]);
+  return r.rowCount ? r.rows[0].bot_mode : 'public';
 }
-async function setBotMode(mode) {
+async function setBotMode(userId, mode) {
+  if (!userId) throw new Error('A WhatsApp account ID is required to update bot mode.');
   if (!['public', 'private'].includes(mode)) throw new Error('Invalid bot mode.');
-  await pool.query("INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('mode', $1::jsonb) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()", [JSON.stringify({ mode })]);
+  const r = await pool.query('UPDATE rahman_multi_users SET bot_mode = $2, updated_at = NOW() WHERE id = $1 RETURNING id', [userId, mode]);
+  if (!r.rowCount) throw new Error('WhatsApp account was not found.');
 }
 async function getAutoAdsEnabled() {
   const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'auto_ads_enabled'");
@@ -206,9 +210,9 @@ async function setAutoAdsEnabled(enabled) {
   if (typeof enabled !== 'boolean') throw new Error('Auto-ad setting must be boolean.');
   await pool.query("INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('auto_ads_enabled', $1::jsonb) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()", [JSON.stringify({ enabled })]);
 }
-async function getAdminOverview() {
+async function getAdminOverview(userId) {
   const r = await pool.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'connected')::int AS connected FROM rahman_multi_users");
-  return { totalAccounts: r.rows[0].total, connectedAccounts: r.rows[0].connected, mode: await getBotMode() };
+  return { totalAccounts: r.rows[0].total, connectedAccounts: r.rows[0].connected, mode: await getBotMode(userId) };
 }
 async function clearAuth(userId) {
   await pool.query('DELETE FROM rahman_multi_auth WHERE user_id = $1', [userId]);
