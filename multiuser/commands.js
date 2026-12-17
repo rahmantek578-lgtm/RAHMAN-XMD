@@ -1091,12 +1091,16 @@ async function handleMessage(socket, message, store, ownerId) {
     // Private mode: owner has full access; group admins retain admin commands;
     // ordinary users and non-admin private-chat contacts cannot run commands.
     if (mode === 'private' && !isOwner) {
-      if (isPrivate) return;
+      // Private mode restricts command execution, not passive group moderation.
+      // Let ordinary group messages continue to anti-link / anti-spam checks.
       const commandMatch = getText(message).trim().match(/^\.(\S+)/);
-      const requestedCommand = commandMatch ? commandMatch[1].toLowerCase() : '';
-      if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
-      const groupMetadata = await socket.groupMetadata(jid);
-      if (!isAdmin(groupMetadata, sender)) return;
+      if (commandMatch) {
+        if (isPrivate) return;
+        const requestedCommand = commandMatch[1].toLowerCase();
+        if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
+        const groupMetadata = await socket.groupMetadata(jid);
+        if (!isAdmin(groupMetadata, sender)) return;
+      }
     }
     if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, ownerId, isOwner)) return;
     // Do not moderate messages sent by this bot account.
