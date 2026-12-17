@@ -39,9 +39,19 @@ function mimeForExtension(extension, type) {
   return 'video/mp4';
 }
 
-async function downloadMedia(input, type) {
+function normalizeSearchQuery(input) {
+  if (typeof input !== 'string') return '';
+  const query = input.trim().replace(/\\s+/g, ' ');
+  if (!query || query.length > 180 || /[\\r\\n\\0]/.test(query) || /^https?:\\/\\//i.test(query)) return '';
+  return query;
+}
+
+async function downloadMedia(input, type, options = {}) {
   if (!['audio', 'video'].includes(type)) throw new Error('UNSUPPORTED_MEDIA_TYPE');
-  if (!validateMediaUrl(input)) throw new Error('UNSUPPORTED_URL');
+  const searchQuery = options && options.searchQuery ? normalizeSearchQuery(options.searchQuery) : '';
+  const isSearch = Boolean(options && options.searchQuery);
+  if (isSearch && (type !== 'audio' || !searchQuery)) throw new Error('INVALID_SEARCH_QUERY');
+  if (!isSearch && !validateMediaUrl(input)) throw new Error('UNSUPPORTED_URL');
   if (activeDownloads >= MAX_ACTIVE_DOWNLOADS) throw new Error('DOWNLOAD_BUSY');
   activeDownloads++;
   let directory;
@@ -63,7 +73,7 @@ async function downloadMedia(input, type) {
         ? 'bestaudio[filesize<45M]/bestaudio'
         : 'best[filesize<45M][ext=mp4]/best[filesize<45M]/best'
     };
-    const child = ytdlp.exec(input, options, {
+    const source = isSearch ? 'ytsearch1:' + searchQuery : input;\n    const child = ytdlp.exec(source, options, {
       timeout: DOWNLOAD_TIMEOUT_MS,
       killSignal: 'SIGKILL',
       windowsHide: true
@@ -103,4 +113,4 @@ async function cleanupDownload(result) {
   }
 }
 
-module.exports = { detectPlatform, validateMediaUrl, downloadMedia, cleanupDownload };
+module.exports = { detectPlatform, validateMediaUrl, normalizeSearchQuery, downloadMedia, cleanupDownload };
