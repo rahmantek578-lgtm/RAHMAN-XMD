@@ -1145,7 +1145,13 @@ async function handleMessage(socket, message, store, ownerId) {
     // Never moderate group admins: their links and messages are exempt.
     if (isAdmin(metadata, sender)) return;
 
-    const language = 'en';
+    const language = settings && ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual';
+    const localized = (fa, en) => language === 'fa' ? fa : language === 'en' ? en : fa + '\\n' + en;
+    const channelFooter = language === 'fa'
+      ? '📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+      : language === 'en'
+        ? '📢 Official RAHMAN-XMD channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+        : '📢 کانال رسمی RAHMAN-XMD | Official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
     const antiBotUsers = new Set((settings.antiBotUsers || []).map(normalizeJid));
     if (settings.antibot && antiBotUsers.has(normalizeJid(sender))) {
       const timerKey = jid + ':' + normalizeJid(sender);
