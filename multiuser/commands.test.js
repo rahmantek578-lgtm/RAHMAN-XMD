@@ -539,3 +539,15 @@ test('anti-link moderation uses the selected English group language', async () =
   assert.doesNotMatch(warning, /ارسال لینک بدون اجازه مدیران/);
   assert.match(warning, /Official RAHMAN-XMD channel/);
 });
+
+
+test('default welcome and goodbye messages follow the selected group language', async () => {
+  const h = makeHarness();
+  h.setGroupSettings({ language: 'en', welcome: true, goodbye: true, welcomeText: '', goodbyeText: '' });
+  h.socket.ev.emit('group-participants.update', { id: '12345@g.us', action: 'add', participants: ['15550000001@s.whatsapp.net'] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(h.sent[0].payload.text, /Welcome @15550000001 to the group/);
+  assert.doesNotMatch(h.sent[0].payload.text, /خوش آمدی/);
+  assert.match(h.sent[0].payload.text, /Official RAHMAN-XMD channel/);
+  assert.doesNotMatch(h.sent[0].payload.text, /کانال رسمی RAHMAN-XMD/);
+});
