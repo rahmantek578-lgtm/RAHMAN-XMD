@@ -39,7 +39,7 @@ function makeHarness(initialMode = 'public') {
     getGroupSettingsSnapshot() { return { ...groupSettings }; }
   };
   attach(socket, store, 'owner');
-  return { socket, sent, getMode: () => mode, getAutoAdsEnabled: () => autoAdsEnabled, getGroupSettings: () => ({ ...groupSettings }) };
+  return { socket, sent, getMode: () => mode, getAutoAdsEnabled: () => autoAdsEnabled, getGroupSettings: () => ({ ...groupSettings }), setGroupSettings: value => { groupSettings = { ...groupSettings, ...value }; } };
 }
 
 async function emitMessage(harness, text, fromMe = true, jid = '15550000000@s.whatsapp.net') {
@@ -308,6 +308,15 @@ test('private mode blocks regular users from all commands in groups', async () =
   await emitMemberCommand(h, '.ping', '15550000001@s.whatsapp.net');
   assert.equal(h.getGroupSettings().antilink, false);
   assert.equal(h.sent.length, 0);
+});
+
+test('private mode still moderates ordinary group messages', async () => {
+  const h = makeHarness('private');
+  h.setGroupSettings({ antilink: true, antiLinkMode: 'warn' });
+  await emitMemberCommand(h, 'https://example.com', '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 2);
+  assert.equal(h.sent[0].payload.delete.remoteJid, '12345@g.us');
+  assert.match(h.sent[1].payload.text, /ارسال لینک بدون اجازه مدیران ممنوع است/);
 });
 
 test('legacy hard-coded creator numbers cannot bypass private mode', async () => {
