@@ -1286,17 +1286,30 @@ function attach(socket, store, ownerId) {
   });
   socket.ev.on('group-participants.update', async event => {
     try {
+      if (!event || !event.id || !String(event.id).endsWith('@g.us')) return;
       const settings = await store.getGroupSettings(ownerId, event.id);
       const action = event.action;
       if (action !== 'add' && action !== 'remove') return;
       const enabled = action === 'add' ? settings.welcome : settings.goodbye;
       if (!enabled) return;
-      const language = 'en';
-      for (const participant of event.participants || []) {
-        await sendText(socket, event.id,
-          action === 'add' ? (settings.welcomeText || 'خوش آمدی به گروه 🌟') : (settings.goodbyeText || 'یکی از اعضای گروه را ترک کرد.'),
-          action === 'add' ? (settings.welcomeText || 'Welcome to the group 🌟') : (settings.goodbyeText || 'A group member has left.'),
-          language);
+      for (const participantValue of event.participants || []) {
+        const participant = typeof participantValue === 'string'
+          ? participantValue
+          : participantValue && (participantValue.id || participantValue.jid || participantValue.phoneNumber);
+        if (!participant) continue;
+        const number = String(participant).split('@')[0].split(':')[0].replace(/\D/g, '');
+        const mention = number ? '@' + number : 'عضو گروه | group member';
+        const customText = action === 'add' ? settings.welcomeText : settings.goodbyeText;
+        const fallback = action === 'add'
+          ? '🌟 خوش آمدی ' + mention + ' به گروه! | Welcome ' + mention + ' to the group!'
+          : '👋 خداحافظ ' + mention + '! | Goodbye ' + mention + '!';
+        const messageText = (customText || fallback)
+          .replace(/\{user\}|\{name\}|\{mention\}/gi, mention);
+        const footer = '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+        await socket.sendMessage(event.id, {
+          text: messageText + '\n\n' + footer,
+          mentions: number ? [participant] : []
+        });
       }
     } catch (error) {
       console.error('Group participant event error:', error.message);
