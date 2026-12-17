@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { attach, getText } = require('./commands');
+const { detectPlatform, validateMediaUrl } = require('./downloader');
 
 function makeHarness(initialMode = 'public') {
   const sent = [];
@@ -72,6 +73,25 @@ async function emitMemberCommand(harness, text, sender, jid = '12345@g.us') {
   await new Promise(resolve => setImmediate(resolve));
 }
 
+test('media downloader validates secure links for supported platforms only', () => {
+  assert.equal(detectPlatform('https://www.youtube.com/watch?v=abc123'), 'youtube');
+  assert.equal(detectPlatform('https://youtu.be/abc123'), 'youtube');
+  assert.equal(detectPlatform('https://www.tiktok.com/@user/video/123'), 'tiktok');
+  assert.equal(detectPlatform('https://www.instagram.com/reel/abc123/'), 'instagram');
+  assert.equal(validateMediaUrl('http://www.youtube.com/watch?v=abc123'), false);
+  assert.equal(validateMediaUrl('https://example.com/file.mp4'), false);
+  assert.equal(validateMediaUrl('https://www.youtube.com.evil.example/watch?v=abc123'), false);
+  assert.equal(validateMediaUrl('https://user:pass@youtube.com/watch?v=abc123'), false);
+});
+
+test('download commands reject unsupported domains with a clear bilingual reply', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.play https://example.com/audio.mp3');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /لینک معتبر نیست/);
+  assert.match(h.sent[0].payload.text, /Invalid link/);
+});
+
 test('reads ephemeral wrapped message text', () => {
   assert.equal(getText({ message: { ephemeralMessage: { message: { conversation: '.ping' } } } }), '.ping');
 });
@@ -82,6 +102,8 @@ test('owner receives a regular menu message with the official channel link', asy
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
   assert.match(h.sent[0].payload.text, /1\. هوش مصنوعی \| AI/);
+  assert.match(h.sent[0].payload.text, /\.play URL/);
+  assert.match(h.sent[0].payload.text, /\.tiktok URL/);
   assert.match(h.sent[0].payload.text, /2\. مدیریت گروه \| GROUP/);
   assert.match(h.sent[0].payload.text, /3\. امنیت گروه \| GROUP SECURITY/);
   assert.match(h.sent[0].payload.text, /4\. تنظیمات \| SETTINGS/);
