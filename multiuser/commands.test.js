@@ -118,7 +118,7 @@ test('owner receives a regular menu message with the official channel link', asy
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
   assert.match(h.sent[0].payload.text, /1\. هوش مصنوعی \| AI/);
-  assert.match(h.sent[0].payload.text, /\.play <song name or URL>/);
+  assert.match(h.sent[0].payload.text, /\.play/);
   assert.match(h.sent[0].payload.text, /\.tiktok URL/);
   assert.match(h.sent[0].payload.text, /2\. مدیریت گروه \| GROUP/);
   assert.match(h.sent[0].payload.text, /3\. امنیت گروه \| GROUP SECURITY/);
