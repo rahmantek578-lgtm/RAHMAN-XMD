@@ -165,10 +165,10 @@ function bilingual(fa, en) { return [fa, en].filter(Boolean).join('\n'); }
 async function sendText(socket, jid, fa, en, language = 'bilingual') {
   const selected = language === 'en' ? en : language === 'fa' ? fa : bilingual(fa, en);
   const footer = language === 'en'
-    ? '📢 Official RAHMAN-XMD channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+        ? '📢 Official RAHMAN-XMD channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
     : language === 'fa'
       ? '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-      : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+        : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
   await socket.sendMessage(jid, { text: selected + '\n\n' + footer });
 }
 
@@ -1146,12 +1146,12 @@ async function handleMessage(socket, message, store, ownerId) {
     if (isAdmin(metadata, sender)) return;
 
     const language = settings && ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual';
-    const localized = (fa, en) => language === 'fa' ? fa : language === 'en' ? en : fa + '\\n' + en;
+    const localized = (fa, en) => language === 'fa' ? fa : language === 'en' ? en : fa + '\n' + en;
     const channelFooter = language === 'fa'
-      ? '📢 کانال رسمی RAHMAN-XMD:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+      ? '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
       : language === 'en'
-        ? '📢 Official RAHMAN-XMD channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-        : '📢 کانال رسمی RAHMAN-XMD | Official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+        ? '📢 Official RAHMAN-XMD channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+        : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
     const antiBotUsers = new Set((settings.antiBotUsers || []).map(normalizeJid));
     if (settings.antibot && antiBotUsers.has(normalizeJid(sender))) {
       const timerKey = jid + ':' + normalizeJid(sender);
@@ -1183,7 +1183,7 @@ async function handleMessage(socket, message, store, ownerId) {
     const video = mediaBody && mediaBody.videoMessage;
     const warnAndDelete = async (fa, en) => {
       await socket.sendMessage(jid, { delete: message.key });
-      await socket.sendMessage(jid, { text: fa + '\n' + en + '\n\n📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+      await socket.sendMessage(jid, { text: localized(fa, en) + '\n\n' + channelFooter, mentions: [sender] });
     };
     const senderHasLinkPermission = isLinkAllowed(metadata, sender, settings.linkAllowedUsers);
     if (settings.antibadsticker && sticker && isMediaMetadataBroken(sticker, 'image/webp')) {
@@ -1221,9 +1221,9 @@ async function handleMessage(socket, message, store, ownerId) {
       const mode = settings.antiLinkMode || 'warn';
       if (mode === 'kick') {
         await socket.groupParticipantsUpdate(jid, [sender], 'remove');
-        await socket.sendMessage(jid, { text: '⛔ ارسال لینک بدون اجازه مدیران ممنوع است؛ شما توسط ربات آقای رحمان (RAHMAN-XMD) از گروه حذف شدید.\n⛔ Posting links without admin permission is not allowed. You have been removed by RAHMAN-XMD.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: localized('⛔ ارسال لینک بدون اجازه مدیران ممنوع است؛ شما توسط RAHMAN-XMD از گروه حذف شدید.', '⛔ Posting links without admin permission is not allowed. You have been removed by RAHMAN-XMD.') + '\n\n' + channelFooter, mentions: [sender] });
       } else {
-        await socket.sendMessage(jid, { text: '⚠️ هشدار @' + String(sender).split('@')[0].split(':')[0] + ': ارسال لینک بدون اجازه مدیران ممنوع است. پیام شما حذف شد؛ در حالت هشدار فقط هشدار داده می‌شود و از گروه اخراج نمی‌شوید.\n⚠️ Warning: Posting links without admin permission is not allowed. Your message was deleted; warning mode does not remove you.\n\n📢 کانال رسمی | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m', mentions: [sender] });
+        await socket.sendMessage(jid, { text: localized('⚠️ هشدار @' + String(sender).split('@')[0].split(':')[0] + ': ارسال لینک بدون اجازه مدیران ممنوع است. پیام شما حذف شد؛ در حالت هشدار از گروه اخراج نمی‌شوید.', '⚠️ Warning @' + String(sender).split('@')[0].split(':')[0] + ': Posting links without admin permission is not allowed. Your message was deleted; warning mode does not remove you.') + '\n\n' + channelFooter, mentions: [sender] });
       }
       return;
     }
@@ -1320,7 +1320,7 @@ function attach(socket, store, ownerId) {
           : '👋 خداحافظ ' + mention + '! | Goodbye ' + mention + '!';
         const messageText = (customText || fallback)
           .replace(/\{user\}|\{name\}|\{mention\}/gi, mention);
-        const footer = '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+        : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
         await socket.sendMessage(event.id, {
           text: messageText + '\n\n' + footer,
           mentions: number ? [participant] : []
