@@ -71,6 +71,22 @@ function getUnwrappedMessageBody(message) {
   }
   return body || null;
 }
+function hasUserMessageContent(message) {
+  const body = getUnwrappedMessageBody(message);
+  if (!body || typeof body !== 'object') return false;
+  const contentTypes = [
+    'conversation', 'extendedTextMessage', 'imageMessage', 'videoMessage',
+    'audioMessage', 'documentMessage', 'stickerMessage', 'contactMessage',
+    'contactsArrayMessage', 'locationMessage', 'liveLocationMessage',
+    'pollCreationMessage', 'buttonsResponseMessage', 'listResponseMessage',
+    'templateButtonReplyMessage'
+  ];
+  return contentTypes.some(type => {
+    const value = body[type];
+    return typeof value === 'string' ? value.trim().length > 0 : Boolean(value);
+  });
+}
+
 function isMediaMetadataBroken(media, expectedMimePrefix) {
   if (!media || typeof media !== 'object') return true;
   const mime = String(media.mimetype || '').toLowerCase();
@@ -1306,7 +1322,7 @@ async function handleMessage(socket, message, store, ownerId) {
       }
       return;
     }
-    if (settings.antispam && body.length > 0 && sender) {
+    if (settings.antispam && hasUserMessageContent(message) && sender) {
       const now = Date.now();
       // Count all messages from the same sender, not only identical text.
       const key = String(ownerId) + ':' + jid + ':' + normalizeJid(sender);
