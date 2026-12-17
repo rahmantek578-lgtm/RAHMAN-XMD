@@ -322,8 +322,8 @@ test('only the bot account owner can customize welcome and goodbye messages', as
   assert.equal(h.getGroupSettings().welcomeText, 'Welcome {user}');
   assert.equal(h.getGroupSettings().goodbyeText, 'Goodbye {user}');
   assert.equal(h.sent.length, 2);
-  assert.match(h.sent[0].payload.text, /Only the owner/);
-  assert.match(h.sent[1].payload.text, /Only the owner/);
+  assert.match(h.sent[0].payload.text, /فقط مالک همین حساب/);
+  assert.match(h.sent[1].payload.text, /فقط مالک همین حساب/);
 });
 
 test('only the bot account owner can enable welcome and goodbye', async () => {
