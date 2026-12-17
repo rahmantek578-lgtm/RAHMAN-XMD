@@ -162,9 +162,14 @@ function isAdmin(metadata, jid) {
   return Boolean(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
 }
 function bilingual(fa, en) { return [fa, en].filter(Boolean).join('\n'); }
-async function sendText(socket, jid, fa, en) {
-  const footer = '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
-  await socket.sendMessage(jid, { text: bilingual(fa, en) + '\n\n' + footer });
+async function sendText(socket, jid, fa, en, language = 'bilingual') {
+  const selected = language === 'en' ? en : language === 'fa' ? fa : bilingual(fa, en);
+  const footer = language === 'en'
+    ? '📢 Official RAHMAN-XMD channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+    : language === 'fa'
+      ? '📢 کانال رسمی RAHMAN-XMD:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+      : '📢 کانال رسمی RAHMAN-XMD | Official channel:\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m';
+  await socket.sendMessage(jid, { text: selected + '\n\n' + footer });
 }
 
 
@@ -200,7 +205,7 @@ function validCommandInvocation(command, args, message) {
   if (command === 'add') return mentions.length > 0 || (args.length === 1 && /^\d{8,15}$/.test(args[0]));
   if (command === 'groupname') return value.length > 0 && value.length <= 100;
   if (command === 'groupdesc') return value.length > 0 && value.length <= 500;
-  if (command === 'lang') return args.length === 1 && ['en', 'bilingual'].includes(args[0].toLowerCase());
+  if (command === 'lang') return args.length === 1 && ['fa', 'en', 'bilingual'].includes(args[0].toLowerCase());
   if (command === 'warn') return mentions.length === 1 && args.length >= 1 && value.length <= 240;
   if (['warnings', 'resetwarn'].includes(command)) return mentions.length === 1 && args.length === 1;
   if (command === 'badword') {
@@ -246,7 +251,7 @@ function buildChannelMenuText() {
     '.linkgroup | .revoke | .mute | .unmute | .leave (owner)',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 BOT SETTINGS | تنظیمات ربات 】',
-    '.lang bilingual | .mode public/private | .botname name',
+    '.lang fa/en/bilingual | .mode public/private | .botname name',
     '.warn @member | .warnings @member | .resetwarn @member',
     '.setonline on/off | .ping | .alive | .uptime | .jid | .repo',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
@@ -300,7 +305,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
-  const language = 'en';
+  const language = settings && ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual';
   let metadata = null;
   let senderAdmin = false;
   const ensureAdmin = async () => {
@@ -999,10 +1004,14 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   }
   if (command === 'lang') {
     if (!(await ensureAdmin())) {
-      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند تنظیم زبان را ببینند.', '❌ Only group admins can view language settings.', language);
+      await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند زبان پاسخ‌های این گروه را تغییر دهند.', '❌ Only group admins can change this group\'s reply language.', language);
       return true;
     }
-    await sendText(socket, jid, '🌐 زبان پاسخ‌های RAHMAN-XMD همیشه فارسی و انگلیسی است. فرمان‌ها فقط انگلیسی هستند.', '🌐 RAHMAN-XMD replies are always Persian and English. Commands remain English only.', language);
+    const selected = args[0].toLowerCase();
+    settings.language = selected;
+    await saveSettings(jid, settings);
+    const labels = { fa: ['🇦🇫 زبان فارسی فعال شد.', '🇦🇫 Persian replies enabled.'], en: ['🇬🇧 زبان انگلیسی فعال شد.', '🇬🇧 English replies enabled.'], bilingual: ['🌐 پاسخ‌های فارسی و انگلیسی فعال شد.', '🌐 Persian and English replies enabled.'] };
+    await sendText(socket, jid, labels[selected][0], labels[selected][1], selected);
     return true;
   }
   if (command === 'badword') {
@@ -1093,7 +1102,7 @@ async function handleMessage(socket, message, store, ownerId) {
   if (!isGroup && !isPrivate) return;
   const settings = isGroup
     ? await store.getGroupSettings(ownerId, jid)
-    : { language: 'fa', antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false };
+    : { language: 'bilingual', antilink: false, antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false };
   const sender = message.key.participant || message.key.remoteJid;
   try {
     const mode = await store.getBotMode(ownerId);
