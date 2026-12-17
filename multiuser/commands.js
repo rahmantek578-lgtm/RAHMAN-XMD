@@ -441,7 +441,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         await socket.sendMessage(jid, { video: { url: result.filePath }, mimetype: result.mimetype, caption });
       }
     } catch (error) {
-      console.error('Media download failed:', error.message);
+      console.error('Media download failed:', error.message, error.downloaderStderr ? error.downloaderStderr.slice(-3000) : '');
       const messages = error.message === 'DOWNLOAD_BUSY'
         ? ['⏳ دانلودهای دیگر در جریان است؛ کمی بعد دوباره تلاش کنید.', '⏳ Other downloads are in progress. Please try again shortly.']
         : error.message === 'MEDIA_TOO_LARGE'
