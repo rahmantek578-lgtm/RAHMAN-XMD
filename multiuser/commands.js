@@ -257,7 +257,7 @@ function buildChannelMenuText() {
   ].join('\n');
 }
 
-async function handleCommand(socket, message, settings, saveSettings, store, ownerId, isOwner, isCreator) {
+async function handleCommand(socket, message, settings, saveSettings, store, ownerId, isOwner) {
   const jid = message.key.remoteJid;
   const sender = message.key.participant || message.key.remoteJid;
   const text = getText(message).trim();
@@ -1085,17 +1085,12 @@ async function handleMessage(socket, message, store, ownerId) {
   const sender = message.key.participant || message.key.remoteJid;
   try {
     const mode = await store.getBotMode(ownerId);
-    const ownerNumber = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
-    const senderNumber = String(sender).split('@')[0].split(':')[0].replace(/\D/g, '');
-    const creatorNumbers = new Set([ownerNumber, '93770075129', '93794411265'].filter(Boolean));
-    const socketNumber = socket.user && socket.user.id
-      ? String(socket.user.id).split('@')[0].split(':')[0].replace(/\D/g, '')
-      : '';
-    const isCreator = creatorNumbers.has(senderNumber) || (Boolean(message.key.fromMe) && creatorNumbers.has(socketNumber));
-    const isOwner = Boolean(message.key.fromMe || (ownerNumber && senderNumber === ownerNumber));
+    // Each paired WhatsApp session is controlled only by its own account.
+    // Do not grant owner access through a global OWNER_NUMBER or hard-coded numbers.
+    const isOwner = Boolean(message.key.fromMe);
     // Private mode: owner has full access; group admins retain admin commands;
     // ordinary users and non-admin private-chat contacts cannot run commands.
-    if (mode === 'private' && !isOwner && !isCreator) {
+    if (mode === 'private' && !isOwner) {
       if (isPrivate) return;
       const commandMatch = getText(message).trim().match(/^\.(\S+)/);
       const requestedCommand = commandMatch ? commandMatch[1].toLowerCase() : '';
@@ -1103,7 +1098,7 @@ async function handleMessage(socket, message, store, ownerId) {
       const groupMetadata = await socket.groupMetadata(jid);
       if (!isAdmin(groupMetadata, sender)) return;
     }
-    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, ownerId, isOwner, isCreator)) return;
+    if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, ownerId, isOwner)) return;
     // Do not moderate messages sent by this bot account.
     if (message.key.fromMe) return;
     if (!isGroup) return;
