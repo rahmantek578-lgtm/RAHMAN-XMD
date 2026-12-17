@@ -25,7 +25,7 @@ function makeHarness(initialMode = 'public') {
   };
   let channelMenu = { key: { remoteJid: '120363000000000000@newsletter', id: 'channel-menu' }, message: { conversation: 'RAHMAN-XMD official channel menu' } };
   let autoAdsEnabled = false;
-  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', autoAds: false, antibot: false };
+  let groupSettings = { language: 'fa', antilink: false, antiLinkMode: 'warn', antispam: false, antisticker: false, antiinsult: false, blockedWords: [], welcome: false, goodbye: false, welcomeText: '', goodbyeText: '', autoAds: false, antibot: false };
   const store = {
     async getChannelMenu() { return channelMenu; },
     async setChannelMenu(value) { channelMenu = value; },
@@ -308,6 +308,36 @@ test('private mode blocks regular users from all commands in groups', async () =
   await emitMemberCommand(h, '.ping', '15550000001@s.whatsapp.net');
   assert.equal(h.getGroupSettings().antilink, false);
   assert.equal(h.sent.length, 0);
+});
+
+test('only the bot account owner can customize welcome and goodbye messages', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.setwelcome Welcome {user}', true, '12345@g.us');
+  await emitMessage(h, '.setgoodbye Goodbye {user}', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().welcomeText, 'Welcome {user}');
+  assert.equal(h.getGroupSettings().goodbyeText, 'Goodbye {user}');
+  h.sent.length = 0;
+  await emitMemberCommand(h, '.setwelcome Not allowed', '15550000001@s.whatsapp.net');
+  await emitMemberCommand(h, '.setgoodbye Not allowed', '15550000001@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().welcomeText, 'Welcome {user}');
+  assert.equal(h.getGroupSettings().goodbyeText, 'Goodbye {user}');
+  assert.equal(h.sent.length, 2);
+  assert.match(h.sent[0].payload.text, /Only the owner/);
+  assert.match(h.sent[1].payload.text, /Only the owner/);
+});
+
+test('only the bot account owner can enable welcome and goodbye', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.welcome on', true, '12345@g.us');
+  await emitMessage(h, '.goodbye on', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().welcome, true);
+  assert.equal(h.getGroupSettings().goodbye, true);
+  h.sent.length = 0;
+  await emitMemberCommand(h, '.welcome off', '15550000001@s.whatsapp.net');
+  await emitMemberCommand(h, '.goodbye off', '15550000001@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().welcome, true);
+  assert.equal(h.getGroupSettings().goodbye, true);
+  assert.equal(h.sent.length, 2);
 });
 
 test('private mode still moderates ordinary group messages', async () => {
