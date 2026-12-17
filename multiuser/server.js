@@ -240,7 +240,7 @@ app.use('/api', ownerSession);
 app.get('/api/admin/overview', async (req, res) => {
   if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
   try {
-    const overview = await store.getAdminOverview();
+    const overview = await store.getAdminOverview(req.owner.id);
     res.set('Cache-Control', 'no-store');
     res.json({ ...overview, liveSockets: sockets.size, maxSessions: MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
   } catch (error) {
@@ -324,7 +324,7 @@ app.post('/api/admin/mode', async (req, res) => {
   const mode = String(req.body && req.body.mode || '');
   if (!['public', 'private'].includes(mode)) return res.status(400).json({ message: 'Mode must be public or private.' });
   try {
-    await store.setBotMode(mode);
+    await store.setBotMode(req.owner.id, mode);
     res.set('Cache-Control', 'no-store');
     res.json({ mode });
   } catch (error) {
