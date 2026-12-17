@@ -69,7 +69,7 @@ Never publish database URLs, encryption keys, or pairing codes.
 .welcome on|off
 .goodbye on|off
 .badword add <word>
- .badword remove <word>
+.badword remove <word>
 .play <public URL> (audio)
 .video <public URL>
 .yt <YouTube URL>
