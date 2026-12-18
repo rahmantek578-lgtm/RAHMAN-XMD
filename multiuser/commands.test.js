@@ -649,3 +649,15 @@ test('anti-spam counts sticker-only messages without captions', async () => {
   assert.match(h.sent[1].payload.text, /Anti-spam warning/);
 });
 
+test('badword list and clear commands manage the group blocklist', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.badword add دشنام', true, '12345@g.us');
+  await emitMessage(h, '.badword add insult', true, '12345@g.us');
+  h.sent.length = 0;
+  await emitMessage(h, '.badword list', true, '12345@g.us');
+  assert.match(h.sent.at(-1).payload.text, /دشنام/);
+  assert.match(h.sent.at(-1).payload.text, /insult/);
+  await emitMessage(h, '.badword clear', true, '12345@g.us');
+  assert.deepEqual(h.getGroupSettings().blockedWords, []);
+  assert.match(h.sent.at(-1).payload.text, /تمام واژه‌های ممنوع پاک شدند/);
+});
