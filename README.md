@@ -21,7 +21,10 @@ Created by **RAIS RAHMAN**.
 
 - The configured deployment currently exposes one server, not a fabricated list of servers.
 - The free Render service may sleep when idle; continuous 24/7 availability is not guaranteed.
-- Pairing must be tested with a real WhatsApp account before it can be called verified.
+- Pairing, moderation actions, and media delivery still require real WhatsApp testing.
+- `.antiinsult` checks only words added by group admins with `.badword add`; use `.badword list` to review and `.badword clear` to clear them.
+- `.antibadsticker` checks broken sticker metadata without an API key; AI review of sticker content requires `OPENAI_API_KEY`. `.antibadvideo` currently checks media metadata, not video meaning/content.
+- `.ai` and `.gpt` require `OPENAI_API_KEY`; `.gemini` requires `GEMINI_API_KEY`. These keys are not included in the repository.
 - Media downloading supports public YouTube, TikTok, and Instagram links through `.video`, `.download`, `.yt`, `.tiktok`, and `.instagram`. `.play <song name>` searches YouTube for one audio result; `.play <public URL>` accepts a supported public media link. Use only content you own or have permission to save. Files are limited to 45 MB; availability depends on the source platform and server runtime.
 
 ## Deployment | راه‌اندازی
@@ -42,6 +45,8 @@ The service listens on `0.0.0.0` and uses Render's `PORT` environment variable (
 | `SESSION_ENCRYPTION_KEY` | Secret used to encrypt WhatsApp session records |
 | `OWNER_NUMBER` | Owner's WhatsApp number, digits only |
 | `MAX_ACTIVE_SESSIONS` | Optional concurrent session limit (default 5) |
+| `OPENAI_API_KEY` | Optional: powers `.ai`, `.gpt`, and AI sticker-content review |
+| `GEMINI_API_KEY` | Optional: powers `.gemini` |
 
 Never publish database URLs, encryption keys, or pairing codes.
 
@@ -70,6 +75,8 @@ Never publish database URLs, encryption keys, or pairing codes.
 .goodbye on|off
 .badword add <word>
 .badword remove <word>
+.badword list
+.badword clear
 .play <song name or public URL> (audio search/download)
 .video <public URL>
 .yt <YouTube URL>
