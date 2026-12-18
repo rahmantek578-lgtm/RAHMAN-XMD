@@ -256,6 +256,7 @@ function validCommandInvocation(command, args, message) {
   if (['warnings', 'resetwarn'].includes(command)) return mentions.length === 1 && args.length === 1;
   if (command === 'badword') {
     const action = (args[0] || '').toLowerCase();
+    if (action === 'list' || action === 'clear') return args.length === 1;
     const word = args.slice(1).join(' ').trim();
     return ['add', 'remove'].includes(action) && word.length >= 2 && word.length <= 40;
   }
@@ -292,7 +293,7 @@ function buildChannelMenuText() {
     '.antibadsticker on/off | .antibadvideo on/off',
     '.antiinsult on/off | .welcome on/off | .goodbye on/off',
     '.linkallow add/remove @member',
-    '.badword add/remove word | .setwelcome text | .settings',
+    '.badword add/remove/list/clear | .setwelcome text | .settings',
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 GROUP MANAGEMENT | مدیریت گروه 】',
     '.groupinfo | .admins | .tagall text | .hidetag text',
@@ -758,7 +759,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '│ .antibadsticker on/off | استیکر خراب و بررسی AI',
       '│ .antibadvideo on/off | ویدیوی خراب',
       '│ .antiinsult on/off | ضد دشنام با واژه‌های ثبت‌شده',
-      '│ .badword add/remove word | مدیریت واژه ممنوع',
+      '│ .badword add/remove/list/clear | مدیریت واژه‌های ممنوع',
       '│ .linkallow add/remove @member | اجازه ارسال لینک',
       '│ .warn @member reason | ثبت اخطار',
       '│ .warnings @member | دیدن تعداد اخطار',
@@ -1117,15 +1118,32 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       return true;
     }
     const action = (args[0] || '').toLowerCase();
-    const word = args.slice(1).join(' ').trim().toLowerCase();
-    if (!['add', 'remove'].includes(action) || word.length < 2 || word.length > 40) {
-      await sendText(socket, jid, 'روش استفاده: .badword add واژه یا .badword remove واژه', 'Usage: .badword add word or .badword remove word', language);
+    const words = Array.isArray(settings.blockedWords) ? settings.blockedWords : [];
+    if (action === 'list') {
+      const listFa = words.length ? words.map((word, index) => (index + 1) + '. ' + word).join('\\n') : 'فهرست واژه‌های ممنوع خالی است.';
+      const listEn = words.length ? words.map((word, index) => (index + 1) + '. ' + word).join('\\n') : 'The blocked-word list is empty.';
+      await sendText(socket, jid, '📋 واژه‌های ممنوع:\\n' + listFa, '📋 Blocked words:\\n' + listEn, language);
       return true;
     }
-    const words = Array.isArray(settings.blockedWords) ? settings.blockedWords : [];
-    if (action === 'add' && !words.includes(word) && words.length < 50) words.push(word);
-    if (action === 'remove') settings.blockedWords = words.filter(item => item !== word);
-    else settings.blockedWords = words;
+    if (action === 'clear') {
+      settings.blockedWords = [];
+      await saveSettings(jid, settings);
+      await sendText(socket, jid, '✅ تمام واژه‌های ممنوع پاک شدند.', '✅ All blocked words were cleared.', language);
+      return true;
+    }
+    const word = args.slice(1).join(' ').trim().toLowerCase();
+    if (!['add', 'remove'].includes(action) || word.length < 2 || word.length > 40) {
+      await sendText(socket, jid, 'روش استفاده: .badword add واژه | .badword remove واژه | .badword list | .badword clear', 'Usage: .badword add word | .badword remove word | .badword list | .badword clear', language);
+      return true;
+    }
+    if (action === 'add' && !words.includes(word)) {
+      if (words.length >= 50) {
+        await sendText(socket, jid, '❌ فهرست حداکثر ۵۰ واژه دارد.', '❌ The list is limited to 50 words.', language);
+        return true;
+      }
+      words.push(word);
+    }
+    settings.blockedWords = action === 'remove' ? words.filter(item => item !== word) : words;
     await saveSettings(jid, settings);
     await sendText(socket, jid, '✅ فهرست واژه‌ها به‌روز شد.', '✅ Blocked-word list updated.', language);
     return true;
