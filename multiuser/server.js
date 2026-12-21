@@ -368,7 +368,6 @@ app.post('/api/pair', rateLimit, async (req, res) => {
     const existing = await store.getUser(req.owner.id);
     if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
     if (SESSION_ROLE === 'api') {
-      await store.clearAuth(req.owner.id);
       await store.updateUser(req.owner.id, { phone, status: 'connecting' });
       const dispatched = await workerRouter.dispatch(req.owner.id, 'pair', { phone });
       res.set('Cache-Control', 'no-store');
