@@ -103,6 +103,18 @@ function createWorkerRegistry(pool, options = {}) {
     return token;
   }
 
+  async function validateAssignment(userId, workerId, fencingToken) {
+    const token = validateAssignmentIdentity(userId, workerId, fencingToken);
+    const result = await pool.query(
+      'SELECT 1 FROM rahman_session_assignments a JOIN rahman_session_workers w ON w.worker_id = a.worker_id ' +
+      'WHERE a.user_id = $1 AND a.worker_id = $2 AND a.fencing_token = $3::bigint ' +
+      'AND a.lease_expires_at > NOW() AND w.enabled = TRUE ' +
+      'AND w.heartbeat_at > NOW() - ($4::bigint * INTERVAL \'1 millisecond\')',
+      [userId, workerId, token, leaseMs]
+    );
+    return result.rowCount === 1;
+  }
+
   async function renewAssignment(userId, workerId, fencingToken) {
     const token = validateAssignmentIdentity(userId, workerId, fencingToken);
     const result = await pool.query(
@@ -135,7 +147,7 @@ function createWorkerRegistry(pool, options = {}) {
     return result.rowCount === 1;
   }
 
-  return { registerWorker, heartbeatWorker, claimAssignment, renewAssignment, releaseAssignment, disableWorker };
+  return { registerWorker, heartbeatWorker, claimAssignment, validateAssignment, renewAssignment, releaseAssignment, disableWorker };
 }
 
 module.exports = { createWorkerRegistry, DEFAULT_LEASE_MS };
