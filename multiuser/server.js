@@ -375,8 +375,19 @@ app.post('/api/pair', rateLimit, async (req, res) => {
   pairingInFlight.add(req.owner.id);
   try {
     const existing = await store.getUser(req.owner.id);
-    if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
-    if (!sockets.has(req.owner.id) && sockets.size >= MAX_ACTIVE_SESSIONS) return res.status(503).json({ message: 'The service is at its current session limit. Try again later.' });
+    const liveSocket = sockets.has(req.owner.id);
+    // A database status can survive a process restart even when its WhatsApp
+    // socket was not restored. Only a live in-memory socket should block a
+    // second pairing request for this browser/account.
+    if (existing && existing.status === 'connected' && liveSocket) {
+      console.warn('Pairing blocked: this browser already has a live WhatsApp session.');
+      return res.status(409).json({ message: 'This browser already has an active WhatsApp account. Disconnect it here before connecting another.' });
+    }
+    if (existing && existing.status === 'connected' && !liveSocket) {
+      console.warn('Recovering stale connected status for a browser with no live socket.');
+      await store.updateUser(req.owner.id, { status: 'disconnected' });
+    }
+    if (!liveSocket && sockets.size >= MAX_ACTIVE_SESSIONS) return res.status(503).json({ message: 'The service is at its current session limit. Try again later.' });
     await store.clearAuth(req.owner.id);
     await store.updateUser(req.owner.id, { phone, status: 'connecting' });
     const pairingCode = await startSocket(req.owner.id, true);
