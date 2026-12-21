@@ -25,6 +25,7 @@ function fakeRegistry() {
       calls.push(['release', userId, workerId, fencingToken]);
       return true;
     },
+    async drainWorker(id) { calls.push(['drain', id]); return true; },
     async disableWorker(id) { calls.push(['disable', id]); return true; }
   };
 }
@@ -53,7 +54,7 @@ test('draining blocks new claims but preserves current leases for graceful hando
   const active = await runtime.drain();
   assert.equal(active.length, 1);
   assert.equal(runtime.draining, true);
-  assert.ok(registry.calls.some(call => call[0] === 'disable'));
+  assert.ok(registry.calls.some(call => call[0] === 'drain'));
   await assert.rejects(runtime.claim('account-3'), /draining/);
   assert.equal(runtime.assignments.length, 1);
   await runtime.stop();
