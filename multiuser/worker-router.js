@@ -12,7 +12,7 @@ function createWorkerRouter(options = {}) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) throw new RangeError('Invalid worker request timeout.');
 
   async function dispatch(userId, action, payload = {}) {
-    if (!['pair', 'disconnect', 'status'].includes(action)) throw new Error('Unsupported worker action.');
+    if (!['pair', 'disconnect', 'status', 'groups', 'ads-group'].includes(action)) throw new Error('Unsupported worker action.');
     const assignment = await registry.claimAssignment(userId);
     if (!assignment) throw new Error('No available session worker has capacity.');
     if (!assignment.internalUrl) throw new Error('The assigned worker has no private endpoint.');
