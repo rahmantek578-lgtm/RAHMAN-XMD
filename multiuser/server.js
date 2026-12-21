@@ -31,8 +31,13 @@ const activationLogo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPac
 const requestedSessionLimit = Number.parseInt(process.env.MAX_ACTIVE_SESSIONS || '5', 10);
 const MAX_ACTIVE_SESSIONS = Number.isInteger(requestedSessionLimit) ? Math.min(50, Math.max(1, requestedSessionLimit)) : 5;
 const OWNER_NUMBER = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
-function isOwnerBrowser(req) {
+async function isOwnerBrowser(req) {
   if (!OWNER_NUMBER) return false;
+  if (SESSION_ROLE === 'api') {
+    const user = await store.getUser(req.owner.id);
+    const number = String(user && user.phone || '').replace(/\\D/g, '');
+    return Boolean(user && user.status === 'connected' && number === OWNER_NUMBER);
+  }
   const entry = sockets.get(req.owner.id);
   const jid = entry && entry.socket && entry.socket.user && entry.socket.user.id;
   if (!jid) return false;
@@ -261,11 +266,11 @@ app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'gift', 'ind
 app.use('/api', ownerSession);
 
 app.get('/api/admin/overview', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   try {
     const overview = await store.getAdminOverview(req.owner.id);
     res.set('Cache-Control', 'no-store');
-    res.json({ ...overview, liveSockets: sockets.size, maxSessions: MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
+    res.json({ ...overview, liveSockets: SESSION_ROLE === 'api' ? overview.connectedAccounts : sockets.size, maxSessions: MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
   } catch (error) {
     console.error('Admin overview failed:', error.message);
     res.status(503).json({ message: 'Admin data is unavailable.' });
