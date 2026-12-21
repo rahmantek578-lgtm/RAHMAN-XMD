@@ -182,15 +182,17 @@ async function startSocket(userId, requestPairing) {
         const conflict = /conflict/i.test(reason);
         const explicitLogout = /logged out|device (was )?removed|session replaced/i.test(reason);
         const authRejected = code === 401 && !conflict;
+        const forbidden = code === 403 && !conflict;
         const loggedOut = (authRejected || (code === DisconnectReason.loggedOut && explicitLogout)) && !conflict;
+        const terminalFailure = loggedOut || forbidden;
         const disconnectError = update.lastDisconnect && update.lastDisconnect.error;
         const output = disconnectError && disconnectError.output;
         console.warn('WhatsApp session closed:', userId, 'code:', code || 'unknown',
           'loggedOut:', loggedOut, 'conflict:', conflict, 'reason:', reason,
           'details:', output ? JSON.stringify({ statusCode: output.statusCode, payload: output.payload }) : 'none');
-        await store.updateUser(userId, { status: loggedOut ? 'disconnected' : 'connecting' });
+        await store.updateUser(userId, { status: loggedOut ? 'disconnected' : (forbidden ? 'error' : 'connecting') });
         sockets.delete(userId);
-        if (!loggedOut && !shuttingDown) {
+        if (!terminalFailure && !shuttingDown) {
           const retryDelay = conflict ? 15000 : (code === 401 ? 30000 : (code === 515 ? 1200 : 8000));
           const timer = setTimeout(() => {
             startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
@@ -231,7 +233,7 @@ async function startSocket(userId, requestPairing) {
           const code = String(await socket.requestPairingCode(user.phone)).toUpperCase();
           // Baileys pairing codes are 8-character Crockford-style codes, not
           // necessarily eight decimal digits. Preserve letters exactly.
-          if (!/^[1-9A-HJKMNP-TV-Z]{8}$/.test(code)) {
+          if (!/^[0-9A-HJKMNP-TV-Z]{8}$/.test(code)) {
             throw new Error('WhatsApp returned an invalid pairing code.');
           }
           finish(null, code);
