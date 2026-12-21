@@ -85,7 +85,7 @@ async function ownerSession(req, res, next) {
 function rateLimit(req, res, next) {
   const now = Date.now();
   const isPairing = req.path === '/api/pair';
-  const phone = isPairing ? String(req.body && req.body.phone || '').replace(/\\D/g, '') : '';
+  const phone = isPairing ? String(req.body && req.body.phone || '').replace(/\D/g, '') : '';
   const identity = isPairing && phone
     ? 'phone:' + sha(phone)
     : (req.owner && req.owner.id ? 'user:' + req.owner.id : 'ip:' + req.ip);
