@@ -280,7 +280,7 @@ app.get('/api/admin/overview', async (req, res) => {
   }
 });
 app.get('/api/admin/groups', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   if (SESSION_ROLE !== 'api' && !sockets.size) return res.status(409).json({ message: 'No WhatsApp accounts are connected.' });
   try {
     if (SESSION_ROLE === 'api') {
@@ -328,11 +328,20 @@ app.get('/api/admin/groups', async (req, res) => {
   }
 });
 app.post('/api/admin/ads/group', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   const jid = String(req.body && req.body.jid || '');
   const accountId = String(req.body && req.body.ownerId || '');
   const enabled = req.body && req.body.enabled;
   if (!/^\d+-\d+@g\.us$/.test(jid) || !/^[0-9a-f-]{36}$/i.test(accountId) || typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid group setting.' });
+  if (SESSION_ROLE === 'api') {
+    try {
+      const dispatched = await workerRouter.dispatch(accountId, 'ads-group', { jid, enabled });
+      res.set('Cache-Control', 'no-store');
+      return res.json(dispatched.result);
+    } catch (error) {
+      return res.status(error.status || 503).json({ message: error.message || 'Could not save this group setting.' });
+    }
+  }
   const entry = sockets.get(accountId);
   if (!entry || !entry.socket) return res.status(409).json({ message: 'Selected WhatsApp account is not connected.' });
   try {
@@ -353,7 +362,7 @@ app.post('/api/admin/ads/group', async (req, res) => {
   }
 });
 app.post('/api/admin/ads/global', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   const enabled = req.body && req.body.enabled;
   if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid advertising setting.' });
   try {
@@ -366,7 +375,7 @@ app.post('/api/admin/ads/global', async (req, res) => {
   }
 });
 app.post('/api/admin/mode', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   const mode = String(req.body && req.body.mode || '');
   if (!['public', 'private'].includes(mode)) return res.status(400).json({ message: 'Mode must be public or private.' });
   try {
