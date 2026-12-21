@@ -219,6 +219,11 @@ async function clearAuth(userId) {
   await pool.query('DELETE FROM rahman_multi_auth WHERE user_id = $1', [userId]);
 }
 function makeAuthState(userId, initAuthCreds, assertOwnership) {
+  async function ensureOwnership() {
+    if (typeof assertOwnership === 'function' && !(await assertOwnership())) {
+      throw new Error('Session ownership was lost; refusing to write WhatsApp auth data.');
+    }
+  }
   return (async () => {
     const state = {
       creds: await readRecord(userId, 'creds') || initAuthCreds(),
@@ -235,6 +240,7 @@ function makeAuthState(userId, initAuthCreds, assertOwnership) {
           return out;
         },
         async set(data) {
+          await ensureOwnership();
           const client = await pool.connect();
           try {
             await client.query('BEGIN');
@@ -258,10 +264,19 @@ function makeAuthState(userId, initAuthCreds, assertOwnership) {
             throw error;
           } finally { client.release(); }
         },
-        async clear() { await clearAuth(userId); }
+        async clear() {
+          await ensureOwnership();
+          await clearAuth(userId);
+        }
       }
     };
-    return { state, async saveCreds() {\n      if (typeof assertOwnership === 'function' && !(await assertOwnership())) throw new Error('Session ownership was lost; refusing to write WhatsApp credentials.');\n      await writeRecord(userId, 'creds', state.creds);\n    } };
+    return {
+      state,
+      async saveCreds() {
+        await ensureOwnership();
+        await writeRecord(userId, 'creds', state.creds);
+      }
+    };
   })();
 }
 module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
