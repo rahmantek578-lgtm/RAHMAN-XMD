@@ -39,6 +39,7 @@ function attachWorkerHttpRoutes(app, options = {}) {
       res.set('Cache-Control', 'no-store');
       res.json(result || {});
     } catch (error) {
+      try { await stopSession(req.workerAssignment, false); } catch (_) {}
       res.status(502).json({ message: error.message || 'Could not start WhatsApp session.' });
     }
   });
