@@ -6,9 +6,14 @@ const pino = require('pino');
 const { default: makeWASocket, initAuthCreds, DisconnectReason, jidNormalizedUser } = require('@whiskeysockets/baileys');
 const store = require('./store');
 const commands = require('./commands');
+const { createWorkerRegistry } = require('./worker-registry-db');
+const { createWorkerControl } = require('./worker-control');
+const { createWorkerRouter } = require('./worker-router');
 
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
+const SESSION_ROLE = String(process.env.SESSION_ROLE || 'monolith');
+let workerRouter = null;
 const COOKIE_NAME = 'rahman_uid';
 const COOKIE_AGE = 30 * 24 * 60 * 60 * 1000;
 const sockets = new Map();
@@ -26,8 +31,13 @@ const activationLogo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPac
 const requestedSessionLimit = Number.parseInt(process.env.MAX_ACTIVE_SESSIONS || '5', 10);
 const MAX_ACTIVE_SESSIONS = Number.isInteger(requestedSessionLimit) ? Math.min(50, Math.max(1, requestedSessionLimit)) : 5;
 const OWNER_NUMBER = String(process.env.OWNER_NUMBER || '').replace(/\D/g, '');
-function isOwnerBrowser(req) {
+async function isOwnerBrowser(req) {
   if (!OWNER_NUMBER) return false;
+  if (SESSION_ROLE === 'api') {
+    const user = await store.getUser(req.owner.id);
+    const number = String(user && user.phone || '').replace(/\D/g, '');
+    return Boolean(user && user.status === 'connected' && number === OWNER_NUMBER);
+  }
   const entry = sockets.get(req.owner.id);
   const jid = entry && entry.socket && entry.socket.user && entry.socket.user.id;
   if (!jid) return false;
@@ -75,7 +85,7 @@ async function ownerSession(req, res, next) {
 function rateLimit(req, res, next) {
   const now = Date.now();
   const isPairing = req.path === '/api/pair';
-  const phone = isPairing ? String(req.body && req.body.phone || '').replace(/\\D/g, '') : '';
+  const phone = isPairing ? String(req.body && req.body.phone || '').replace(/\D/g, '') : '';
   const identity = isPairing && phone
     ? 'phone:' + sha(phone)
     : (req.owner && req.owner.id ? 'user:' + req.owner.id : 'ip:' + req.ip);
@@ -256,20 +266,38 @@ app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'gift', 'ind
 app.use('/api', ownerSession);
 
 app.get('/api/admin/overview', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   try {
     const overview = await store.getAdminOverview(req.owner.id);
+    const capacity = SESSION_ROLE === 'api'
+      ? await store.pool.query('SELECT COALESCE(SUM(capacity), 0)::int AS capacity FROM rahman_session_workers WHERE enabled = TRUE')
+      : null;
     res.set('Cache-Control', 'no-store');
-    res.json({ ...overview, liveSockets: sockets.size, maxSessions: MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
+    res.json({ ...overview, liveSockets: SESSION_ROLE === 'api' ? overview.connectedAccounts : sockets.size, maxSessions: SESSION_ROLE === 'api' ? capacity.rows[0].capacity : MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
   } catch (error) {
     console.error('Admin overview failed:', error.message);
     res.status(503).json({ message: 'Admin data is unavailable.' });
   }
 });
 app.get('/api/admin/groups', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
-  if (!sockets.size) return res.status(409).json({ message: 'No WhatsApp accounts are connected.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
+  if (SESSION_ROLE !== 'api' && !sockets.size) return res.status(409).json({ message: 'No WhatsApp accounts are connected.' });
   try {
+    if (SESSION_ROLE === 'api') {
+      const result = [];
+      const accounts = await store.listConnectedUsers();
+      for (const account of accounts) {
+        try {
+          const dispatched = await workerRouter.dispatch(account.id, 'groups');
+          result.push(...(dispatched.result.groups || []));
+        } catch (error) {
+          console.warn('Could not read groups for account:', account.id, error.message);
+        }
+      }
+      result.sort((a, b) => a.accountLabel.localeCompare(b.accountLabel) || a.name.localeCompare(b.name));
+      res.set('Cache-Control', 'no-store');
+      return res.json({ groups: result });
+    }
     const result = [];
     for (const [accountId, entry] of sockets.entries()) {
       const socket = entry && entry.socket;
@@ -300,11 +328,20 @@ app.get('/api/admin/groups', async (req, res) => {
   }
 });
 app.post('/api/admin/ads/group', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   const jid = String(req.body && req.body.jid || '');
   const accountId = String(req.body && req.body.ownerId || '');
   const enabled = req.body && req.body.enabled;
   if (!/^\d+-\d+@g\.us$/.test(jid) || !/^[0-9a-f-]{36}$/i.test(accountId) || typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid group setting.' });
+  if (SESSION_ROLE === 'api') {
+    try {
+      const dispatched = await workerRouter.dispatch(accountId, 'ads-group', { jid, enabled });
+      res.set('Cache-Control', 'no-store');
+      return res.json(dispatched.result);
+    } catch (error) {
+      return res.status(error.status || 503).json({ message: error.message || 'Could not save this group setting.' });
+    }
+  }
   const entry = sockets.get(accountId);
   if (!entry || !entry.socket) return res.status(409).json({ message: 'Selected WhatsApp account is not connected.' });
   try {
@@ -325,7 +362,7 @@ app.post('/api/admin/ads/group', async (req, res) => {
   }
 });
 app.post('/api/admin/ads/global', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   const enabled = req.body && req.body.enabled;
   if (typeof enabled !== 'boolean') return res.status(400).json({ message: 'Invalid advertising setting.' });
   try {
@@ -338,7 +375,7 @@ app.post('/api/admin/ads/global', async (req, res) => {
   }
 });
 app.post('/api/admin/mode', async (req, res) => {
-  if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
+  if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   const mode = String(req.body && req.body.mode || '');
   if (!['public', 'private'].includes(mode)) return res.status(400).json({ message: 'Mode must be public or private.' });
   try {
@@ -356,12 +393,19 @@ app.get('/api/session', async (req, res) => {
   res.json({ status: user ? user.status : 'new', phone: user && user.phone ? user.phone.slice(0, 3) + '••••' + user.phone.slice(-2) : null });
 });
 app.post('/api/pair', rateLimit, async (req, res) => {
-  if (!instanceLeader || !store.hasInstanceLock()) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
+  if (SESSION_ROLE !== 'api' && (!instanceLeader || !store.hasInstanceLock())) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
   const phone = String(req.body && req.body.phone || '');
   if (!validPhone(phone)) return res.status(400).json({ message: 'Enter 8–15 digits including country code.' });
   try {
     const existing = await store.getUser(req.owner.id);
     if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
+    if (existing && existing.status === 'connecting') return res.status(409).json({ message: 'A WhatsApp connection is already in progress for this account.' });
+    if (SESSION_ROLE === 'api') {
+      await store.updateUser(req.owner.id, { phone, status: 'connecting' });
+      const dispatched = await workerRouter.dispatch(req.owner.id, 'pair', { phone });
+      res.set('Cache-Control', 'no-store');
+      return res.json({ pairingCode: dispatched.result.pairingCode });
+    }
     if (!sockets.has(req.owner.id) && sockets.size >= MAX_ACTIVE_SESSIONS) return res.status(503).json({ message: 'The service is at its current session limit. Try again later.' });
     await store.clearAuth(req.owner.id);
     await store.updateUser(req.owner.id, { phone, status: 'connecting' });
@@ -372,12 +416,16 @@ app.post('/api/pair', rateLimit, async (req, res) => {
     await stopSocket(req.owner.id, false);
     await store.updateUser(req.owner.id, { status: 'error' });
     console.error('Pairing request failed:', error.message);
-    res.status(502).json({ message: 'Could not create a pairing code. Check the number and try again later.' });
+    res.status(error.status || 502).json({ message: error.message || 'Could not create a pairing code. Check the number and try again later.' });
   }
 });
 app.post('/api/disconnect', rateLimit, async (req, res) => {
-  if (!instanceLeader || !store.hasInstanceLock()) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
+  if (SESSION_ROLE !== 'api' && (!instanceLeader || !store.hasInstanceLock())) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
   try {
+    if (SESSION_ROLE === 'api') {
+      const dispatched = await workerRouter.dispatch(req.owner.id, 'disconnect');
+      return res.json(dispatched.result);
+    }
     await stopSocket(req.owner.id, true);
     await store.clearAuth(req.owner.id);
     await store.updateUser(req.owner.id, { status: 'disconnected' });
@@ -446,12 +494,22 @@ function startKeepalive() {
 
 async function main() {
   await store.initStore();
+  if (SESSION_ROLE === 'api') {
+    const secret = String(process.env.WORKER_SHARED_SECRET || '');
+    const registry = createWorkerRegistry(store.pool);
+    workerRouter = createWorkerRouter({ registry, control: createWorkerControl(secret) });
+    console.log('RAHMAN-XMD API role enabled; WhatsApp sockets are delegated to session workers.');
+  } else if (SESSION_ROLE !== 'monolith') {
+    throw new Error('SESSION_ROLE must be monolith or api.');
+  }
   app.listen(PORT, '0.0.0.0', () => {
     console.log('RAHMAN-XMD multi-user service listening on ' + PORT);
     startKeepalive();
   });
-  await checkInstanceLeadership();
-  leadershipTimer = setInterval(checkInstanceLeadership, 5000);
+  if (SESSION_ROLE === 'monolith') {
+    await checkInstanceLeadership();
+    leadershipTimer = setInterval(checkInstanceLeadership, 5000);
+  }
 }
 main().catch(error => {
   console.error('Multi-user service startup failed:', error.message);

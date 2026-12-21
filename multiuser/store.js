@@ -53,6 +53,24 @@ async function tryAcquireInstanceLock() {
   }
 }
 function hasInstanceLock() { return Boolean(instanceLockClient); }
+async function isLegacySessionManagerActive() {
+  const client = await pool.connect();
+  let acquired = false;
+  try {
+    const result = await client.query('SELECT pg_try_advisory_lock($1, $2) AS locked', [782431, 190578]);
+    acquired = Boolean(result.rows[0] && result.rows[0].locked);
+    if (!acquired) return true;
+    await client.query('SELECT pg_advisory_unlock($1, $2)', [782431, 190578]);
+    acquired = false;
+    return false;
+  } finally {
+    if (acquired) {
+      try { await client.query('SELECT pg_advisory_unlock($1, $2)', [782431, 190578]); } catch (_) {}
+    }
+    client.release();
+  }
+}
+
 async function releaseInstanceLock() {
   const client = instanceLockClient;
   instanceLockClient = null;
@@ -94,6 +112,22 @@ async function initStore() {
   await pool.query('CREATE INDEX IF NOT EXISTS rahman_multi_users_status_idx ON rahman_multi_users(status)');
   await pool.query('CREATE TABLE IF NOT EXISTS rahman_bot_config (config_key TEXT PRIMARY KEY, config_value JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
   await pool.query(
+    'CREATE TABLE IF NOT EXISTS rahman_session_workers (' +
+    'worker_id TEXT PRIMARY KEY, capacity INTEGER NOT NULL CHECK (capacity > 0), internal_url TEXT, ' +
+    'enabled BOOLEAN NOT NULL DEFAULT TRUE, draining BOOLEAN NOT NULL DEFAULT FALSE, heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
+    'created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())'
+  );
+  await pool.query('ALTER TABLE rahman_session_workers ADD COLUMN IF NOT EXISTS internal_url TEXT');
+  await pool.query('ALTER TABLE rahman_session_workers ADD COLUMN IF NOT EXISTS draining BOOLEAN NOT NULL DEFAULT FALSE');
+  await pool.query(
+    'CREATE TABLE IF NOT EXISTS rahman_session_assignments (' +
+    'user_id UUID PRIMARY KEY REFERENCES rahman_multi_users(id) ON DELETE CASCADE, ' +
+    'worker_id TEXT NOT NULL REFERENCES rahman_session_workers(worker_id), lease_expires_at TIMESTAMPTZ NOT NULL, ' +
+    'fencing_token BIGINT NOT NULL DEFAULT 1 CHECK (fencing_token > 0), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())'
+  );
+  await pool.query('CREATE INDEX IF NOT EXISTS rahman_session_assignments_worker_lease_idx ON rahman_session_assignments(worker_id, lease_expires_at)');
+  await pool.query('CREATE INDEX IF NOT EXISTS rahman_session_workers_heartbeat_idx ON rahman_session_workers(enabled, heartbeat_at)');
+  await pool.query(
     'CREATE TABLE IF NOT EXISTS rahman_group_settings_v2 (' +
     'owner_id UUID NOT NULL REFERENCES rahman_multi_users(id) ON DELETE CASCADE, group_jid TEXT NOT NULL, settings JSONB NOT NULL DEFAULT \'{}\'::jsonb, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (owner_id, group_jid))'
   );
@@ -117,6 +151,10 @@ async function updateUser(userId, patch) {
 async function getUser(userId) {
   const r = await pool.query('SELECT id, phone, status FROM rahman_multi_users WHERE id = $1', [userId]);
   return r.rows[0] || null;
+}
+async function listConnectedUsers() {
+  const r = await pool.query("SELECT id, phone FROM rahman_multi_users WHERE status = 'connected' ORDER BY created_at ASC");
+  return r.rows;
 }
 async function listRestorableUsers() {
   // Restore only sessions that are still expected to be active. A WhatsApp
@@ -175,20 +213,22 @@ async function listAdEnabledGroups(ownerId) {
   const r = await pool.query("SELECT group_jid FROM rahman_group_settings_v2 WHERE owner_id = $1 AND settings->>'autoAds' = 'true'", [ownerId]);
   return r.rows.map(row => row.group_jid);
 }
-async function setChannelMenu(message) {
+async function setChannelMenu(userId, message) {
+  if (!userId) throw new Error('A WhatsApp account ID is required to save its channel menu.');
   if (!message || !message.key || !message.message ||
       !String(message.key.remoteJid || '').endsWith('@newsletter')) {
     throw new Error('Invalid channel menu message.');
   }
   const payload = JSON.stringify(message, BufferJSON.replacer);
   await pool.query(
-    "INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('channel_menu', $1::jsonb) " +
+    "INSERT INTO rahman_bot_config (config_key, config_value) VALUES ($1, $2::jsonb) " +
     "ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()",
-    [JSON.stringify({ payload })]
+    ['channel_menu:' + userId, JSON.stringify({ payload })]
   );
 }
-async function getChannelMenu() {
-  const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'channel_menu'");
+async function getChannelMenu(userId) {
+  if (!userId) throw new Error('A WhatsApp account ID is required to read its channel menu.');
+  const r = await pool.query('SELECT config_value FROM rahman_bot_config WHERE config_key = $1', ['channel_menu:' + userId]);
   const payload = r.rowCount && r.rows[0].config_value && r.rows[0].config_value.payload;
   return payload ? JSON.parse(payload, BufferJSON.reviver) : null;
 }
@@ -218,7 +258,12 @@ async function getAdminOverview(userId) {
 async function clearAuth(userId) {
   await pool.query('DELETE FROM rahman_multi_auth WHERE user_id = $1', [userId]);
 }
-function makeAuthState(userId, initAuthCreds) {
+function makeAuthState(userId, initAuthCreds, assertOwnership) {
+  async function ensureOwnership() {
+    if (typeof assertOwnership === 'function' && !(await assertOwnership())) {
+      throw new Error('Session ownership was lost; refusing to write WhatsApp auth data.');
+    }
+  }
   return (async () => {
     const state = {
       creds: await readRecord(userId, 'creds') || initAuthCreds(),
@@ -235,6 +280,7 @@ function makeAuthState(userId, initAuthCreds) {
           return out;
         },
         async set(data) {
+          await ensureOwnership();
           const client = await pool.connect();
           try {
             await client.query('BEGIN');
@@ -258,10 +304,19 @@ function makeAuthState(userId, initAuthCreds) {
             throw error;
           } finally { client.release(); }
         },
-        async clear() { await clearAuth(userId); }
+        async clear() {
+          await ensureOwnership();
+          await clearAuth(userId);
+        }
       }
     };
-    return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
+    return {
+      state,
+      async saveCreds() {
+        await ensureOwnership();
+        await writeRecord(userId, 'creds', state.creds);
+      }
+    };
   })();
 }
-module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
+module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, isLegacySessionManagerActive, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, listConnectedUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };

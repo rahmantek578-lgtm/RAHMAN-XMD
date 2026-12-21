@@ -10,8 +10,9 @@
   "scripts": {
     "start": "node multiuser/server.js",
     "start:multiuser": "node multiuser/server.js",
-    "check:multiuser": "node --check multiuser/server.js && node --check multiuser/store.js && node --check multiuser/commands.js && node --check multiuser/downloader.js",
-    "test": "node --test"
+    "check:multiuser": "node --check multiuser/server.js && node --check multiuser/session-worker.js && node --check multiuser/store.js && node --check multiuser/commands.js && node --check multiuser/downloader.js && node --check multiuser/worker-registry.js && node --check multiuser/worker-registry-db.js && node --check multiuser/worker-runtime.js && node --check multiuser/worker-control.js && node --check multiuser/worker-http.js && node --check multiuser/worker-router.js && node --check multiuser/worker-registry.test.js && node --check multiuser/worker-registry-db.test.js && node --check multiuser/worker-runtime.test.js && node --check multiuser/worker-control.test.js && node --check multiuser/worker-http.test.js && node --check multiuser/worker-router.test.js",
+    "test": "node --test",
+    "start:worker": "node multiuser/session-worker.js"
   },
   "keywords": [
     "rahman-xmd",
