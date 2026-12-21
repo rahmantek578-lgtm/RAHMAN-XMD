@@ -11,6 +11,8 @@ function fakeRegistry() {
     calls,
     async registerWorker(id, capacity, url) { calls.push(['register', id, capacity, url]); },
     async heartbeatWorker(id) { calls.push(['heartbeat', id]); return true; },
+    async listWorkerAssignments(id) { calls.push(['list', id]); return []; },
+    async validateAssignment(userId, id, token) { calls.push(['validate', userId, id, token]); return true; },
     async claimAssignment(userId) {
       calls.push(['claim', userId]);
       return { userId, workerId: 'worker-a', internalUrl: 'http://worker-a:10000', fencingToken: String(++token), leaseExpiresAt: new Date(Date.now() + 30000).toISOString() };
@@ -70,6 +72,23 @@ test('drops a lease and notifies the socket owner when renewal is rejected', asy
   await runtime.renewAll();
   assert.equal(runtime.assignments.length, 0);
   assert.equal(lost.userId, 'account-4');
+});
+
+
+test('restores and adopts only assignments owned by this worker', async () => {
+  const registry = fakeRegistry();
+  registry.listWorkerAssignments = async () => [
+    { userId: 'account-restore', workerId: 'worker-a', fencingToken: '21', leaseExpiresAt: new Date(Date.now() + 30000).toISOString() }
+  ];
+  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 10, internalUrl: 'http://worker-a:10000' });
+  await runtime.start();
+  const restored = await runtime.restore();
+  assert.equal(restored.length, 1);
+  assert.equal(restored[0].userId, 'account-restore');
+  await assert.rejects(runtime.adopt({ userId: 'account-x', workerId: 'worker-b', fencingToken: '1' }), /Invalid worker assignment/);
+  await runtime.adopt({ userId: 'account-y', workerId: 'worker-a', fencingToken: '22' });
+  assert.equal(runtime.assignments.length, 2);
+  await runtime.stop();
 });
 
 test('validates worker configuration and requires start before claims', async () => {
