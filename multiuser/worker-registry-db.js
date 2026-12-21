@@ -90,7 +90,49 @@ function createWorkerRegistry(pool, options = {}) {
     }
   }
 
-  return { registerWorker, heartbeatWorker, claimAssignment };
+  function validateAssignmentIdentity(userId, workerId, fencingToken) {
+    if (typeof userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+      throw new TypeError('A valid account UUID is required.');
+    }
+    if (typeof workerId !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(workerId)) throw new TypeError('Invalid worker ID.');
+    const token = String(fencingToken);
+    if (!/^[1-9][0-9]{0,18}$/.test(token)) throw new TypeError('Invalid fencing token.');
+    return token;
+  }
+
+  async function renewAssignment(userId, workerId, fencingToken) {
+    const token = validateAssignmentIdentity(userId, workerId, fencingToken);
+    const result = await pool.query(
+      'UPDATE rahman_session_assignments a SET lease_expires_at = NOW() + ($4::bigint * INTERVAL \'1 millisecond\'), updated_at = NOW() ' +
+      'WHERE a.user_id = $1 AND a.worker_id = $2 AND a.fencing_token = $3::bigint AND a.lease_expires_at > NOW() ' +
+      'AND EXISTS (SELECT 1 FROM rahman_session_workers w WHERE w.worker_id = a.worker_id AND w.enabled = TRUE ' +
+      'AND w.heartbeat_at > NOW() - ($4::bigint * INTERVAL \'1 millisecond\')) ' +
+      'RETURNING a.lease_expires_at',
+      [userId, workerId, token, leaseMs]
+    );
+    if (!result.rowCount) return null;
+    return { userId, workerId, fencingToken: token, leaseExpiresAt: new Date(result.rows[0].lease_expires_at).toISOString() };
+  }
+
+  async function releaseAssignment(userId, workerId, fencingToken) {
+    const token = validateAssignmentIdentity(userId, workerId, fencingToken);
+    const result = await pool.query(
+      'DELETE FROM rahman_session_assignments WHERE user_id = $1 AND worker_id = $2 AND fencing_token = $3::bigint RETURNING user_id',
+      [userId, workerId, token]
+    );
+    return result.rowCount === 1;
+  }
+
+  async function disableWorker(workerId) {
+    if (typeof workerId !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(workerId)) throw new TypeError('Invalid worker ID.');
+    const result = await pool.query(
+      'UPDATE rahman_session_workers SET enabled = FALSE, updated_at = NOW() WHERE worker_id = $1 RETURNING worker_id',
+      [workerId]
+    );
+    return result.rowCount === 1;
+  }
+
+  return { registerWorker, heartbeatWorker, claimAssignment, renewAssignment, releaseAssignment, disableWorker };
 }
 
 module.exports = { createWorkerRegistry, DEFAULT_LEASE_MS };
