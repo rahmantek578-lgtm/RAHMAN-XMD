@@ -218,7 +218,7 @@ async function getAdminOverview(userId) {
 async function clearAuth(userId) {
   await pool.query('DELETE FROM rahman_multi_auth WHERE user_id = $1', [userId]);
 }
-function makeAuthState(userId, initAuthCreds) {
+function makeAuthState(userId, initAuthCreds, assertOwnership) {
   return (async () => {
     const state = {
       creds: await readRecord(userId, 'creds') || initAuthCreds(),
@@ -261,7 +261,7 @@ function makeAuthState(userId, initAuthCreds) {
         async clear() { await clearAuth(userId); }
       }
     };
-    return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
+    return { state, async saveCreds() {\n      if (typeof assertOwnership === 'function' && !(await assertOwnership())) throw new Error('Session ownership was lost; refusing to write WhatsApp credentials.');\n      await writeRecord(userId, 'creds', state.creds);\n    } };
   })();
 }
 module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
