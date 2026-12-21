@@ -25,7 +25,7 @@ function attachWorkerHttpRoutes(app, options = {}) {
       const validLease = await registry.validateAssignment(userId, workerId, token);
       if (!validLease) return res.status(409).json({ message: 'This account is no longer assigned to this worker.' });
       req.workerAssignment = { userId, workerId, fencingToken: token };
-      next();
+      return await next();
     } catch (error) {
       res.status(500).json({ message: 'Could not validate worker ownership.' });
     }
