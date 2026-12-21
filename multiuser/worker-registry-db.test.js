@@ -26,6 +26,7 @@ function fakePool() {
       if (sql.startsWith('SELECT 1 FROM rahman_session_assignments')) return { rowCount: 1, rows: [{ '?column?': 1 }] };
       if (sql.startsWith('SELECT a.user_id, a.worker_id')) return { rowCount: 1, rows: [{ user_id: USER_ID, worker_id: 'worker-a', internal_url: 'http://worker-a:10000', fencing_token: '3', lease_expires_at: new Date(Date.now() + DEFAULT_LEASE_MS).toISOString() }] };
       if (sql.startsWith('UPDATE rahman_session_workers SET heartbeat_at')) return { rowCount: 1, rows: [{ worker_id: 'worker-a' }] };
+      if (sql.startsWith('UPDATE rahman_session_workers SET draining')) return { rowCount: 1, rows: [{ worker_id: 'worker-a' }] };
       if (sql.startsWith('UPDATE rahman_session_workers SET enabled')) return { rowCount: 1, rows: [{ worker_id: 'worker-a' }] };
       if (sql.startsWith('UPDATE rahman_session_assignments')) return { rowCount: 1, rows: [{ lease_expires_at: new Date(Date.now() + DEFAULT_LEASE_MS).toISOString() }] };
       if (sql.startsWith('DELETE FROM rahman_session_assignments')) return { rowCount: 1, rows: [{ user_id: USER_ID }] };
@@ -90,6 +91,16 @@ test('releases only an assignment owned by the matching worker and token', async
   const call = pool.calls.find(item => item.sql.startsWith('DELETE FROM rahman_session_assignments'));
   assert.match(call.sql, /worker_id = \$2/);
   assert.match(call.sql, /fencing_token = \$3::bigint/);
+});
+
+
+test('marks a worker draining without disabling existing lease renewals', async () => {
+  const pool = fakePool();
+  const registry = createWorkerRegistry(pool);
+  assert.equal(await registry.drainWorker('worker-a'), true);
+  const call = pool.calls.find(item => item.sql.startsWith('UPDATE rahman_session_workers SET draining'));
+  assert.match(call.sql, /draining = TRUE/);
+  assert.doesNotMatch(call.sql, /enabled = FALSE/);
 });
 
 test('supports draining a worker by disabling new placements', async () => {
