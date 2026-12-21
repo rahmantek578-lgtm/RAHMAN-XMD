@@ -9,11 +9,11 @@ function fakeRegistry() {
   let token = 0;
   return {
     calls,
-    async registerWorker(id, capacity) { calls.push(['register', id, capacity]); },
+    async registerWorker(id, capacity, url) { calls.push(['register', id, capacity, url]); },
     async heartbeatWorker(id) { calls.push(['heartbeat', id]); return true; },
     async claimAssignment(userId) {
       calls.push(['claim', userId]);
-      return { userId, workerId: 'worker-a', fencingToken: String(++token), leaseExpiresAt: new Date(Date.now() + 30000).toISOString() };
+      return { userId, workerId: 'worker-a', internalUrl: 'http://worker-a:10000', fencingToken: String(++token), leaseExpiresAt: new Date(Date.now() + 30000).toISOString() };
     },
     async renewAssignment(userId, workerId, fencingToken) {
       calls.push(['renew', userId, workerId, fencingToken]);
@@ -29,7 +29,7 @@ function fakeRegistry() {
 
 test('starts, claims, renews, releases, and stops a worker safely', async () => {
   const registry = fakeRegistry();
-  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 50 });
+  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 50, internalUrl: 'http://worker-a:10000' });
   await runtime.start();
   assert.equal(runtime.started, true);
   const assignment = await runtime.claim('account-1');
@@ -45,7 +45,7 @@ test('starts, claims, renews, releases, and stops a worker safely', async () => 
 
 test('draining blocks new claims but preserves current leases for graceful handoff', async () => {
   const registry = fakeRegistry();
-  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 10 });
+  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 10, internalUrl: 'http://worker-a:10000', internalUrl: 'http://worker-a:10000' });
   await runtime.start();
   await runtime.claim('account-2');
   const active = await runtime.drain();
@@ -74,8 +74,8 @@ test('drops a lease and notifies the socket owner when renewal is rejected', asy
 
 test('validates worker configuration and requires start before claims', async () => {
   const registry = fakeRegistry();
-  assert.throws(() => createWorkerRuntime({ registry, workerId: '../bad', capacity: 10 }), /worker ID/);
-  assert.throws(() => createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 0 }), /capacity/);
-  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 10 });
+  assert.throws(() => createWorkerRuntime({ registry, workerId: '../bad', capacity: 10, internalUrl: 'http://worker-a:10000' }), /worker ID/);
+  assert.throws(() => createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 0, internalUrl: 'http://worker-a:10000' }), /capacity/);
+  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 10, internalUrl: 'http://worker-a:10000' });
   await assert.rejects(runtime.claim('account-5'), /has not started/);
 });
