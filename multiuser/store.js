@@ -134,6 +134,10 @@ async function getUser(userId) {
   const r = await pool.query('SELECT id, phone, status FROM rahman_multi_users WHERE id = $1', [userId]);
   return r.rows[0] || null;
 }
+async function listConnectedUsers() {
+  const r = await pool.query("SELECT id, phone FROM rahman_multi_users WHERE status = 'connected' ORDER BY created_at ASC");
+  return r.rows;
+}
 async function listRestorableUsers() {
   // Restore only sessions that are still expected to be active. A WhatsApp
   // 401 marks the account disconnected; its rejected credentials must not be
@@ -295,4 +299,4 @@ function makeAuthState(userId, initAuthCreds, assertOwnership) {
     };
   })();
 }
-module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
+module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, listConnectedUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
