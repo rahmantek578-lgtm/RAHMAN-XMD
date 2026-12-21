@@ -96,10 +96,11 @@ async function initStore() {
   await pool.query(
     'CREATE TABLE IF NOT EXISTS rahman_session_workers (' +
     'worker_id TEXT PRIMARY KEY, capacity INTEGER NOT NULL CHECK (capacity > 0), internal_url TEXT, ' +
-    'enabled BOOLEAN NOT NULL DEFAULT TRUE, heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
+    'enabled BOOLEAN NOT NULL DEFAULT TRUE, draining BOOLEAN NOT NULL DEFAULT FALSE, heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
     'created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())'
   );
   await pool.query('ALTER TABLE rahman_session_workers ADD COLUMN IF NOT EXISTS internal_url TEXT');
+  await pool.query('ALTER TABLE rahman_session_workers ADD COLUMN IF NOT EXISTS draining BOOLEAN NOT NULL DEFAULT FALSE');
   await pool.query(
     'CREATE TABLE IF NOT EXISTS rahman_session_assignments (' +
     'user_id UUID PRIMARY KEY REFERENCES rahman_multi_users(id) ON DELETE CASCADE, ' +
