@@ -56,15 +56,15 @@ test('routes group listing and group setting changes through authenticated accou
   const groupsHandlers = app.routes.get('/internal/session/groups');
   const baseBody = { userId: 'account-8', workerId: 'worker-a', fencingToken: '5' };
   const groupsRes = response();
-  await groupsHandlers[0]({ method: 'POST', path: '/internal/session/groups', headers: {}, body: baseBody }, groupsRes,
-    async () => groupsHandlers[1]({ method: 'POST', path: '/internal/session/groups', headers: {}, body: baseBody }, groupsRes));
+  const groupsReq = { method: 'POST', path: '/internal/session/groups', headers: {}, body: baseBody };
+  await groupsHandlers[0](groupsReq, groupsRes, async () => groupsHandlers[1](groupsReq, groupsRes));
   assert.equal(groupsRes.body.groups[0].ownerId, 'account-8');
 
   const adsHandlers = app.routes.get('/internal/session/ads-group');
   const adsBody = { ...baseBody, jid: '123-456@g.us', enabled: true };
   const adsRes = response();
-  await adsHandlers[0]({ method: 'POST', path: '/internal/session/ads-group', headers: {}, body: adsBody }, adsRes,
-    async () => adsHandlers[1]({ method: 'POST', path: '/internal/session/ads-group', headers: {}, body: adsBody }, adsRes));
+  const adsReq = { method: 'POST', path: '/internal/session/ads-group', headers: {}, body: adsBody };
+  await adsHandlers[0](adsReq, adsRes, async () => adsHandlers[1](adsReq, adsRes));
   assert.equal(adsRes.body.autoAds, true);
   assert.deepEqual(calls[0], ['account-8', '123-456@g.us', true]);
 });
