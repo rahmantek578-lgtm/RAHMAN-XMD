@@ -399,7 +399,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       if (command === 'channelmenu') {
         const channelPost = await socket.sendMessage(channelJid, { text: buildChannelMenuText() });
         if (!channelPost || !channelPost.key || !channelPost.message) throw new Error('WhatsApp did not return the published channel message.');
-        await store.setChannelMenu(channelPost);
+        await store.setChannelMenu(ownerId, channelPost);
       } else {
         const announcement = args.join(' ').trim();
         if (!announcement || announcement.length > 1500) {
