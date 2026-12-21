@@ -269,8 +269,11 @@ app.get('/api/admin/overview', async (req, res) => {
   if (!(await isOwnerBrowser(req))) return res.status(403).json({ message: 'Owner access required.' });
   try {
     const overview = await store.getAdminOverview(req.owner.id);
+    const capacity = SESSION_ROLE === 'api'
+      ? await store.pool.query('SELECT COALESCE(SUM(capacity), 0)::int AS capacity FROM rahman_session_workers WHERE enabled = TRUE')
+      : null;
     res.set('Cache-Control', 'no-store');
-    res.json({ ...overview, liveSockets: SESSION_ROLE === 'api' ? overview.connectedAccounts : sockets.size, maxSessions: MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
+    res.json({ ...overview, liveSockets: SESSION_ROLE === 'api' ? overview.connectedAccounts : sockets.size, maxSessions: SESSION_ROLE === 'api' ? capacity.rows[0].capacity : MAX_ACTIVE_SESSIONS, uptimeSeconds: Math.floor(process.uptime()) });
   } catch (error) {
     console.error('Admin overview failed:', error.message);
     res.status(503).json({ message: 'Admin data is unavailable.' });
@@ -278,8 +281,23 @@ app.get('/api/admin/overview', async (req, res) => {
 });
 app.get('/api/admin/groups', async (req, res) => {
   if (!isOwnerBrowser(req)) return res.status(403).json({ message: 'Owner access required.' });
-  if (!sockets.size) return res.status(409).json({ message: 'No WhatsApp accounts are connected.' });
+  if (SESSION_ROLE !== 'api' && !sockets.size) return res.status(409).json({ message: 'No WhatsApp accounts are connected.' });
   try {
+    if (SESSION_ROLE === 'api') {
+      const result = [];
+      const accounts = await store.listConnectedUsers();
+      for (const account of accounts) {
+        try {
+          const dispatched = await workerRouter.dispatch(account.id, 'groups');
+          result.push(...(dispatched.result.groups || []));
+        } catch (error) {
+          console.warn('Could not read groups for account:', account.id, error.message);
+        }
+      }
+      result.sort((a, b) => a.accountLabel.localeCompare(b.accountLabel) || a.name.localeCompare(b.name));
+      res.set('Cache-Control', 'no-store');
+      return res.json({ groups: result });
+    }
     const result = [];
     for (const [accountId, entry] of sockets.entries()) {
       const socket = entry && entry.socket;
