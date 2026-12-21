@@ -19,7 +19,7 @@ function createWorkerRegistry(pool, options = {}) {
     await pool.query(
       'INSERT INTO rahman_session_workers (worker_id, capacity, internal_url, enabled, heartbeat_at, updated_at) VALUES ($1, $2, $3, TRUE, NOW(), NOW()) ' +
       'ON CONFLICT (worker_id) DO UPDATE SET capacity = EXCLUDED.capacity, internal_url = EXCLUDED.internal_url, enabled = TRUE, heartbeat_at = NOW(), updated_at = NOW()',
-      [workerId, capacity, endpoint.toString().replace(/\\/$/, '')]
+      [workerId, capacity, endpoint.toString().replace(/\/$/, '')]
     );
   }
 
