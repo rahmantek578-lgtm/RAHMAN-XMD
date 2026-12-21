@@ -6,7 +6,8 @@ const pino = require('pino');
 const {
   default: makeWASocket,
   initAuthCreds,
-  DisconnectReason
+  DisconnectReason,
+  jidNormalizedUser
 } = require('@whiskeysockets/baileys');
 const store = require('./store');
 const commands = require('./commands');
@@ -168,6 +169,57 @@ async function stopSession(identity, logout) {
   await runtime.release(identity.userId);
 }
 
+async function listGroupsForAccount(identity) {
+  if (!(await registry.validateAssignment(identity.userId, WORKER_ID, identity.fencingToken))) throw new Error('Account assignment changed.');
+  const entry = sockets.get(identity.userId);
+  if (!entry || !entry.socket || !entry.socket.user) return { groups: [] };
+  const socket = entry.socket;
+  const groups = await socket.groupFetchAllParticipating();
+  const botJid = jidNormalizedUser(socket.user.id);
+  const user = await store.getUser(identity.userId);
+  const phone = String(user && user.phone || '');
+  const accountLabel = phone ? phone.slice(0, 3) + '••••' + phone.slice(-2) : 'Connected account';
+  const result = [];
+  for (const [jid, group] of Object.entries(groups || {})) {
+    if (!jid.endsWith('@g.us')) continue;
+    const settings = await store.getGroupSettings(identity.userId, jid);
+    let botIsAdmin = false;
+    try {
+      const metadata = await socket.groupMetadata(jid);
+      const bot = (metadata.participants || []).find(participant =>
+        jidNormalizedUser(participant.id || participant.jid) === botJid);
+      botIsAdmin = Boolean(bot && (bot.admin === 'admin' || bot.admin === 'superadmin'));
+    } catch (_) {}
+    result.push({
+      ownerId: identity.userId,
+      accountLabel,
+      jid,
+      name: String(group.subject || jid).slice(0, 100),
+      botIsAdmin,
+      autoAds: Boolean(settings.autoAds)
+    });
+  }
+  return { groups: result };
+}
+
+async function updateGroupAds(identity, jid, enabled) {
+  if (!(await registry.validateAssignment(identity.userId, WORKER_ID, identity.fencingToken))) throw new Error('Account assignment changed.');
+  const entry = sockets.get(identity.userId);
+  if (!entry || !entry.socket || !entry.socket.user) throw new Error('Selected WhatsApp account is not connected.');
+  const socket = entry.socket;
+  const groups = await socket.groupFetchAllParticipating();
+  if (!Object.prototype.hasOwnProperty.call(groups || {}, jid)) throw new Error('Group not found in this WhatsApp account.');
+  const metadata = await socket.groupMetadata(jid);
+  const botJid = jidNormalizedUser(socket.user.id);
+  const bot = (metadata.participants || []).find(participant =>
+    jidNormalizedUser(participant.id || participant.jid) === botJid);
+  if (!bot || (bot.admin !== 'admin' && bot.admin !== 'superadmin')) throw new Error('RAHMAN-XMD must be a group admin.');
+  const settings = await store.getGroupSettings(identity.userId, jid);
+  settings.autoAds = enabled;
+  await store.setGroupSettings(identity.userId, jid, settings);
+  return { jid, autoAds: enabled };
+}
+
 async function recoverSessions() {
   if (shuttingDown) return;
   try {
@@ -214,7 +266,9 @@ async function main() {
       }
       const user = await store.getUser(identity.userId);
       return { status: user ? user.status : 'new' };
-    }
+    },
+    listGroups: listGroupsForAccount,
+    setGroupAds: updateGroupAds
   });
   app.get('/health', (_req, res) => res.json({
     ok: true,
