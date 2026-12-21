@@ -54,14 +54,16 @@ function createWorkerRegistry(pool, options = {}) {
       }
 
       const selected = await client.query(
-        'SELECT w.worker_id, w.capacity, COUNT(a.user_id)::int AS active_count ' +
-        'FROM rahman_session_workers w LEFT JOIN rahman_session_assignments a ' +
-        'ON a.worker_id = w.worker_id AND a.lease_expires_at > NOW() ' +
+        'SELECT w.worker_id, w.capacity, ' +
+        '(SELECT COUNT(*)::int FROM rahman_session_assignments a ' +
+        ' WHERE a.worker_id = w.worker_id AND a.lease_expires_at > NOW()) AS active_count ' +
+        'FROM rahman_session_workers w ' +
         'WHERE w.enabled = TRUE AND w.heartbeat_at > NOW() - ($1::bigint * INTERVAL \'1 millisecond\') ' +
-        'GROUP BY w.worker_id, w.capacity ' +
-        'HAVING COUNT(a.user_id) < w.capacity ' +
-        'ORDER BY COUNT(a.user_id)::numeric / w.capacity, COUNT(a.user_id), w.worker_id ' +
-        'LIMIT 1 FOR UPDATE OF w SKIP LOCKED',
+        'AND (SELECT COUNT(*) FROM rahman_session_assignments a ' +
+        '     WHERE a.worker_id = w.worker_id AND a.lease_expires_at > NOW()) < w.capacity ' +
+        'ORDER BY (SELECT COUNT(*)::numeric FROM rahman_session_assignments a ' +
+        '          WHERE a.worker_id = w.worker_id AND a.lease_expires_at > NOW()) / w.capacity, ' +
+        'active_count, w.worker_id LIMIT 1 FOR UPDATE OF w SKIP LOCKED',
         [leaseMs]
       );
       if (!selected.rowCount) {
