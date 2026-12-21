@@ -10,13 +10,16 @@ function createWorkerRegistry(pool, options = {}) {
     throw new RangeError('leaseMs must be between 5000 and 300000.');
   }
 
-  async function registerWorker(workerId, capacity) {
+  async function registerWorker(workerId, capacity, internalUrl) {
     if (typeof workerId !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(workerId)) throw new TypeError('Invalid worker ID.');
     if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1000) throw new RangeError('Worker capacity must be between 1 and 1000.');
+    let endpoint;
+    try { endpoint = new URL(String(internalUrl || '')); } catch (_) { throw new TypeError('A valid worker internal URL is required.'); }
+    if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new TypeError('Invalid worker internal URL.');
     await pool.query(
-      'INSERT INTO rahman_session_workers (worker_id, capacity, enabled, heartbeat_at, updated_at) VALUES ($1, $2, TRUE, NOW(), NOW()) ' +
-      'ON CONFLICT (worker_id) DO UPDATE SET capacity = EXCLUDED.capacity, enabled = TRUE, heartbeat_at = NOW(), updated_at = NOW()',
-      [workerId, capacity]
+      'INSERT INTO rahman_session_workers (worker_id, capacity, internal_url, enabled, heartbeat_at, updated_at) VALUES ($1, $2, $3, TRUE, NOW(), NOW()) ' +
+      'ON CONFLICT (worker_id) DO UPDATE SET capacity = EXCLUDED.capacity, internal_url = EXCLUDED.internal_url, enabled = TRUE, heartbeat_at = NOW(), updated_at = NOW()',
+      [workerId, capacity, endpoint.toString().replace(/\\/$/, '')]
     );
   }
 
@@ -38,7 +41,7 @@ function createWorkerRegistry(pool, options = {}) {
       // Serialize placement decisions so concurrent claims cannot overbook a worker.
       await client.query('SELECT pg_advisory_xact_lock($1, $2)', ALLOCATION_LOCK);
       const existing = await client.query(
-        'SELECT a.worker_id, a.lease_expires_at, a.fencing_token, w.heartbeat_at, w.enabled ' +
+        'SELECT a.worker_id, a.lease_expires_at, a.fencing_token, w.heartbeat_at, w.enabled, w.internal_url ' +
         'FROM rahman_session_assignments a JOIN rahman_session_workers w ON w.worker_id = a.worker_id ' +
         'WHERE a.user_id = $1 FOR UPDATE OF a',
         [userId]
@@ -49,12 +52,12 @@ function createWorkerRegistry(pool, options = {}) {
         const heartbeatFresh = Date.now() - new Date(row.heartbeat_at).getTime() <= leaseMs;
         if (row.enabled && leaseValid && heartbeatFresh) {
           await client.query('COMMIT');
-          return { userId, workerId: row.worker_id, fencingToken: String(row.fencing_token), leaseExpiresAt: new Date(row.lease_expires_at).toISOString() };
+          return { userId, workerId: row.worker_id, internalUrl: row.internal_url, fencingToken: String(row.fencing_token), leaseExpiresAt: new Date(row.lease_expires_at).toISOString() };
         }
       }
 
       const selected = await client.query(
-        'SELECT w.worker_id, w.capacity, ' +
+        'SELECT w.worker_id, w.capacity, w.internal_url, ' +
         '(SELECT COUNT(*)::int FROM rahman_session_assignments a ' +
         ' WHERE a.worker_id = w.worker_id AND a.lease_expires_at > NOW()) AS active_count ' +
         'FROM rahman_session_workers w ' +
@@ -81,7 +84,7 @@ function createWorkerRegistry(pool, options = {}) {
       );
       await client.query('COMMIT');
       const row = assigned.rows[0];
-      return { userId, workerId: row.worker_id, fencingToken: String(row.fencing_token), leaseExpiresAt: new Date(row.lease_expires_at).toISOString() };
+      return { userId, workerId: row.worker_id, internalUrl: selected.rows[0].internal_url, fencingToken: String(row.fencing_token), leaseExpiresAt: new Date(row.lease_expires_at).toISOString() };
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch (_) {}
       throw error;
