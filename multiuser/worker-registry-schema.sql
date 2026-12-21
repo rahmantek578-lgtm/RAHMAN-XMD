@@ -4,11 +4,15 @@ CREATE TABLE IF NOT EXISTS rahman_session_workers (
   worker_id TEXT PRIMARY KEY,
   capacity INTEGER NOT NULL CHECK (capacity > 0),
   internal_url TEXT NOT NULL,
+  draining BOOLEAN NOT NULL DEFAULT FALSE,
   enabled BOOLEAN NOT NULL DEFAULT TRUE,
   heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE rahman_session_workers ADD COLUMN IF NOT EXISTS internal_url TEXT;
+ALTER TABLE rahman_session_workers ADD COLUMN IF NOT EXISTS draining BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS rahman_session_assignments (
   user_id UUID PRIMARY KEY REFERENCES rahman_multi_users(id) ON DELETE CASCADE,
