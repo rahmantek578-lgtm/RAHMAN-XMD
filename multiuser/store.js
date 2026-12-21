@@ -258,6 +258,14 @@ function makeAuthState(userId, initAuthCreds) {
             throw error;
           } finally { client.release(); }
         },
+        async listIds(type) {
+          const prefix = String(type) + ':';
+          const r = await pool.query(
+            'SELECT record_key FROM rahman_multi_auth WHERE user_id = $1 AND left(record_key, length($2)) = $2',
+            [userId, prefix]
+          );
+          return r.rows.map(row => row.record_key.slice(prefix.length));
+        },
         async clear() { await clearAuth(userId); }
       }
     };
