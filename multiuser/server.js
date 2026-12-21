@@ -367,6 +367,7 @@ app.post('/api/pair', rateLimit, async (req, res) => {
   try {
     const existing = await store.getUser(req.owner.id);
     if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
+    if (existing && existing.status === 'connecting') return res.status(409).json({ message: 'A WhatsApp connection is already in progress for this account.' });
     if (SESSION_ROLE === 'api') {
       await store.updateUser(req.owner.id, { phone, status: 'connecting' });
       const dispatched = await workerRouter.dispatch(req.owner.id, 'pair', { phone });
