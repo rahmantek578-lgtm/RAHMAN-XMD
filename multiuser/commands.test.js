@@ -661,3 +661,24 @@ test('badword list and clear commands manage the group blocklist', async () => {
   assert.deepEqual(h.getGroupSettings().blockedWords, []);
   assert.match(h.sent.at(-1).payload.text, /تمام واژه‌های ممنوع پاک شدند/);
 });
+
+
+test('anti-insult does not delete long normal text because a blocked word is only a substring', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.badword add ass', true, '12345@g.us');
+  await emitMessage(h, '.antiinsult on', true, '12345@g.us');
+  h.sent.length = 0;
+  await emitMemberCommand(h, 'This is a long ordinary message about classes, assignments, and assistance for everyone in the classroom.', '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 0);
+});
+
+test('anti-insult still detects a complete blocked word in a long message', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.badword add دشنام', true, '12345@g.us');
+  await emitMessage(h, '.antiinsult on', true, '12345@g.us');
+  h.sent.length = 0;
+  await emitMemberCommand(h, 'سلام دوستان، این یک پیام طولانی است و در پایان دشنام گفته شد.', '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 2);
+  assert.equal(h.sent[0].payload.delete.remoteJid, '12345@g.us');
+  assert.match(h.sent[1].payload.text, /هشدار ضد دشنام/);
+});
