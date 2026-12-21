@@ -45,7 +45,7 @@ test('starts, claims, renews, releases, and stops a worker safely', async () => 
 
 test('draining blocks new claims but preserves current leases for graceful handoff', async () => {
   const registry = fakeRegistry();
-  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 10, internalUrl: 'http://worker-a:10000', internalUrl: 'http://worker-a:10000' });
+  const runtime = createWorkerRuntime({ registry, workerId: 'worker-a', capacity: 10, internalUrl: 'http://worker-a:10000' });
   await runtime.start();
   await runtime.claim('account-2');
   const active = await runtime.drain();
@@ -62,7 +62,7 @@ test('drops a lease and notifies the socket owner when renewal is rejected', asy
   registry.renewAssignment = async () => null;
   let lost = null;
   const runtime = createWorkerRuntime({
-    registry, workerId: 'worker-a', capacity: 10,
+    registry, workerId: 'worker-a', capacity: 10, internalUrl: 'http://worker-a:10000',
     onLeaseLost: async assignment => { lost = assignment; }
   });
   await runtime.start();
