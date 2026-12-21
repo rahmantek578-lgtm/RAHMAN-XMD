@@ -15,6 +15,7 @@ const sockets = new Map();
 const retryTimers = new Map();
 const activationNotified = new Set();
 const requestWindows = new Map();
+const pairingInFlight = new Set();
 let shuttingDown = false;
 let instanceLeader = false;
 let leadershipCheckRunning = false;
@@ -76,7 +77,10 @@ function rateLimit(req, res, next) {
   const now = Date.now();
   // Use the original URL too, so proxy/router path handling cannot misclassify pairing requests.
   const requestPath = String(req.originalUrl || req.path).split('?')[0].replace(/\/+$/, '');
-  const isPairing = req.method === 'POST' && requestPath === '/api/pair';
+  const routePath = req.route && typeof req.route.path === 'string' ? req.route.path : '';
+  const normalizedPath = String(req.path || '').replace(/\/+$/, '');
+  const isPairing = req.method === 'POST' &&
+    (routePath === '/api/pair' || requestPath === '/api/pair' || normalizedPath === '/api/pair');
   const phone = isPairing ? String(req.body && req.body.phone || '').replace(/\D/g, '') : '';
   const identity = isPairing && phone
     ? 'phone:' + sha(phone)
@@ -363,8 +367,12 @@ app.get('/api/session', async (req, res) => {
 });
 app.post('/api/pair', rateLimit, async (req, res) => {
   if (!instanceLeader || !store.hasInstanceLock()) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
-  const phone = String(req.body && req.body.phone || '');
+  const phone = String(req.body && req.body.phone || '').replace(/\D/g, '');
   if (!validPhone(phone)) return res.status(400).json({ message: 'Enter 8–15 digits including country code.' });
+  if (pairingInFlight.has(req.owner.id)) {
+    return res.status(409).json({ message: 'A pairing request is already running for this browser. Wait for it to finish.' });
+  }
+  pairingInFlight.add(req.owner.id);
   try {
     const existing = await store.getUser(req.owner.id);
     if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
@@ -377,8 +385,15 @@ app.post('/api/pair', rateLimit, async (req, res) => {
   } catch (error) {
     await stopSocket(req.owner.id, false);
     await store.updateUser(req.owner.id, { status: 'error' });
-    console.error('Pairing request failed:', error.message);
+    const errorMessage = String(error && error.message || 'unknown pairing error');
+    const errorCode = Number(error && (error.output && error.output.statusCode || error.statusCode || error.data));
+    console.error('Pairing request failed:', errorMessage, 'status:', errorCode || 'unknown');
+    if (errorCode === 429 || /rate-overlimit|too many requests|rate.?limit/i.test(errorMessage)) {
+      return res.status(429).json({ message: 'WhatsApp is temporarily limiting pairing requests. Please wait before trying again.' });
+    }
     res.status(502).json({ message: 'Could not create a pairing code. Check the number and try again later.' });
+  } finally {
+    pairingInFlight.delete(req.owner.id);
   }
 });
 app.post('/api/disconnect', rateLimit, async (req, res) => {
