@@ -73,12 +73,30 @@ async function ownerSession(req, res, next) {
   }
 }
 function rateLimit(req, res, next) {
-  const now = Date.now(), key = (req.owner && req.owner.id ? req.owner.id : req.ip) + ':' + req.path;
-  const current = requestWindows.get(key) || { count: 0, reset: now + 600000 };
-  if (now > current.reset) { current.count = 0; current.reset = now + 600000; }
+  const now = Date.now();
+  const isPairing = req.path === '/api/pair';
+  const phone = isPairing ? String(req.body && req.body.phone || '').replace(/\\D/g, '') : '';
+  const identity = isPairing && phone
+    ? 'phone:' + sha(phone)
+    : (req.owner && req.owner.id ? 'user:' + req.owner.id : 'ip:' + req.ip);
+  const key = identity + ':' + req.path;
+  const windowMs = isPairing ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000;
+  const limit = isPairing ? 100 : 10;
+  let current = requestWindows.get(key);
+  if (!current || now > current.reset) current = { count: 0, reset: now + windowMs };
   current.count++;
   requestWindows.set(key, current);
-  if (current.count > 10) return res.status(429).json({ message: 'Too many requests. Try again later.' });
+  if (current.count > limit) {
+    return res.status(429).json({ message: isPairing
+      ? 'Daily pairing limit reached (100 attempts per WhatsApp number). Try again tomorrow.'
+      : 'Too many requests. Try again later.' });
+  }
+  // Remove expired counters occasionally to keep memory bounded.
+  if (requestWindows.size > 1000) {
+    for (const [storedKey, value] of requestWindows) {
+      if (now > value.reset) requestWindows.delete(storedKey);
+    }
+  }
   next();
 }
 function validPhone(value) { return typeof value === 'string' && /^\d{8,15}$/.test(value); }
