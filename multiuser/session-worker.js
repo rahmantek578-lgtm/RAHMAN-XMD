@@ -55,6 +55,10 @@ async function startSocket(identity, phone, requestPairing) {
   if (!(await ownsLease())) throw new Error('Account assignment expired before socket startup.');
   await runtime.adopt(identity);
   await stopSocket(userId, false);
+  if (requestPairing) {
+    if (!(await ownsLease())) throw new Error('Account assignment expired before fresh pairing.');
+    await store.clearAuth(userId);
+  }
   const auth = await store.makeAuthState(userId, initAuthCreds, ownsLease);
   const user = await store.getUser(userId);
   if (!user) throw new Error('Session not found.');
@@ -144,6 +148,7 @@ async function startSocket(identity, phone, requestPairing) {
 async function stopSession(identity, logout) {
   const valid = await registry.validateAssignment(identity.userId, WORKER_ID, identity.fencingToken);
   if (!valid) throw new Error('Account assignment changed; refusing to disconnect another worker session.');
+  await runtime.adopt(identity);
   await stopSocket(identity.userId, Boolean(logout));
   if (logout) {
     await store.clearAuth(identity.userId);
