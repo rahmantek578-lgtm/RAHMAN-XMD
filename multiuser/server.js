@@ -6,9 +6,14 @@ const pino = require('pino');
 const { default: makeWASocket, initAuthCreds, DisconnectReason, jidNormalizedUser } = require('@whiskeysockets/baileys');
 const store = require('./store');
 const commands = require('./commands');
+const { createWorkerRegistry } = require('./worker-registry-db');
+const { createWorkerControl } = require('./worker-control');
+const { createWorkerRouter } = require('./worker-router');
 
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
+const SESSION_ROLE = String(process.env.SESSION_ROLE || 'monolith');
+let workerRouter = null;
 const COOKIE_NAME = 'rahman_uid';
 const COOKIE_AGE = 30 * 24 * 60 * 60 * 1000;
 const sockets = new Map();
@@ -356,12 +361,19 @@ app.get('/api/session', async (req, res) => {
   res.json({ status: user ? user.status : 'new', phone: user && user.phone ? user.phone.slice(0, 3) + '••••' + user.phone.slice(-2) : null });
 });
 app.post('/api/pair', rateLimit, async (req, res) => {
-  if (!instanceLeader || !store.hasInstanceLock()) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
+  if (SESSION_ROLE !== 'api' && (!instanceLeader || !store.hasInstanceLock())) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
   const phone = String(req.body && req.body.phone || '');
   if (!validPhone(phone)) return res.status(400).json({ message: 'Enter 8–15 digits including country code.' });
   try {
     const existing = await store.getUser(req.owner.id);
     if (existing && existing.status === 'connected') return res.status(409).json({ message: 'Disconnect the current account first.' });
+    if (SESSION_ROLE === 'api') {
+      await store.clearAuth(req.owner.id);
+      await store.updateUser(req.owner.id, { phone, status: 'connecting' });
+      const dispatched = await workerRouter.dispatch(req.owner.id, 'pair', { phone });
+      res.set('Cache-Control', 'no-store');
+      return res.json({ pairingCode: dispatched.result.pairingCode });
+    }
     if (!sockets.has(req.owner.id) && sockets.size >= MAX_ACTIVE_SESSIONS) return res.status(503).json({ message: 'The service is at its current session limit. Try again later.' });
     await store.clearAuth(req.owner.id);
     await store.updateUser(req.owner.id, { phone, status: 'connecting' });
@@ -372,12 +384,16 @@ app.post('/api/pair', rateLimit, async (req, res) => {
     await stopSocket(req.owner.id, false);
     await store.updateUser(req.owner.id, { status: 'error' });
     console.error('Pairing request failed:', error.message);
-    res.status(502).json({ message: 'Could not create a pairing code. Check the number and try again later.' });
+    res.status(error.status || 502).json({ message: error.message || 'Could not create a pairing code. Check the number and try again later.' });
   }
 });
 app.post('/api/disconnect', rateLimit, async (req, res) => {
-  if (!instanceLeader || !store.hasInstanceLock()) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
+  if (SESSION_ROLE !== 'api' && (!instanceLeader || !store.hasInstanceLock())) return res.status(503).json({ message: 'WhatsApp session manager is changing servers. Please try again shortly.' });
   try {
+    if (SESSION_ROLE === 'api') {
+      const dispatched = await workerRouter.dispatch(req.owner.id, 'disconnect');
+      return res.json(dispatched.result);
+    }
     await stopSocket(req.owner.id, true);
     await store.clearAuth(req.owner.id);
     await store.updateUser(req.owner.id, { status: 'disconnected' });
@@ -446,12 +462,22 @@ function startKeepalive() {
 
 async function main() {
   await store.initStore();
+  if (SESSION_ROLE === 'api') {
+    const secret = String(process.env.WORKER_SHARED_SECRET || '');
+    const registry = createWorkerRegistry(store.pool);
+    workerRouter = createWorkerRouter({ registry, control: createWorkerControl(secret) });
+    console.log('RAHMAN-XMD API role enabled; WhatsApp sockets are delegated to session workers.');
+  } else if (SESSION_ROLE !== 'monolith') {
+    throw new Error('SESSION_ROLE must be monolith or api.');
+  }
   app.listen(PORT, '0.0.0.0', () => {
     console.log('RAHMAN-XMD multi-user service listening on ' + PORT);
     startKeepalive();
   });
-  await checkInstanceLeadership();
-  leadershipTimer = setInterval(checkInstanceLeadership, 5000);
+  if (SESSION_ROLE === 'monolith') {
+    await checkInstanceLeadership();
+    leadershipTimer = setInterval(checkInstanceLeadership, 5000);
+  }
 }
 main().catch(error => {
   console.error('Multi-user service startup failed:', error.message);
