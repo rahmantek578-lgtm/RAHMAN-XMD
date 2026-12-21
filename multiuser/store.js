@@ -213,20 +213,22 @@ async function listAdEnabledGroups(ownerId) {
   const r = await pool.query("SELECT group_jid FROM rahman_group_settings_v2 WHERE owner_id = $1 AND settings->>'autoAds' = 'true'", [ownerId]);
   return r.rows.map(row => row.group_jid);
 }
-async function setChannelMenu(message) {
+async function setChannelMenu(userId, message) {
+  if (!userId) throw new Error('A WhatsApp account ID is required to save its channel menu.');
   if (!message || !message.key || !message.message ||
       !String(message.key.remoteJid || '').endsWith('@newsletter')) {
     throw new Error('Invalid channel menu message.');
   }
   const payload = JSON.stringify(message, BufferJSON.replacer);
   await pool.query(
-    "INSERT INTO rahman_bot_config (config_key, config_value) VALUES ('channel_menu', $1::jsonb) " +
+    "INSERT INTO rahman_bot_config (config_key, config_value) VALUES ($1, $2::jsonb) " +
     "ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()",
-    [JSON.stringify({ payload })]
+    ['channel_menu:' + userId, JSON.stringify({ payload })]
   );
 }
-async function getChannelMenu() {
-  const r = await pool.query("SELECT config_value FROM rahman_bot_config WHERE config_key = 'channel_menu'");
+async function getChannelMenu(userId) {
+  if (!userId) throw new Error('A WhatsApp account ID is required to read its channel menu.');
+  const r = await pool.query('SELECT config_value FROM rahman_bot_config WHERE config_key = $1', ['channel_menu:' + userId]);
   const payload = r.rowCount && r.rows[0].config_value && r.rows[0].config_value.payload;
   return payload ? JSON.parse(payload, BufferJSON.reviver) : null;
 }
