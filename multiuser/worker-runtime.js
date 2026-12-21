@@ -13,6 +13,8 @@ function createWorkerRuntime(options = {}) {
   if (!registry || typeof registry.registerWorker !== 'function' ||
       typeof registry.heartbeatWorker !== 'function' ||
       typeof registry.claimAssignment !== 'function' ||
+      typeof registry.listWorkerAssignments !== 'function' ||
+      typeof registry.validateAssignment !== 'function' ||
       typeof registry.renewAssignment !== 'function' ||
       typeof registry.releaseAssignment !== 'function' ||
       typeof registry.disableWorker !== 'function') {
@@ -90,6 +92,28 @@ function createWorkerRuntime(options = {}) {
     if (renewTimer.unref) renewTimer.unref();
   }
 
+  async function restore() {
+    if (!started) throw new Error('Worker runtime has not started.');
+    const active = await registry.listWorkerAssignments(workerId);
+    for (const assignment of active) {
+      if (assignment.workerId !== workerId || !assignment.fencingToken) continue;
+      assignments.set(assignment.userId, assignment);
+    }
+    return [...assignments.values()].map(item => ({ ...item }));
+  }
+
+  async function adopt(assignment) {
+    if (!started) throw new Error('Worker runtime has not started.');
+    if (!assignment || assignment.workerId !== workerId ||
+        typeof assignment.userId !== 'string' || !assignment.fencingToken) {
+      throw new Error('Invalid worker assignment.');
+    }
+    const valid = await registry.validateAssignment(assignment.userId, workerId, assignment.fencingToken);
+    if (!valid) throw new Error('Worker assignment is no longer valid.');
+    assignments.set(assignment.userId, assignment);
+    return { ...assignment };
+  }
+
   async function claim(userId) {
     if (!started) throw new Error('Worker runtime has not started.');
     if (draining) throw new Error('Worker is draining and cannot accept new accounts.');
@@ -133,6 +157,8 @@ function createWorkerRuntime(options = {}) {
   return {
     start,
     claim,
+    restore,
+    adopt,
     renewAll,
     release,
     drain,
