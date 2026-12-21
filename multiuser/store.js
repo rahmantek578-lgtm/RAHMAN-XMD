@@ -53,6 +53,24 @@ async function tryAcquireInstanceLock() {
   }
 }
 function hasInstanceLock() { return Boolean(instanceLockClient); }
+async function isLegacySessionManagerActive() {
+  const client = await pool.connect();
+  let acquired = false;
+  try {
+    const result = await client.query('SELECT pg_try_advisory_lock($1, $2) AS locked', [782431, 190578]);
+    acquired = Boolean(result.rows[0] && result.rows[0].locked);
+    if (!acquired) return true;
+    await client.query('SELECT pg_advisory_unlock($1, $2)', [782431, 190578]);
+    acquired = false;
+    return false;
+  } finally {
+    if (acquired) {
+      try { await client.query('SELECT pg_advisory_unlock($1, $2)', [782431, 190578]); } catch (_) {}
+    }
+    client.release();
+  }
+}
+
 async function releaseInstanceLock() {
   const client = instanceLockClient;
   instanceLockClient = null;
@@ -299,4 +317,4 @@ function makeAuthState(userId, initAuthCreds, assertOwnership) {
     };
   })();
 }
-module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, listConnectedUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
+module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, isLegacySessionManagerActive, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, listConnectedUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
