@@ -17,8 +17,8 @@ function createWorkerRegistry(pool, options = {}) {
     try { endpoint = new URL(String(internalUrl || '')); } catch (_) { throw new TypeError('A valid worker internal URL is required.'); }
     if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new TypeError('Invalid worker internal URL.');
     await pool.query(
-      'INSERT INTO rahman_session_workers (worker_id, capacity, internal_url, enabled, heartbeat_at, updated_at) VALUES ($1, $2, $3, TRUE, NOW(), NOW()) ' +
-      'ON CONFLICT (worker_id) DO UPDATE SET capacity = EXCLUDED.capacity, internal_url = EXCLUDED.internal_url, enabled = TRUE, heartbeat_at = NOW(), updated_at = NOW()',
+      'INSERT INTO rahman_session_workers (worker_id, capacity, internal_url, enabled, draining, heartbeat_at, updated_at) VALUES ($1, $2, $3, TRUE, FALSE, NOW(), NOW()) ' +
+      'ON CONFLICT (worker_id) DO UPDATE SET capacity = EXCLUDED.capacity, internal_url = EXCLUDED.internal_url, enabled = TRUE, draining = FALSE, heartbeat_at = NOW(), updated_at = NOW()',
       [workerId, capacity, endpoint.toString().replace(/\/$/, '')]
     );
   }
@@ -61,7 +61,7 @@ function createWorkerRegistry(pool, options = {}) {
         '(SELECT COUNT(*)::int FROM rahman_session_assignments a ' +
         ' WHERE a.worker_id = w.worker_id AND a.lease_expires_at > NOW()) AS active_count ' +
         'FROM rahman_session_workers w ' +
-        'WHERE w.enabled = TRUE AND w.heartbeat_at > NOW() - ($1::bigint * INTERVAL \'1 millisecond\') ' +
+        'WHERE w.enabled = TRUE AND w.draining = FALSE AND w.heartbeat_at > NOW() - ($1::bigint * INTERVAL \'1 millisecond\') ' +
         'AND (SELECT COUNT(*) FROM rahman_session_assignments a ' +
         '     WHERE a.worker_id = w.worker_id AND a.lease_expires_at > NOW()) < w.capacity ' +
         'ORDER BY (SELECT COUNT(*)::numeric FROM rahman_session_assignments a ' +
@@ -156,16 +156,25 @@ function createWorkerRegistry(pool, options = {}) {
     return result.rowCount === 1;
   }
 
-  async function disableWorker(workerId) {
+  async function drainWorker(workerId) {
     if (typeof workerId !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(workerId)) throw new TypeError('Invalid worker ID.');
     const result = await pool.query(
-      'UPDATE rahman_session_workers SET enabled = FALSE, updated_at = NOW() WHERE worker_id = $1 RETURNING worker_id',
+      'UPDATE rahman_session_workers SET draining = TRUE, updated_at = NOW() WHERE worker_id = $1 AND enabled = TRUE RETURNING worker_id',
       [workerId]
     );
     return result.rowCount === 1;
   }
 
-  return { registerWorker, heartbeatWorker, claimAssignment, listWorkerAssignments, validateAssignment, renewAssignment, releaseAssignment, disableWorker };
+  async function disableWorker(workerId) {
+    if (typeof workerId !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(workerId)) throw new TypeError('Invalid worker ID.');
+    const result = await pool.query(
+      'UPDATE rahman_session_workers SET enabled = FALSE, draining = TRUE, updated_at = NOW() WHERE worker_id = $1 RETURNING worker_id',
+      [workerId]
+    );
+    return result.rowCount === 1;
+  }
+
+  return { registerWorker, heartbeatWorker, claimAssignment, listWorkerAssignments, validateAssignment, renewAssignment, releaseAssignment, drainWorker, disableWorker };
 }
 
 module.exports = { createWorkerRegistry, DEFAULT_LEASE_MS };
