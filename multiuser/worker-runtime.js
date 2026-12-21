@@ -17,6 +17,7 @@ function createWorkerRuntime(options = {}) {
       typeof registry.validateAssignment !== 'function' ||
       typeof registry.renewAssignment !== 'function' ||
       typeof registry.releaseAssignment !== 'function' ||
+      typeof registry.drainWorker !== 'function' ||
       typeof registry.disableWorker !== 'function') {
     throw new TypeError('A complete worker registry is required.');
   }
@@ -138,7 +139,7 @@ function createWorkerRuntime(options = {}) {
     if (!started) throw new Error('Worker runtime has not started.');
     if (!draining) {
       draining = true;
-      await registry.disableWorker(workerId);
+      await registry.drainWorker(workerId);
     }
     return [...assignments.values()].map(item => ({ ...item }));
   }
@@ -151,6 +152,7 @@ function createWorkerRuntime(options = {}) {
     if (options.releaseAssignments === true) {
       for (const userId of [...assignments.keys()]) await release(userId);
     }
+    if (assignments.size === 0) await registry.disableWorker(workerId);
     started = false;
   }
 
