@@ -74,12 +74,14 @@ async function ownerSession(req, res, next) {
 }
 function rateLimit(req, res, next) {
   const now = Date.now();
-  const isPairing = req.path.replace(/\/+$/, '') === '/api/pair';
+  // Use the original URL too, so proxy/router path handling cannot misclassify pairing requests.
+  const requestPath = String(req.originalUrl || req.path).split('?')[0].replace(/\/+$/, '');
+  const isPairing = req.method === 'POST' && requestPath === '/api/pair';
   const phone = isPairing ? String(req.body && req.body.phone || '').replace(/\D/g, '') : '';
   const identity = isPairing && phone
     ? 'phone:' + sha(phone)
     : (req.owner && req.owner.id ? 'user:' + req.owner.id : 'ip:' + req.ip);
-  const key = identity + ':' + req.path;
+  const key = identity + ':' + requestPath;
   const windowMs = isPairing ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000;
   const limit = isPairing ? 100 : 10;
   let current = requestWindows.get(key);
@@ -87,6 +89,8 @@ function rateLimit(req, res, next) {
   current.count++;
   requestWindows.set(key, current);
   if (current.count > limit) {
+    // Never log a phone number, IP address, or cookie/token.
+    console.warn('Request rate limit reached:', { path: requestPath, method: req.method, pairing: isPairing, identityType: isPairing && phone ? 'phone-hash' : 'user-or-ip', count: current.count, limit });
     return res.status(429).json({ message: isPairing
       ? 'Daily pairing limit reached (100 attempts per WhatsApp number). Try again tomorrow.'
       : 'Too many requests. Try again later.' });
