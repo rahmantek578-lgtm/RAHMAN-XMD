@@ -26,6 +26,7 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '16kb' }));
 const sockets = new Map();
 const retryTimers = new Map();
+const startingSessions = new Set();
 let recoveryTimer = null;
 let shuttingDown = false;
 
@@ -53,6 +54,9 @@ async function stopSocket(userId, logout = false) {
 
 async function startSocket(identity, phone, requestPairing) {
   const userId = identity.userId;
+  if (startingSessions.has(userId)) throw new Error('A socket startup is already in progress for this account.');
+  startingSessions.add(userId);
+  try {
   const ownsLease = () => registry.validateAssignment(userId, WORKER_ID, identity.fencingToken);
   if (!(await ownsLease())) throw new Error('Account assignment expired before socket startup.');
   await runtime.adopt(identity);
@@ -145,6 +149,9 @@ async function startSocket(identity, phone, requestPairing) {
     });
   }
   return null;
+  } finally {
+    startingSessions.delete(userId);
+  }
 }
 
 async function stopSession(identity, logout) {
@@ -166,7 +173,7 @@ async function recoverSessions() {
   try {
     const ids = await store.listRestorableUsers();
     for (const userId of ids) {
-      if (sockets.has(userId)) continue;
+      if (sockets.has(userId) || startingSessions.has(userId)) continue;
       try {
         const assignment = await registry.claimAssignment(userId);
         if (!assignment || assignment.workerId !== WORKER_ID) continue;
