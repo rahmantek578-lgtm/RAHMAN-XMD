@@ -50,15 +50,28 @@ function normalizeModerationText(value) {
     .replace(/ك/g, 'ک')
     .replace(/ة/g, 'ه')
     .replace(/[آأإٱ]/g, 'ا')
-    .replace(/[^\p{L}\p{N}]/gu, '');
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
 }
 
 function containsBlockedWord(text, words) {
-  const normalizedText = normalizeModerationText(text);
-  if (!normalizedText) return false;
+  const tokens = normalizeModerationText(text).split(' ').filter(Boolean);
+  if (!tokens.length) return false;
   return (Array.isArray(words) ? words : []).some(word => {
-    const normalizedWord = normalizeModerationText(word);
-    return normalizedWord.length >= 2 && normalizedText.includes(normalizedWord);
+    const normalizedWord = normalizeModerationText(word).replace(/\s+/g, '');
+    if (normalizedWord.length < 2) return false;
+    // Match a complete word or phrase, including deliberately spaced letters,
+    // but never match a blocked word as an accidental substring of a longer word.
+    for (let start = 0; start < tokens.length; start++) {
+      let candidate = '';
+      for (let end = start; end < tokens.length && candidate.length <= normalizedWord.length; end++) {
+        candidate += tokens[end];
+        if (candidate === normalizedWord) return true;
+        if (candidate.length >= normalizedWord.length) break;
+      }
+    }
+    return false;
   });
 }
 
