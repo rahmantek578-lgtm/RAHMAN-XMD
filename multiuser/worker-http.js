@@ -7,6 +7,8 @@ function attachWorkerHttpRoutes(app, options = {}) {
   const startSession = options.startSession;
   const stopSession = options.stopSession;
   const getSessionStatus = options.getSessionStatus || (async () => ({ status: 'unknown' }));
+  const listGroups = options.listGroups || (async () => ({ groups: [] }));
+  const setGroupAds = options.setGroupAds || (async () => { throw new Error('Group settings are unavailable.'); });
 
   if (!app || typeof app.post !== 'function') throw new TypeError('An Express-compatible app is required.');
   if (!control || typeof control.verify !== 'function') throw new TypeError('Worker request authentication is required.');
@@ -59,6 +61,29 @@ function attachWorkerHttpRoutes(app, options = {}) {
       res.json(await getSessionStatus(req.workerAssignment));
     } catch (error) {
       res.status(500).json({ message: 'Could not read WhatsApp session status.' });
+    }
+  });
+
+
+  app.post('/internal/session/groups', authorize, async (req, res) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.json(await listGroups(req.workerAssignment));
+    } catch (error) {
+      res.status(500).json({ message: 'Could not read groups for this account.' });
+    }
+  });
+
+  app.post('/internal/session/ads-group', authorize, async (req, res) => {
+    try {
+      const jid = String(req.body.jid || '');
+      const enabled = req.body.enabled;
+      if (!/^\\d+-\\d+@g\\.us$/.test(jid) || typeof enabled !== 'boolean') {
+        return res.status(400).json({ message: 'Invalid group setting.' });
+      }
+      res.json(await setGroupAds(req.workerAssignment, jid, enabled));
+    } catch (error) {
+      res.status(403).json({ message: error.message || 'Could not update group setting.' });
     }
   });
 
