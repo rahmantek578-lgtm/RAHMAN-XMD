@@ -78,7 +78,7 @@ function rateLimit(req, res, next) {
   if (now > current.reset) { current.count = 0; current.reset = now + 600000; }
   current.count++;
   requestWindows.set(key, current);
-  if (current.count > 5) return res.status(429).json({ message: 'Too many requests. Try again later.' });
+  if (current.count > 10) return res.status(429).json({ message: 'Too many requests. Try again later.' });
   next();
 }
 function validPhone(value) { return typeof value === 'string' && /^\d{8,15}$/.test(value); }
