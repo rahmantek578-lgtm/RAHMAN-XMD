@@ -78,7 +78,7 @@ function attachWorkerHttpRoutes(app, options = {}) {
     try {
       const jid = String(req.body.jid || '');
       const enabled = req.body.enabled;
-      if (!/^\\d+-\\d+@g\\.us$/.test(jid) || typeof enabled !== 'boolean') {
+      if (!/^\d+-\d+@g\.us$/.test(jid) || typeof enabled !== 'boolean') {
         return res.status(400).json({ message: 'Invalid group setting.' });
       }
       res.json(await setGroupAds(req.workerAssignment, jid, enabled));
