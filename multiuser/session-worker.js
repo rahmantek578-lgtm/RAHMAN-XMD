@@ -22,6 +22,8 @@ const WORKER_INTERNAL_URL = String(process.env.WORKER_INTERNAL_URL || '');
 const WORKER_SHARED_SECRET = String(process.env.WORKER_SHARED_SECRET || '');
 const logger = pino({ level: 'silent' });
 const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '16kb' }));
 const sockets = new Map();
 const retryTimers = new Map();
 let recoveryTimer = null;
