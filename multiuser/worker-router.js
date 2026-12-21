@@ -17,10 +17,10 @@ function createWorkerRouter(options = {}) {
     if (!assignment) throw new Error('No available session worker has capacity.');
     if (!assignment.internalUrl) throw new Error('The assigned worker has no private endpoint.');
     const body = {
+      ...payload,
       userId,
       workerId: assignment.workerId,
-      fencingToken: assignment.fencingToken,
-      ...payload
+      fencingToken: assignment.fencingToken
     };
     const path = '/internal/session/' + action;
     const headers = {
