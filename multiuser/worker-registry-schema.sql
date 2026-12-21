@@ -3,6 +3,7 @@
 CREATE TABLE IF NOT EXISTS rahman_session_workers (
   worker_id TEXT PRIMARY KEY,
   capacity INTEGER NOT NULL CHECK (capacity > 0),
+  internal_url TEXT NOT NULL,
   enabled BOOLEAN NOT NULL DEFAULT TRUE,
   heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
