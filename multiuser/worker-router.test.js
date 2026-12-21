@@ -23,7 +23,7 @@ test('routes a user request to the assigned worker with signed fencing identity'
       return { ok: true, status: 200, async json() { return { pairingCode: 'AB12CD34' }; } };
     }
   });
-  const result = await router.dispatch('account-1', 'pair', { phone: '937000000' });
+  const result = await router.dispatch('account-1', 'pair', { phone: '937000000', userId: 'attacker', workerId: 'worker-b', fencingToken: '999' });
   assert.equal(result.assignment.workerId, 'worker-a');
   assert.equal(result.result.pairingCode, 'AB12CD34');
   assert.equal(calls[1].url, 'http://worker-a:10000/internal/session/pair');
