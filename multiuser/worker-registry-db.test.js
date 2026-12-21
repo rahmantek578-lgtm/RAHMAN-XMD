@@ -12,7 +12,7 @@ function fakePool() {
     async query(sql, values) {
       calls.push({ sql, values });
       if (sql.startsWith('SELECT a.worker_id')) return { rowCount: 0, rows: [] };
-      if (sql.startsWith('SELECT w.worker_id')) return { rowCount: 1, rows: [{ worker_id: 'worker-a', capacity: 10, active_count: 0 }] };
+      if (sql.startsWith('SELECT w.worker_id')) return { rowCount: 1, rows: [{ worker_id: 'worker-a', capacity: 10, internal_url: 'http://worker-a:10000', active_count: 0 }] };
       if (sql.startsWith('INSERT INTO rahman_session_assignments')) return { rowCount: 1, rows: [{ worker_id: 'worker-a', fencing_token: '1', lease_expires_at: new Date(Date.now() + DEFAULT_LEASE_MS).toISOString() }] };
       return { rowCount: 0, rows: [] };
     },
@@ -35,10 +35,11 @@ function fakePool() {
 test('registers workers and validates their identifiers and capacity', async () => {
   const pool = fakePool();
   const registry = createWorkerRegistry(pool);
-  await registry.registerWorker('worker-a', 25);
+  await registry.registerWorker('worker-a', 25, 'http://worker-a:10000');
   assert.match(pool.calls[0].sql, /INSERT INTO rahman_session_workers/);
-  await assert.rejects(registry.registerWorker('../bad', 5), /Invalid worker ID/);
-  await assert.rejects(registry.registerWorker('worker-b', 0), /capacity/);
+  await assert.rejects(registry.registerWorker('../bad', 5, 'http://worker-a:10000'), /Invalid worker ID/);
+  await assert.rejects(registry.registerWorker('worker-b', 0, 'http://worker-a:10000'), /capacity/);
+  await assert.rejects(registry.registerWorker('worker-b', 5, 'file:///etc/passwd'), /URL/);
 });
 
 test('renews heartbeat only for an enabled registered worker', async () => {
@@ -51,6 +52,7 @@ test('claims an account with a fencing token and releases the DB client', async 
   const registry = createWorkerRegistry(pool);
   const result = await registry.claimAssignment(USER_ID);
   assert.equal(result.workerId, 'worker-a');
+  assert.equal(result.internalUrl, 'http://worker-a:10000');
   assert.equal(result.fencingToken, '1');
   assert.ok(result.leaseExpiresAt);
   assert.ok(pool.calls.some(call => call.sql === 'RELEASE'));
