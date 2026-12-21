@@ -81,7 +81,7 @@ function createWorkerRuntime(options = {}) {
 
   async function start() {
     if (started) return;
-    await registry.registerWorker(workerId, capacity, endpoint.toString().replace(/\\/$/, ''));
+    await registry.registerWorker(workerId, capacity, endpoint.toString().replace(/\/$/, ''));
     const alive = await registry.heartbeatWorker(workerId);
     if (!alive) throw new Error('Worker could not establish its initial heartbeat.');
     started = true;
