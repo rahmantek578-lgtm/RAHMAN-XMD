@@ -103,6 +103,24 @@ function createWorkerRegistry(pool, options = {}) {
     return token;
   }
 
+  async function listWorkerAssignments(workerId) {
+    if (typeof workerId !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(workerId)) throw new TypeError('Invalid worker ID.');
+    const result = await pool.query(
+      'SELECT a.user_id, a.worker_id, a.fencing_token, a.lease_expires_at, w.internal_url ' +
+      'FROM rahman_session_assignments a JOIN rahman_session_workers w ON w.worker_id = a.worker_id ' +
+      'WHERE a.worker_id = $1 AND a.lease_expires_at > NOW() AND w.enabled = TRUE ' +
+      'ORDER BY a.updated_at ASC',
+      [workerId]
+    );
+    return result.rows.map(row => ({
+      userId: row.user_id,
+      workerId: row.worker_id,
+      internalUrl: row.internal_url,
+      fencingToken: String(row.fencing_token),
+      leaseExpiresAt: new Date(row.lease_expires_at).toISOString()
+    }));
+  }
+
   async function validateAssignment(userId, workerId, fencingToken) {
     const token = validateAssignmentIdentity(userId, workerId, fencingToken);
     const result = await pool.query(
@@ -147,7 +165,7 @@ function createWorkerRegistry(pool, options = {}) {
     return result.rowCount === 1;
   }
 
-  return { registerWorker, heartbeatWorker, claimAssignment, validateAssignment, renewAssignment, releaseAssignment, disableWorker };
+  return { registerWorker, heartbeatWorker, claimAssignment, listWorkerAssignments, validateAssignment, renewAssignment, releaseAssignment, disableWorker };
 }
 
 module.exports = { createWorkerRegistry, DEFAULT_LEASE_MS };
