@@ -23,6 +23,8 @@ function fakePool() {
     async connect() { return client; },
     async query(sql, values) {
       calls.push({ sql, values });
+      if (sql.startsWith('SELECT 1 FROM rahman_session_assignments')) return { rowCount: 1, rows: [{ '?column?': 1 }] };
+      if (sql.startsWith('SELECT a.user_id, a.worker_id')) return { rowCount: 1, rows: [{ user_id: USER_ID, worker_id: 'worker-a', internal_url: 'http://worker-a:10000', fencing_token: '3', lease_expires_at: new Date(Date.now() + DEFAULT_LEASE_MS).toISOString() }] };
       if (sql.startsWith('UPDATE rahman_session_workers SET heartbeat_at')) return { rowCount: 1, rows: [{ worker_id: 'worker-a' }] };
       if (sql.startsWith('UPDATE rahman_session_workers SET enabled')) return { rowCount: 1, rows: [{ worker_id: 'worker-a' }] };
       if (sql.startsWith('UPDATE rahman_session_assignments')) return { rowCount: 1, rows: [{ lease_expires_at: new Date(Date.now() + DEFAULT_LEASE_MS).toISOString() }] };
@@ -56,6 +58,17 @@ test('claims an account with a fencing token and releases the DB client', async 
   assert.equal(result.fencingToken, '1');
   assert.ok(result.leaseExpiresAt);
   assert.ok(pool.calls.some(call => call.sql === 'RELEASE'));
+});
+
+
+test('validates and lists only current worker assignments', async () => {
+  const registry = createWorkerRegistry(fakePool());
+  assert.equal(await registry.validateAssignment(USER_ID, 'worker-a', '3'), true);
+  const assignments = await registry.listWorkerAssignments('worker-a');
+  assert.equal(assignments.length, 1);
+  assert.equal(assignments[0].userId, USER_ID);
+  assert.equal(assignments[0].internalUrl, 'http://worker-a:10000');
+  await assert.rejects(registry.listWorkerAssignments('../bad'), /Invalid worker ID/);
 });
 
 test('renews only the matching live assignment and fencing token', async () => {
