@@ -57,6 +57,8 @@ test('draining blocks new claims but preserves current leases for graceful hando
   assert.ok(registry.calls.some(call => call[0] === 'drain'));
   await assert.rejects(runtime.claim('account-3'), /draining/);
   assert.equal(runtime.assignments.length, 1);
+  await runtime.renewAll();
+  assert.ok(registry.calls.some(call => call[0] === 'renew' && call[1] === 'account-2'));
   await runtime.stop();
 });
 
