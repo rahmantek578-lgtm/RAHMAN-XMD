@@ -4,6 +4,7 @@ function createWorkerRuntime(options = {}) {
   const registry = options.registry;
   const workerId = options.workerId;
   const capacity = options.capacity;
+  const internalUrl = options.internalUrl;
   const heartbeatEveryMs = options.heartbeatEveryMs === undefined ? 5000 : Number(options.heartbeatEveryMs);
   const renewEveryMs = options.renewEveryMs === undefined ? 10000 : Number(options.renewEveryMs);
   const onLeaseLost = typeof options.onLeaseLost === 'function' ? options.onLeaseLost : async () => {};
@@ -20,6 +21,9 @@ function createWorkerRuntime(options = {}) {
   if (typeof workerId !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(workerId)) {
     throw new TypeError('Invalid worker ID.');
   }
+  let endpoint;
+  try { endpoint = new URL(String(internalUrl || '')); } catch (_) { throw new TypeError('A worker internal URL is required.'); }
+  if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new TypeError('Invalid worker internal URL.');
   if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1000) {
     throw new RangeError('Worker capacity must be between 1 and 1000.');
   }
@@ -75,7 +79,7 @@ function createWorkerRuntime(options = {}) {
 
   async function start() {
     if (started) return;
-    await registry.registerWorker(workerId, capacity);
+    await registry.registerWorker(workerId, capacity, endpoint.toString().replace(/\\/$/, ''));
     const alive = await registry.heartbeatWorker(workerId);
     if (!alive) throw new Error('Worker could not establish its initial heartbeat.');
     started = true;
