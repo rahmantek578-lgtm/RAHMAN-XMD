@@ -35,7 +35,7 @@ async function isOwnerBrowser(req) {
   if (!OWNER_NUMBER) return false;
   if (SESSION_ROLE === 'api') {
     const user = await store.getUser(req.owner.id);
-    const number = String(user && user.phone || '').replace(/\\D/g, '');
+    const number = String(user && user.phone || '').replace(/\D/g, '');
     return Boolean(user && user.status === 'connected' && number === OWNER_NUMBER);
   }
   const entry = sockets.get(req.owner.id);
