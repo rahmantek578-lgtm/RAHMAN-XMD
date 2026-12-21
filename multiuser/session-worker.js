@@ -240,6 +240,13 @@ async function recoverSessions() {
   }
 }
 
+async function waitForLegacyManagerExit() {
+  while (!shuttingDown && await store.isLegacySessionManagerActive()) {
+    console.log('Waiting for the previous single-instance WhatsApp manager to release its lock.');
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+}
+
 async function main() {
   await store.initStore();
   runtime = createWorkerRuntime({
@@ -278,6 +285,7 @@ async function main() {
     capacity: WORKER_CAPACITY
   }));
   app.listen(PORT, '0.0.0.0', () => console.log('RAHMAN-XMD worker listening on ' + PORT));
+  await waitForLegacyManagerExit();
   await recoverSessions();
   recoveryTimer = setInterval(() => { void recoverSessions(); }, 15000);
   if (recoveryTimer.unref) recoveryTimer.unref();
