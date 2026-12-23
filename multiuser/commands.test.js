@@ -112,33 +112,21 @@ test('reads ephemeral wrapped message text', () => {
   assert.equal(getText({ message: { ephemeralMessage: { message: { conversation: '.ping' } } } }), '.ping');
 });
 
-test('owner receives a regular menu message with the official channel link', async () => {
+test('owner receives the full command menu and panel logo together in one image', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu');
-  assert.equal(h.sent.length, 2);
-  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
-  assert.ok(h.sent[1].payload.image, 'menu should send the existing panel logo as an image');
-  assert.match(h.sent[1].payload.caption, /RAHMAN-XMD/);
-  assert.match(h.sent[0].payload.text, /1\. هوش مصنوعی \| AI/);
-  assert.match(h.sent[0].payload.text, /\.play/);
-  assert.match(h.sent[0].payload.text, /\.tiktok URL/);
-  assert.match(h.sent[0].payload.text, /2\. مدیریت گروه \| GROUP/);
-  assert.match(h.sent[0].payload.text, /3\. امنیت گروه \| GROUP SECURITY/);
-  assert.match(h.sent[0].payload.text, /4\. تنظیمات \| SETTINGS/);
-  assert.match(h.sent[0].payload.text, /5\. ربات و مالک \| BOT & OWNER/);
-  assert.ok(h.sent[0].payload.text.indexOf('1. هوش مصنوعی') < h.sent[0].payload.text.indexOf('2. مدیریت گروه'));
-  assert.match(h.sent[0].payload.text, /مشاهده کانال/);
-  assert.ok(h.sent[0].payload.text.includes('https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'));
-  assert.equal(h.sent[0].payload.forward, undefined);
+  assert.equal(h.sent.length, 1);
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.image), 'menu and panel logo must be one image');
+  assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
+  assert.equal(h.sent[0].payload.text, undefined);
 });
 
-test('short .m command opens the same menu as .menu', async () => {
+test('short .m command sends the combined menu image once', async () => {
   const h = makeHarness();
   await emitMessage(h, '.m');
-  assert.equal(h.sent.length, 2);
-  assert.match(h.sent[0].payload.text, /مشاهده کانال/);
-  assert.ok(h.sent[1].payload.image, 'short menu alias should also send the panel logo');
-  assert.equal(h.sent[0].payload.forward, undefined);
+  assert.equal(h.sent.length, 1);
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.image));
+  assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
 });
 
 test('owner can switch bot mode from private chat', async () => {
@@ -319,6 +307,14 @@ test('group revoke resets the invite link', async () => {
   assert.equal(h.socket.revokedGroup, '12345@g.us');
 });
 
+test('any user can request the combined menu image in public mode', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
+  assert.equal(h.sent.length, 1);
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.image));
+  assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
+});
+
 test('any user can request the menu with the official channel link in public mode', async () => {
   const h = makeHarness('public');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
@@ -409,11 +405,9 @@ test('private mode does not give group admins public user commands', async () =>
 test('public mode allows regular users to use public commands', async () => {
   const h = makeHarness('public');
   await emitMemberCommand(h, '.menu', '15550000001@s.whatsapp.net');
-  assert.equal(h.sent.length, 2);
-  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
-  assert.ok(h.sent[1].payload.image, 'public group menu should include the panel logo');
+  assert.equal(h.sent.length, 1);
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.image), 'public group menu must be one combined image');
 });
-
 
 test('group kick accepts a mentioned member and removes them', async () => {
   const h = makeHarness();
