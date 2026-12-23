@@ -961,7 +961,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     await sendText(socket, jid, '✅ ربات فعال است.', '✅ Bot is online.', language);
     return true;
   }
-  if (command === 'dice') {
+  if (command === 'coin') {
     const heads = Math.random() < 0.5;
     await sendText(socket, jid, '🪙 سکه RAHMAN-XMD: ' + (heads ? 'شیر' : 'خط'), '🪙 RAHMAN-XMD coin: ' + (heads ? 'Heads' : 'Tails'), language);
     return true;
