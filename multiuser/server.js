@@ -66,8 +66,8 @@ async function ownerSession(req, res, next) {
     // letting a new pairing replace the browser's previous account.
     const requestedPhone = String(
       (req.body && req.body.phone) || req.get('x-rahman-phone') || req.query.phone || ''
-    ).replace(/\\D/g, '');
-    const accountCookie = /^\\d{8,15}$/.test(requestedPhone)
+    ).replace(/\D/g, '');
+    const accountCookie = /^\d{8,15}$/.test(requestedPhone)
       ? COOKIE_NAME + '_' + sha(requestedPhone).slice(0, 16)
       : COOKIE_NAME;
     const cookies = parseCookies(req.headers.cookie);
