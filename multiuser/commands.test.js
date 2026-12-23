@@ -823,3 +823,13 @@ test('Pashto coin alias produces a coin toss result', async () => {
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD coin/);
   assert.match(h.sent[0].payload.text, /Heads|Tails/);
 });
+
+
+test('Persian rock paper scissors game plays against the bot', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.بازی سنگ');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /سنگ، کاغذ، قیچی/);
+  assert.match(h.sent[0].payload.text, /انتخاب ربات/);
+  assert.match(h.sent[0].payload.text, /برنده|مساوی/);
+});
