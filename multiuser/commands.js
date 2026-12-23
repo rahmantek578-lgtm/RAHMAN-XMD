@@ -1310,7 +1310,8 @@ async function handleMessage(socket, message, store, ownerId) {
       const commandMatch = getText(message).trim().match(/^\.(\S+)/);
       if (commandMatch) {
         if (isPrivate) return;
-        const requestedCommand = commandMatch[1].toLowerCase();
+        const rawRequestedCommand = commandMatch[1].toLowerCase();
+        const requestedCommand = PERSIAN_COMMAND_ALIASES[rawRequestedCommand] || rawRequestedCommand;
         if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
         const groupMetadata = await socket.groupMetadata(jid);
         if (!isAdmin(groupMetadata, sender)) return;
