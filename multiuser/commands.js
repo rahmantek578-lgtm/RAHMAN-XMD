@@ -385,7 +385,10 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     'mode', 'setonline', 'groupsprivacy', 'antibot'
   ]);
   if (translatedFirstArgCommands.has(command) && args.length) {
-    args[0] = PERSIAN_ARGUMENT_ALIASES[args[0].toLowerCase()] || args[0];
+    // Natural Persian phrasing: ".ضدلینک حالت هشدار" is equivalent to ".antilink warn".
+    if (['antilink', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'antibot'].includes(command) &&
+        ['حالت', 'وضعیت'].includes(args[0].toLowerCase())) args.shift();
+    if (args.length) args[0] = PERSIAN_ARGUMENT_ALIASES[args[0].toLowerCase()] || args[0];
   }
   // .m is a short alias for the public command menu.
   if (command === 'm') command = 'menu';
