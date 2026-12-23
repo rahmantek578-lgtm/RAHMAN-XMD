@@ -819,6 +819,13 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         .toBuffer();
       await socket.sendMessage(jid, {
         text: menuText,
+        templateButtons: [{
+          index: 1,
+          urlButton: {
+            displayText: '📢 مشاهده کانال | View Channel',
+            url: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+          }
+        }],
         contextInfo: {
           externalAdReply: {
             title: '✦ RAHMAN-XMD ✦',
