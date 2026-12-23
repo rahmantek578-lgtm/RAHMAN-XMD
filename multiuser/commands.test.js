@@ -714,3 +714,53 @@ test('Persian command words without the dot prefix are ordinary text', async () 
   assert.equal(h.sent.length, 0);
   assert.equal(h.getGroupSettings().antilink, false);
 });
+
+
+test('promote and demote accept a quoted participant as well as a mention', async () => {
+  const h = makeHarness();
+  const quoted = {
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.promote', contextInfo: { participant: '15550000001@s.whatsapp.net', quotedMessage: { conversation: 'hello' } } } }
+  };
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [quoted] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.socket.lastGroupAction, {
+    jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'promote'
+  });
+
+  h.socket.groupMetadata = async () => ({
+    subject: 'Test Group',
+    participants: [
+      { id: '15550000000@s.whatsapp.net', admin: 'admin' },
+      { id: '15550000001@s.whatsapp.net', admin: null },
+      { id: '15550000002@s.whatsapp.net', admin: 'admin' }
+    ]
+  });
+  const demote = {
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.demote', contextInfo: { participant: '15550000002@s.whatsapp.net', quotedMessage: { conversation: 'hello' } } } }
+  };
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [demote] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.socket.lastGroupAction, {
+    jid: '12345@g.us', targets: ['15550000002@s.whatsapp.net'], action: 'demote'
+  });
+});
+
+test('Persian spaced unmute and mention-all commands are accepted', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.رفع سکوت', true, '12345@g.us');
+  assert.deepEqual(h.socket.lastGroupSetting, { jid: '12345@g.us', setting: 'not_announcement' });
+
+  h.sent.length = 0;
+  await emitMessage(h, '.منشن همه', true, '12345@g.us');
+  assert.equal(h.sent.length, 1);
+  assert.deepEqual(h.sent[0].payload.mentions, ['15550000001@s.whatsapp.net']);
+});
+
+test('short off commands disable group protections', async () => {
+  const h = makeHarness();
+  h.setGroupSettings({ antilink: true });
+  await emitMessage(h, '.خاموش ضد لینک', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antilink, false);
+});
