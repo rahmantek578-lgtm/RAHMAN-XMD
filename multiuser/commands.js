@@ -1,6 +1,9 @@
 'use strict';
 
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
+const fs = require('node:fs');
+const path = require('node:path');
+const menuLogo = fs.readFileSync(path.join(__dirname, '..', 'gift', 'rahman-logo.webp'));
 const sharp = require('sharp');
 const { detectPlatform, validateMediaUrl, normalizeSearchQuery, downloadMedia, cleanupDownload } = require('./downloader');
 const recentMessages = new Map();
@@ -808,11 +811,13 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
     ].join('\n');
     const menuText = bilingualMenu;
-    const channelLabel = '🔗 View Official Channel';
+    // Send the official RAHMAN-XMD logo first, followed by the complete
+    // bilingual command list as text so no commands are lost to caption limits.
     await socket.sendMessage(jid, {
-      text: menuText + '\n\n━━━━━━━━━━━━━━━━━━━━\n' + channelLabel +
-        '\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+      image: menuLogo,
+      caption: '👑 『 RAHMAN-XMD 』\n🤖 دستیار هوشمند واتساپ | Powerful WhatsApp Assistant\n📋 فهرست کامل دستورات | Complete Command Menu\n👑 Created by RAIS RAHMAN'
     });
+    await socket.sendMessage(jid, { text: menuText });
     return true;
   }
   if (command === 'alive' || command === 'uptime') {
