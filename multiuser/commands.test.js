@@ -775,3 +775,51 @@ test('dice command returns a bilingual six-sided result', async () => {
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD dice/);
   assert.match(h.sent[0].payload.text, /[1-6]/);
 });
+
+
+test('Pashto command aliases and Pashto language setting are accepted', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.پنګ');
+  assert.match(h.sent[0].payload.text, /Bot is online/);
+
+  h.sent.length = 0;
+  await emitMessage(h, '.lang ps', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().language, 'ps');
+  assert.match(h.sent[0].payload.text, /Pashto command aliases enabled/);
+});
+
+test('Persian and Pashto off words disable link and spam protections', async () => {
+  const h = makeHarness();
+  h.setGroupSettings({ antilink: true, antispam: true });
+  await emitMessage(h, '.ضد لینک آف', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antilink, false);
+
+  h.setGroupSettings({ antispam: true });
+  await emitMessage(h, '.ضد اسپم اف', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antispam, false);
+
+  h.setGroupSettings({ antilink: true });
+  await emitMessage(h, '.د لینک ضد بند', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antilink, false);
+});
+
+test('short .ادمین command promotes the replied-to member', async () => {
+  const h = makeHarness();
+  const message = {
+    key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
+    message: { extendedTextMessage: { text: '.ادمین', contextInfo: { participant: '15550000001@s.whatsapp.net', quotedMessage: { conversation: 'hello' } } } }
+  };
+  h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [message] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.socket.lastGroupAction, {
+    jid: '12345@g.us', targets: ['15550000001@s.whatsapp.net'], action: 'promote'
+  });
+});
+
+test('Pashto coin alias produces a coin toss result', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.سکه');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /RAHMAN-XMD coin/);
+  assert.match(h.sent[0].payload.text, /Heads|Tails/);
+});
