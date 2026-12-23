@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const sharp = require('sharp');
 const { detectPlatform, validateMediaUrl, normalizeSearchQuery, downloadMedia, cleanupDownload } = require('./downloader');
@@ -813,6 +815,18 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       text: menuText + '\n\n━━━━━━━━━━━━━━━━━━━━\n' + channelLabel +
         '\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
     });
+    // Keep the full command list in its own text message (WhatsApp image
+    // captions are too short for the complete bilingual menu), then send
+    // the exact logo already used by the web panel as the menu artwork.
+    try {
+      const menuLogo = fs.readFileSync(path.join(__dirname, '..', 'gift', 'rahman-logo.webp'));
+      await socket.sendMessage(jid, {
+        image: menuLogo,
+        caption: '✦ RAHMAN-XMD ✦\nدستیار هوشمند واتساپ | Powerful WhatsApp Assistant\n👑 RAIS RAHMAN'
+      });
+    } catch (error) {
+      console.warn('Menu logo could not be sent; text menu was delivered:', error.message);
+    }
     return true;
   }
   if (command === 'alive' || command === 'uptime') {
