@@ -45,7 +45,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'سکوت': 'mute', 'رفع‌سکوت': 'unmute', 'لغولینک': 'revoke',
   'ترک': 'leave', 'لینک‌گروه': 'linkgroup', 'اطلاعات‌گروه': 'groupinfo',
   'هشدار': 'warn', 'هشدارها': 'warnings', 'پاک‌کردن‌هشدار': 'resetwarn',
-  'منشن': 'tagall', 'منشن‌همه': 'tagall', 'باز': 'unmute',
+  'منشن': 'tagall', 'منشن‌همه': 'tagall', 'باز': 'unmute', 'تاس': 'dice', 'نرد': 'dice',
   'بازکردن‌گروه': 'unmute', 'رفع‌صمت': 'unmute', 'رفع‌الكتم': 'unmute',
   'ادمین‌سازی': 'promote', 'مدیرکردن': 'promote', 'ترفیع': 'promote', 'ترقية': 'promote',
   'عزل‌ادمین': 'demote', 'حذف‌مدیر': 'demote', 'تنزیل': 'demote', 'عزل‌المشرف': 'demote',
@@ -268,7 +268,7 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
 
 const NO_ARGUMENT_COMMANDS = new Set([
   'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
-  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'admins', 'mute', 'sticker',
+  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'admins', 'mute', 'sticker',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings',
   'promote', 'demote', 'kick'
 ]);
@@ -932,6 +932,15 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   }
   if (command === 'ping') {
     await sendText(socket, jid, '✅ ربات فعال است.', '✅ Bot is online.', language);
+    return true;
+  }
+  if (command === 'dice') {
+    const roll = Math.floor(Math.random() * 6) + 1;
+    const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    await sendText(socket, jid,
+      '🎲 تاس RAHMAN-XMD: ' + faces[roll - 1] + '  عدد: ' + roll,
+      '🎲 RAHMAN-XMD dice: ' + faces[roll - 1] + '  Result: ' + roll,
+      language);
     return true;
   }
   if (['tagall', 'hidetag'].includes(command)) {
