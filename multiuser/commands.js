@@ -54,7 +54,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'ادمین': 'promote', 'مدیر': 'promote', 'عزل': 'demote', 'ټولمنشن': 'tagall', 'ټول_منشن': 'tagall',
   'لینکضد': 'antilink', 'سپمضد': 'antispam', 'سټیکر': 'sticker', 'ویډیو': 'video',
   'ډاونلوډ': 'download', 'سندره': 'play', 'غلی': 'mute', 'بیاخلاص': 'unmute', 'خلاص': 'unmute',
-  'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin'
+  'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin', 'بازی': 'rps', 'سنگکاغذقیچی': 'rps'
 });
 const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
   'روشن': 'on', 'فعال': 'on', 'فعال‌سازی': 'on',
@@ -68,7 +68,7 @@ const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
   'لیست‌سیاه': 'contact_blacklist',
   'آف': 'off', 'اف': 'off', 'بند': 'off', 'بندول': 'off', 'بندکړه': 'off',
   'چالان': 'on', 'فعالول': 'on', 'روښانه': 'on', 'خبرتیا': 'warn',
-  'ایستل': 'kick', 'زیاتول': 'add', 'لرې': 'remove', 'پښتو': 'ps', 'پشتو': 'ps'
+  'ایستل': 'kick', 'زیاتول': 'add', 'لرې': 'remove', 'پښتو': 'ps', 'پشتو': 'ps', 'سنگ': 'rock', 'کاغذ': 'paper', 'قیچی': 'scissors', 'قیچي': 'scissors'
 });
 const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|io|co|me|info|biz|app|dev|xyz|site|online|store|pk|af|uk|us|de|ru|ir|in|tv|gg|ly|to)\b)/i;
 
@@ -297,6 +297,7 @@ function validCommandInvocation(command, args, message) {
   const value = args.join(' ').trim();
   const mentions = getMentions(message);
   if (command === 'sticker') return args.length === 0;
+  if (command === 'rps') return args.length === 1 && ['rock', 'paper', 'scissors'].includes(args[0].toLowerCase());
   if (['promote', 'demote'].includes(command)) {
     // Either a WhatsApp @mention or a quoted participant is a valid target.
     return (mentions.length > 0 || Boolean(getQuotedParticipant(message))) &&
@@ -425,7 +426,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   const translatedFirstArgCommands = new Set([
     'antilink', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo',
     'antiinsult', 'welcome', 'goodbye', 'badword', 'linkallow', 'lang',
-    'mode', 'setonline', 'groupsprivacy', 'antibot'
+    'mode', 'setonline', 'groupsprivacy', 'antibot', 'rps'
   ]);
   if (translatedFirstArgCommands.has(command) && args.length) {
     // Natural Persian phrasing: ".ضدلینک حالت هشدار" is equivalent to ".antilink warn".
@@ -466,7 +467,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
-    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye'
+    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
   if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
   const language = settings && ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual';
@@ -959,6 +960,20 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   }
   if (command === 'ping') {
     await sendText(socket, jid, '✅ ربات فعال است.', '✅ Bot is online.', language);
+    return true;
+  }
+  if (command === 'rps') {
+    const choices = ['rock', 'paper', 'scissors'];
+    const labels = { rock: ['سنگ', 'Rock'], paper: ['کاغذ', 'Paper'], scissors: ['قیچی', 'Scissors'] };
+    const player = args[0].toLowerCase();
+    const bot = choices[Math.floor(Math.random() * choices.length)];
+    const playerWins = (player === 'rock' && bot === 'scissors') ||
+      (player === 'paper' && bot === 'rock') || (player === 'scissors' && bot === 'paper');
+    const outcome = player === bot ? ['مساوی شدید!', 'It is a draw!'] :
+      playerWins ? ['تو برنده شدی! 🏆', 'You win! 🏆'] : ['ربات برنده شد! 🤖', 'The bot wins! 🤖'];
+    await sendText(socket, jid,
+      '🎮 سنگ، کاغذ، قیچی | انتخاب تو: ' + labels[player][0] + ' | انتخاب ربات: ' + labels[bot][0] + '\n' + outcome[0],
+      '🎮 Rock, Paper, Scissors | Your choice: ' + labels[player][1] + ' | Bot choice: ' + labels[bot][1] + '\n' + outcome[1], language);
     return true;
   }
   if (command === 'coin') {
