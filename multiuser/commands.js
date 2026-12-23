@@ -49,7 +49,12 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'بازکردن‌گروه': 'unmute', 'رفع‌صمت': 'unmute', 'رفع‌الكتم': 'unmute',
   'ادمین‌سازی': 'promote', 'مدیرکردن': 'promote', 'ترفیع': 'promote', 'ترقية': 'promote',
   'عزل‌ادمین': 'demote', 'حذف‌مدیر': 'demote', 'تنزیل': 'demote', 'عزل‌المشرف': 'demote',
-  'منشن‌الجميع': 'tagall', 'ټول‌منشن': 'tagall', 'سب‌کو‌مینشن': 'tagall'
+  'منشن‌الجميع': 'tagall', 'ټول‌منشن': 'tagall', 'سب‌کو‌مینشن': 'tagall',
+  'مینو': 'menu', 'لارښود': 'help', 'مرسته': 'help', 'پنګ': 'ping', 'ژوندی': 'alive', 'وخت': 'uptime',
+  'ادمین': 'promote', 'مدیر': 'promote', 'عزل': 'demote', 'ټولمنشن': 'tagall', 'ټول_منشن': 'tagall',
+  'لینکضد': 'antilink', 'سپمضد': 'antispam', 'سټیکر': 'sticker', 'ویډیو': 'video',
+  'ډاونلوډ': 'download', 'سندره': 'play', 'غلی': 'mute', 'بیاخلاص': 'unmute', 'خلاص': 'unmute',
+  'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin'
 });
 const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
   'روشن': 'on', 'فعال': 'on', 'فعال‌سازی': 'on',
@@ -60,9 +65,24 @@ const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
   'افزودن': 'add', 'حذف': 'remove', 'برداشتن': 'remove',
   'فهرست': 'list', 'لیست': 'list', 'پاکسازی': 'clear', 'پاک‌کردن': 'clear',
   'همه': 'all', 'مخاطبین': 'contacts', 'مخاطبان': 'contacts',
-  'لیست‌سیاه': 'contact_blacklist'
+  'لیست‌سیاه': 'contact_blacklist',
+  'آف': 'off', 'اف': 'off', 'بند': 'off', 'بندول': 'off', 'بندکړه': 'off',
+  'چالان': 'on', 'فعالول': 'on', 'روښانه': 'on', 'خبرتیا': 'warn',
+  'ایستل': 'kick', 'زیاتول': 'add', 'لرې': 'remove', 'پښتو': 'ps', 'پشتو': 'ps'
 });
 const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|io|co|me|info|biz|app|dev|xyz|site|online|store|pk|af|uk|us|de|ru|ir|in|tv|gg|ly|to)\b)/i;
+
+function normalizeCommandToken(value) {
+  return String(value || '').normalize('NFKC').toLowerCase()
+    .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
+    .replace(/[\u0640\u064b-\u065f\u0670\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '')
+    .replace(/[\s_]+/g, ' ').trim();
+}
+function lookupAlias(map, value) {
+  const token = normalizeCommandToken(value);
+  for (const [key, result] of Object.entries(map)) if (normalizeCommandToken(key) === token) return result;
+  return null;
+}
 
 function getText(message) {
   let body = message && message.message;
@@ -268,7 +288,7 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
 
 const NO_ARGUMENT_COMMANDS = new Set([
   'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
-  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'admins', 'mute', 'sticker',
+  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings',
   'promote', 'demote', 'kick'
 ]);
@@ -306,7 +326,7 @@ function validCommandInvocation(command, args, message) {
   if (command === 'add') return mentions.length > 0 || (args.length === 1 && /^\d{8,15}$/.test(args[0]));
   if (command === 'groupname') return value.length > 0 && value.length <= 100;
   if (command === 'groupdesc') return value.length > 0 && value.length <= 500;
-  if (command === 'lang') return args.length === 1 && ['fa', 'en', 'bilingual'].includes(args[0].toLowerCase());
+  if (command === 'lang') return args.length === 1 && ['fa', 'en', 'bilingual', 'ps'].includes(normalizeCommandToken(args[0]));
   if (command === 'warn') return mentions.length === 1 && args.length >= 1 && value.length <= 240;
   if (['warnings', 'resetwarn'].includes(command)) return mentions.length === 1 && args.length === 1;
   if (command === 'badword') {
@@ -380,6 +400,12 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   // Accept both compact and spaced Persian spelling of the anti-link command.
   const normalizedCommandText = text
     .replace(/^\.ضد\s+لینک(?=\s|$)/u, '.ضدلینک')
+    .replace(/^\.ضد\s+اسپم(?=\s|$)/u, '.ضداسپم')
+    .replace(/^\.ضد\s+استیکر(?=\s|$)/u, '.ضداستیکر')
+    .replace(/^\.ضد\s+ربات(?=\s|$)/u, '.ضدربات')
+    .replace(/^\.ضد\s+توهین(?=\s|$)/u, '.ضدتوهین')
+    .replace(/^\.د\s+لینک\s+ضد(?=\s|$)/u, '.antilink')
+    .replace(/^\.د\s+سپم\s+ضد(?=\s|$)/u, '.antispam')
     .replace(/^\.رفع\s+سکوت(?=\s|$)/u, '.unmute')
     .replace(/^\.تگ\s+همه(?=\s|$)/u, '.tagall')
     .replace(/^\.منشن\s+همه(?=\s|$)/u, '.tagall')
@@ -393,7 +419,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   const rawCommand = parsed[1];
   const args = (parsed[2] || '').trim() ? parsed[2].trim().split(/\s+/) : [];
   let command = (rawCommand || '').toLowerCase();
-  command = PERSIAN_COMMAND_ALIASES[command] || command;
+  command = lookupAlias(PERSIAN_COMMAND_ALIASES, command) || command;
   // Translate Persian action words while preserving the remaining user text.
   // Translate only control words, never user-supplied message text or names.
   const translatedFirstArgCommands = new Set([
@@ -405,7 +431,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     // Natural Persian phrasing: ".ضدلینک حالت هشدار" is equivalent to ".antilink warn".
     if (['antilink', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'antibot'].includes(command) &&
         ['حالت', 'وضعیت'].includes(args[0].toLowerCase())) args.shift();
-    if (args.length) args[0] = PERSIAN_ARGUMENT_ALIASES[args[0].toLowerCase()] || args[0];
+    if (args.length) args[0] = lookupAlias(PERSIAN_ARGUMENT_ALIASES, args[0]) || args[0];
   }
   // .m is a short alias for the public command menu.
   if (command === 'm') command = 'menu';
@@ -423,12 +449,13 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   if (command === 'um' || command === 'open') command = 'unmute';
   if (command === 'all' || command === 'mentionall') command = 'tagall';
   if (command === 'off') {
-    const feature = (args.shift() || '').toLowerCase();
+    const feature = normalizeCommandToken(args.shift() || '');
     const featureAliases = {
       antilink: 'antilink', antispam: 'antispam', antisticker: 'antisticker',
       antibot: 'antibot', antiinsult: 'antiinsult', welcome: 'welcome', goodbye: 'goodbye',
       'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
-      'ضدربات': 'antibot', 'ضدتوهین': 'antiinsult', 'خوشامد': 'welcome', 'خداحافظی': 'goodbye'
+      'ضدربات': 'antibot', 'ضدتوهین': 'antiinsult', 'خوشامد': 'welcome', 'خداحافظی': 'goodbye',
+      'لینکضد': 'antilink', 'سپمضد': 'antispam', 'سټیکر': 'antisticker'
     };
     command = featureAliases[feature] || feature;
     args.splice(0, args.length, 'off');
@@ -935,6 +962,11 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     return true;
   }
   if (command === 'dice') {
+    const heads = Math.random() < 0.5;
+    await sendText(socket, jid, '🪙 سکه RAHMAN-XMD: ' + (heads ? 'شیر' : 'خط'), '🪙 RAHMAN-XMD coin: ' + (heads ? 'Heads' : 'Tails'), language);
+    return true;
+  }
+  if (command === 'dice') {
     const roll = Math.floor(Math.random() * 6) + 1;
     const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
     await sendText(socket, jid,
@@ -1238,11 +1270,11 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, '❌ فقط مدیران گروه می‌توانند زبان پاسخ‌های این گروه را تغییر دهند.', '❌ Only group admins can change this group\'s reply language.', language);
       return true;
     }
-    const selected = args[0].toLowerCase();
+    const selected = normalizeCommandToken(args[0]);
     settings.language = selected;
     await saveSettings(jid, settings);
-    const labels = { fa: ['🇦🇫 زبان فارسی فعال شد.', '🇦🇫 Persian replies enabled.'], en: ['🇬🇧 زبان انگلیسی فعال شد.', '🇬🇧 English replies enabled.'], bilingual: ['🌐 پاسخ‌های فارسی و انگلیسی فعال شد.', '🌐 Persian and English replies enabled.'] };
-    await sendText(socket, jid, labels[selected][0], labels[selected][1], selected);
+    const labels = { fa: ['🇦🇫 زبان فارسی فعال شد.', '🇦🇫 Persian replies enabled.'], en: ['🇬🇧 زبان انگلیسی فعال شد.', '🇬🇧 English replies enabled.'], bilingual: ['🌐 پاسخ‌های فارسی و انگلیسی فعال شد.', '🌐 Persian and English replies enabled.'], ps: ['🇦🇫 فرمان‌های پشتو فعال شد؛ پاسخ‌ها فعلاً فارسی و انگلیسی هستند.', '🇦🇫 Pashto command aliases enabled; replies are currently Persian and English.'] };
+    await sendText(socket, jid, labels[selected][0], labels[selected][1], selected === 'ps' ? 'bilingual' : selected);
     return true;
   }
   if (command === 'badword') {
@@ -1366,7 +1398,7 @@ async function handleMessage(socket, message, store, ownerId) {
       if (commandMatch) {
         if (isPrivate) return;
         const rawRequestedCommand = commandMatch[1].toLowerCase();
-        const requestedCommand = PERSIAN_COMMAND_ALIASES[rawRequestedCommand] || rawRequestedCommand;
+        const requestedCommand = lookupAlias(PERSIAN_COMMAND_ALIASES, rawRequestedCommand) || rawRequestedCommand;
         if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
         const groupMetadata = await socket.groupMetadata(jid);
         if (!isAdmin(groupMetadata, sender)) return;
