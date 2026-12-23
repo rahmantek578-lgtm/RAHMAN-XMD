@@ -1397,7 +1397,12 @@ async function handleMessage(socket, message, store, ownerId) {
       const commandMatch = getText(message).trim().match(/^\.(\S+)/);
       if (commandMatch) {
         if (isPrivate) return;
-        const rawRequestedCommand = commandMatch[1].toLowerCase();
+        let rawRequestedCommand = commandMatch[1].toLowerCase();
+        const privateCommandText = getText(message).trim();
+        if (/^\.ضد\s+لینک(?=\s|$)/u.test(privateCommandText)) rawRequestedCommand = 'ضدلینک';
+        else if (/^\.ضد\s+اسپم(?=\s|$)/u.test(privateCommandText)) rawRequestedCommand = 'ضداسپم';
+        else if (/^\.ضد\s+استیکر(?=\s|$)/u.test(privateCommandText)) rawRequestedCommand = 'ضداستیکر';
+        else if (/^\.ضد\s+ربات(?=\s|$)/u.test(privateCommandText)) rawRequestedCommand = 'ضدربات';
         const requestedCommand = lookupAlias(PERSIAN_COMMAND_ALIASES, rawRequestedCommand) || rawRequestedCommand;
         if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
         const groupMetadata = await socket.groupMetadata(jid);
