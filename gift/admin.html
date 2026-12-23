@@ -41,7 +41,15 @@ footer{text-align:center;color:#8490ad;font-size:10px;padding:24px 12px;letter-s
 <section class="card"><h2 data-fa="اتصال‌های فعال این سرور" data-en="Live sockets on this server">اتصال‌های فعال این سرور</h2><div class="value" id="live">—</div><div class="muted" data-fa="از سقف مجاز سرویس" data-en="Of the service session limit">از سقف مجاز سرویس</div></section>
 <section class="card"><h2 data-fa="زمان فعالیت فرایند" data-en="Process uptime">زمان فعالیت فرایند</h2><div class="value" id="uptime">—</div><div class="muted" data-fa="بر حسب ثانیه" data-en="In seconds">بر حسب ثانیه</div></section>
 </div><section class="card" style="margin-top:16px"><h2>تبلیغات خودکار | Automatic Ads</h2><p class="muted">گروه‌هایی را که RAHMAN-XMD در آن‌ها ادمین است ببین و تبلیغ را فقط برای گروه‌های مورد تأیید فعال کن. | Review groups and enable ads only for approved groups. ارسال هر ۲۰ دقیقه انجام می‌شود. | Ads are sent every 20 minutes.</p><div class="modes"><button class="btn" id="adsOn">فعال‌سازی سراسری | Enable</button><button class="btn" id="adsOff">توقف سراسری | Disable</button><button class="btn" id="refreshGroups">به‌روزرسانی گروه‌ها | Refresh</button></div><div class="status" id="adStatus">وضعیت تبلیغات دریافت نشده است. | Ad status not loaded.</div><div id="groupList" class="muted" style="margin-top:12px">در حال دریافت گروه‌ها… | Loading groups…</div></section>
-<footer>RAHMAN-XMD · فارسی | English</footer></main>
+<section class="card" style="margin-top:16px;text-align:center">
+<h2>درباره سازنده | About the Creator</h2>
+<div style="font-size:34px;margin:4px 0">🇦🇫</div>
+<p class="muted">RAHMAN-XMD با هدف ارائه یک دستیار هوشمند، سریع و کاربردی برای واتساپ ساخته شده است؛ همراهی برای مدیریت بهتر گروه‌ها، ابزارهای روزمره و تجربه‌ای ساده‌تر در واتساپ.</p>
+<p class="muted" lang="en" dir="ltr">RAHMAN-XMD is built to provide a smart, fast, and useful WhatsApp assistant for group management, everyday tools, and a simpler messaging experience.</p>
+<p><strong>👑 سازنده | Creator: RAIS RAHMAN</strong></p>
+<a class="btn" href="https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;margin-top:8px">📢 کانال رسمی RAHMAN-XMD | Official Channel</a>
+</section>
+<footer>🇦🇫 RAHMAN-XMD · ساخته‌شده توسط RAIS RAHMAN · فارسی | English</footer></main>
 <script>
 (()=>{const $=id=>document.getElementById(id);let lang='fa';function say(fa,en,cls=''){ $('notice').className='status '+cls;$('notice').textContent=lang==='fa'?fa:en;}function translate(){document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.querySelectorAll('[data-fa][data-en]').forEach(x=>x.textContent=x.dataset[lang]);$('lang').textContent=lang==='fa'?'English':'فارسی';}
 $('lang').onclick=()=>{lang=lang==='fa'?'en':'fa';translate();load();};
