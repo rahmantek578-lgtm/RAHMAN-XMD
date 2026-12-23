@@ -325,7 +325,7 @@ test('public menu contains the official channel reference in the text message', 
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /https:\\/\\/whatsapp\\.com\\/channel\\/0029VbDJAKEA89MgRfGBVb3m/);
+  assert.ok(h.sent[0].payload.text.includes('https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'));
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
 });
 
