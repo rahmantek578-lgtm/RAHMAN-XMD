@@ -386,7 +386,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     .replace(/^\.ادمین\s+کن(?=\s|$)/u, '.promote')
     .replace(/^\.عزل\s+ادمین(?=\s|$)/u, '.demote')
     .replace(/^\.خاموش\s+(.+)$/u, '.$1 off')
-    .replace(/^\.off\s+(.+)$/i, '.$1 off');
+    .replace(/^\.off\s+(.+)$/i, '.$1 off')
+    .replace(/^\.ضد\s+لینک(?=\s|$)/u, '.antilink');
   const parsed = normalizedCommandText.match(/^\.([^\s]+)(?:\s+([\s\S]*))?$/);
   if (!parsed) return true;
   const rawCommand = parsed[1];
