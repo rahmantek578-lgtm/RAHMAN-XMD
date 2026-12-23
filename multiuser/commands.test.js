@@ -121,6 +121,8 @@ test('owner receives the full command menu as text with the panel logo preview i
   assert.ok(h.sent[0].payload.text.includes('.ai <question>'));
   assert.ok(h.sent[0].payload.text.includes('.settings'));
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail), 'panel logo must be attached as the preview thumbnail');
+  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.displayText, '📢 مشاهده کانال | View Channel');
+  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.url, 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m');
   assert.equal(h.sent[0].payload.image, undefined);
 });
 
