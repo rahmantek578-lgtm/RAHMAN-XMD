@@ -21,8 +21,42 @@ const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
 ]);
 
 // Persian command aliases are disabled; English commands only.
-const PERSIAN_COMMAND_ALIASES = Object.freeze({});
-const PERSIAN_ARGUMENT_ALIASES = Object.freeze({});
+// Persian aliases are accepted only after the required dot prefix.
+const PERSIAN_COMMAND_ALIASES = Object.freeze({
+  'منو': 'menu', 'راهنما': 'help', 'م': 'menu',
+  'پینگ': 'ping', 'زنده': 'alive', 'فعالیت': 'uptime',
+  'مخزن': 'repo', 'اسکریپت': 'script', 'شناسه': 'jid',
+  'هوش': 'ai', 'هوش‌مصنوعی': 'ai', 'جی‌پی‌تی': 'gpt', 'جمینای': 'gemini',
+  'فونت': 'font', 'استیکر': 'sticker', 'عکس‌پروفایل': 'fullpp', 'حذف': 'delete',
+  'پخش': 'play', 'آهنگ': 'play', 'موسیقی': 'play', 'ویدیو': 'video',
+  'دانلود': 'download', 'یوتیوب': 'yt', 'تیک‌تاک': 'tiktok', 'اینستاگرام': 'instagram',
+  'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
+  'ضداستیکرخراب': 'antibadsticker', 'ضدویدیویخراب': 'antibadvideo',
+  'ضدتوهین': 'antiinsult', 'ضدربات': 'antibot', 'اجازه‌لینک': 'linkallow',
+  'کلمه‌ممنوع': 'badword', 'خوشامد': 'welcome', 'خداحافظی': 'goodbye',
+  'تنظیم‌خوشامد': 'setwelcome', 'تنظیم‌خداحافظی': 'setgoodbye',
+  'تنظیمات': 'settings', 'زبان': 'lang', 'حالت': 'mode', 'نام‌ربات': 'botname',
+  'آنلاین': 'setonline', 'تنظیم‌آنلاین': 'setonline', 'بیو': 'updatebio',
+  'حریم‌خصوصی‌گروه': 'groupsprivacy', 'حریم‌خصوصی': 'getprivacy',
+  'اطلاعیه‌کانال': 'channelpost', 'منوی‌کانال': 'channelmenu',
+  'تگ‌همه': 'tagall', 'تگ‌مخفی': 'hidetag', 'ارتقا': 'promote',
+  'ادمین‌کردن': 'promote', 'عزل': 'demote', 'اخراج': 'kick', 'افزودن': 'add',
+  'نام‌گروه': 'groupname', 'توضیحات‌گروه': 'groupdesc', 'مدیران': 'admins',
+  'سکوت': 'mute', 'رفع‌سکوت': 'unmute', 'لغولینک': 'revoke',
+  'ترک': 'leave', 'لینک‌گروه': 'linkgroup', 'اطلاعات‌گروه': 'groupinfo',
+  'هشدار': 'warn', 'هشدارها': 'warnings', 'پاک‌کردن‌هشدار': 'resetwarn'
+});
+const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
+  'روشن': 'on', 'فعال': 'on', 'فعال‌سازی': 'on',
+  'خاموش': 'off', 'غیرفعال': 'off', 'غیرفعال‌سازی': 'off',
+  'هشدار': 'warn', 'اخراج': 'kick', 'سختگیرانه': 'kick',
+  'عمومی': 'public', 'خصوصی': 'private',
+  'فارسی': 'fa', 'انگلیسی': 'en', 'دوزبانه': 'bilingual',
+  'افزودن': 'add', 'حذف': 'remove', 'برداشتن': 'remove',
+  'فهرست': 'list', 'لیست': 'list', 'پاکسازی': 'clear', 'پاک‌کردن': 'clear',
+  'همه': 'all', 'مخاطبین': 'contacts', 'مخاطبان': 'contacts',
+  'لیست‌سیاه': 'contact_blacklist'
+});
 const LINK_PATTERN = /(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/|t\.me\/|discord\.gg\/|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|edu|gov|io|co|me|info|biz|app|dev|xyz|site|online|store|pk|af|uk|us|de|ru|ir|in|tv|gg|ly|to)\b)/i;
 
 function getText(message) {
