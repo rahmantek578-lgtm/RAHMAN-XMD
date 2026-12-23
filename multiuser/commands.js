@@ -810,54 +810,28 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
     ].join('\n');
     const menuText = bilingualMenu;
-    // Render the complete menu together with the existing panel logo as one image.
-    // WhatsApp image captions have a strict length limit, so the full command list
-    // is drawn into the image itself instead of being sent as a separate text message.
+    // Send the complete menu as real WhatsApp text, with the panel logo as
+    // the rich-preview thumbnail in the same message (not text baked into an image).
     try {
       const menuLogo = await sharp(fs.readFileSync(path.join(__dirname, '..', 'gift', 'rahman-logo.webp')))
-        .resize({ width: 420, height: 420, fit: 'contain' })
-        .png()
-        .toBuffer();
-      const wrapMenuLine = (line, max = 76) => {
-        if (!line) return [''];
-        const words = line.split(/\s+/);
-        const output = [];
-        let current = '';
-        for (const word of words) {
-          const next = current ? current + ' ' + word : word;
-          if (Array.from(next).length > max && current) {
-            output.push(current);
-            current = word;
-          } else current = next;
-        }
-        if (current) output.push(current);
-        return output;
-      };
-      const menuLines = menuText.split('\n').flatMap(line => wrapMenuLine(line));
-      const lineHeight = 34;
-      const width = 1200;
-      const top = 470;
-      const height = top + menuLines.length * lineHeight + 90;
-      const escapeXml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-      const textSvg = Buffer.from(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '">' +
-        '<rect width="100%" height="100%" fill="#100b22"/>' +
-        '<text x="600" y="438" text-anchor="middle" fill="#d8b4fe" font-family="Arial, sans-serif" font-size="30" font-weight="bold">RAHMAN-XMD • BOT MENU</text>' +
-        menuLines.map((line, index) =>
-          '<text x="600" y="' + (top + index * lineHeight) + '" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" fill="#f8f5ff" font-family="Arial, sans-serif" font-size="23">' + escapeXml(line || ' ') + '</text>'
-        ).join('') +
-        '</svg>'
-      );
-      const menuImage = await sharp(textSvg)
-        .composite([{ input: menuLogo, left: Math.round((width - 420) / 2), top: 24 }])
-        .png()
+        .resize({ width: 320, height: 320, fit: 'contain' })
+        .jpeg({ quality: 82 })
         .toBuffer();
       await socket.sendMessage(jid, {
-        image: menuImage,
-        caption: '✦ RAHMAN-XMD ✦\nدستیار هوشمند واتساپ | Powerful WhatsApp Assistant\n👑 RAIS RAHMAN'
+        text: menuText,
+        contextInfo: {
+          externalAdReply: {
+            title: '✦ RAHMAN-XMD ✦',
+            body: 'دستیار هوشمند واتساپ | Powerful WhatsApp Assistant',
+            mediaType: 1,
+            renderLargerThumbnail: true,
+            thumbnail: menuLogo,
+            sourceUrl: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+          }
+        }
       });
     } catch (error) {
-      console.error('Combined menu image could not be created:', error.message);
+      console.error('Menu text with logo preview could not be sent:', error.message);
       await sendText(socket, jid, menuText, menuText, language);
     }
     return true;
