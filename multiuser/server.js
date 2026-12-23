@@ -379,9 +379,17 @@ app.post('/api/pair', rateLimit, async (req, res) => {
     // A database status can survive a process restart even when its WhatsApp
     // socket was not restored. Only a live in-memory socket should block a
     // second pairing request for this browser/account.
-    if (existing && existing.status === 'connected' && liveSocket) {
-      console.warn('Pairing blocked: this browser already has a live WhatsApp session.');
-      return res.status(409).json({ message: 'This browser already has an active WhatsApp account. Disconnect it here before connecting another.' });
+    if (existing && existing.status === 'connected' && liveSocket && existing.phone !== phone) {
+      console.warn('Pairing blocked: this browser has a live WhatsApp session for a different number.');
+      return res.status(409).json({ message: 'This browser already has a different active WhatsApp account. Disconnect it here before changing numbers.' });
+    }
+    // If the user removed this exact number from WhatsApp Linked Devices,
+    // allow a deliberate re-pair of that same number. Stop its stale local
+    // socket and retry timer before replacing its saved credentials below.
+    if (existing && existing.status === 'connected' && liveSocket && existing.phone === phone) {
+      console.warn('Replacing the existing local session for a same-number re-pair request.');
+      await stopSocket(req.owner.id, false);
+      await store.updateUser(req.owner.id, { status: 'disconnected' });
     }
     if (existing && existing.status === 'connected' && !liveSocket) {
       console.warn('Recovering stale connected status for a browser with no live socket.');
