@@ -118,8 +118,8 @@ test('owner receives the full command menu as text with the panel logo preview i
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
   assert.equal(typeof h.sent[0].payload.text, 'string');
-  assert.match(h.sent[0].payload.text, /\\.ai <question>/);
-  assert.match(h.sent[0].payload.text, /\\.settings/);
+  assert.ok(h.sent[0].payload.text.includes('.ai <question>'));
+  assert.ok(h.sent[0].payload.text.includes('.settings'));
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail), 'panel logo must be attached as the preview thumbnail');
   assert.equal(h.sent[0].payload.image, undefined);
 });
