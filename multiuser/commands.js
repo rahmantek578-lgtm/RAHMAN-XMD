@@ -44,7 +44,12 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'نام‌گروه': 'groupname', 'توضیحات‌گروه': 'groupdesc', 'مدیران': 'admins',
   'سکوت': 'mute', 'رفع‌سکوت': 'unmute', 'لغولینک': 'revoke',
   'ترک': 'leave', 'لینک‌گروه': 'linkgroup', 'اطلاعات‌گروه': 'groupinfo',
-  'هشدار': 'warn', 'هشدارها': 'warnings', 'پاک‌کردن‌هشدار': 'resetwarn'
+  'هشدار': 'warn', 'هشدارها': 'warnings', 'پاک‌کردن‌هشدار': 'resetwarn',
+  'منشن': 'tagall', 'منشن‌همه': 'tagall', 'باز': 'unmute',
+  'بازکردن‌گروه': 'unmute', 'رفع‌صمت': 'unmute', 'رفع‌الكتم': 'unmute',
+  'ادمین‌سازی': 'promote', 'مدیرکردن': 'promote', 'ترفیع': 'promote', 'ترقية': 'promote',
+  'عزل‌ادمین': 'demote', 'حذف‌مدیر': 'demote', 'تنزیل': 'demote', 'عزل‌المشرف': 'demote',
+  'منشن‌الجميع': 'tagall', 'ټول‌منشن': 'tagall', 'سب‌کو‌مینشن': 'tagall'
 });
 const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
   'روشن': 'on', 'فعال': 'on', 'فعال‌سازی': 'on',
@@ -273,8 +278,9 @@ function validCommandInvocation(command, args, message) {
   const mentions = getMentions(message);
   if (command === 'sticker') return args.length === 0;
   if (['promote', 'demote'].includes(command)) {
-    // WhatsApp @mentions appear both in message text and contextInfo.
-    return mentions.length > 0 && args.every(arg => /^@?[0-9A-Za-z._+-]+$/.test(arg));
+    // Either a WhatsApp @mention or a quoted participant is a valid target.
+    return (mentions.length > 0 || Boolean(getQuotedParticipant(message))) &&
+      args.every(arg => /^@?[0-9A-Za-z._+-]+$/.test(arg));
   }
   if (command === 'kick') return (args.length === 0 && Boolean(getQuotedParticipant(message))) || (mentions.length === 1 && args.length >= 1 && args.every(arg => /^@?[0-9A-Za-z._+-]+$/.test(arg)));
   if (NO_ARGUMENT_COMMANDS.has(command)) {
@@ -372,7 +378,15 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   // Commands must start at the beginning of the message. Malformed dot-prefixed
   // messages are consumed silently and never trigger a reply.
   // Accept both compact and spaced Persian spelling of the anti-link command.
-  const normalizedCommandText = text.replace(/^\.ضد\s+لینک(?=\s|$)/u, '.ضدلینک');
+  const normalizedCommandText = text
+    .replace(/^\.ضد\s+لینک(?=\s|$)/u, '.ضدلینک')
+    .replace(/^\.رفع\s+سکوت(?=\s|$)/u, '.unmute')
+    .replace(/^\.تگ\s+همه(?=\s|$)/u, '.tagall')
+    .replace(/^\.منشن\s+همه(?=\s|$)/u, '.tagall')
+    .replace(/^\.ادمین\s+کن(?=\s|$)/u, '.promote')
+    .replace(/^\.عزل\s+ادمین(?=\s|$)/u, '.demote')
+    .replace(/^\.خاموش\s+(.+)$/u, '.$1 off')
+    .replace(/^\.off\s+(.+)$/i, '.$1 off');
   const parsed = normalizedCommandText.match(/^\.([^\s]+)(?:\s+([\s\S]*))?$/);
   if (!parsed) return true;
   const rawCommand = parsed[1];
@@ -405,6 +419,19 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   if (command === 'song' || command === 'audio') command = 'play';
   if (command === 'online') command = 'setonline';
   if (command === 'bio') command = 'updatebio';
+  if (command === 'um' || command === 'open') command = 'unmute';
+  if (command === 'all' || command === 'mentionall') command = 'tagall';
+  if (command === 'off') {
+    const feature = (args.shift() || '').toLowerCase();
+    const featureAliases = {
+      antilink: 'antilink', antispam: 'antispam', antisticker: 'antisticker',
+      antibot: 'antibot', antiinsult: 'antiinsult', welcome: 'welcome', goodbye: 'goodbye',
+      'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
+      'ضدربات': 'antibot', 'ضدتوهین': 'antiinsult', 'خوشامد': 'welcome', 'خداحافظی': 'goodbye'
+    };
+    command = featureAliases[feature] || feature;
+    args.splice(0, args.length, 'off');
+  }
   // Only registered commands with their documented argument shape reach handlers.
   const registeredCommands = new Set([
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
@@ -939,7 +966,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, '❌ ابتدا ربات را مدیر گروه کنید.', '❌ Make the bot a group admin first.', language);
       return true;
     }
-    let targets = command === 'kick'
+    let targets = ['kick', 'promote', 'demote'].includes(command)
       ? [getQuotedParticipant(message) || getMentions(message)[0]].filter(Boolean)
       : getMentions(message);
     if (!targets.length && command === 'add') {
@@ -950,14 +977,22 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, 'روی پیام عضو ریپلای کنید و .k را بفرستید. برای افزودن، شماره با کد کشور را بنویسید.', 'Reply to a member\'s message and send .k. For add, provide a phone number with country code.', language);
       return true;
     }
-    if (command === 'kick') {
+    if (['promote', 'demote', 'kick'].includes(command)) {
       const target = targets[0];
-      if (isAdmin(metadata, target)) {
+      if (command === 'kick' && isAdmin(metadata, target)) {
         await sendText(socket, jid, '❌ این دستور فقط برای اخراج اعضای عادی است؛ ادمین‌های گروه قابل اخراج نیستند.', '❌ This command only removes regular members. Group admins cannot be removed with .k.', language);
         return true;
       }
+      if (command === 'promote' && isAdmin(metadata, target)) {
+        await sendText(socket, jid, 'ℹ️ این عضو از قبل مدیر است.', 'ℹ️ This member is already an admin.', language);
+        return true;
+      }
+      if (command === 'demote' && !isAdmin(metadata, target)) {
+        await sendText(socket, jid, 'ℹ️ این عضو مدیر گروه نیست.', 'ℹ️ This member is not a group admin.', language);
+        return true;
+      }
       const exists = (metadata.participants || []).some(participant =>
-        [...jidAliases(participant)].includes(normalizeJid(target))
+        [...jidAliases(participant)].some(alias => jidAliases(target).has(alias))
       );
       if (!exists) {
         await sendText(socket, jid, '❌ عضو موردنظر در این گروه پیدا نشد.', '❌ The replied member was not found in this group.', language);
@@ -1013,8 +1048,16 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       return true;
     }
     if (command === 'mute' || command === 'unmute') {
-      await socket.groupSettingUpdate(jid, command === 'mute' ? 'announcement' : 'not_announcement');
-      await sendText(socket, jid, command === 'mute' ? '🔇 گروه فقط برای مدیران باز شد.' : '🔊 همه اعضا می‌توانند پیام بفرستند.', command === 'mute' ? '🔇 Only admins can send messages now.' : '🔊 All members can send messages now.', language);
+      try {
+        await socket.groupSettingUpdate(jid, command === 'mute' ? 'announcement' : 'not_announcement');
+        await sendText(socket, jid,
+          command === 'mute' ? '🔇 ارسال پیام فقط برای مدیران فعال شد.' : '🔊 سکوت گروه برداشته شد؛ همه اعضا می‌توانند پیام بفرستند.',
+          command === 'mute' ? '🔇 Only admins can send messages now.' : '🔊 Group mute lifted; all members can send messages.',
+          language);
+      } catch (error) {
+        console.error('Group mute/unmute failed:', error.message);
+        await sendText(socket, jid, '❌ تغییر سکوت گروه انجام نشد. دسترسی مدیر ربات و وضعیت گروه را بررسی کنید.', '❌ Could not change group mute settings. Check the bot admin role and group state.', language);
+      }
     } else {
       await socket.groupRevokeInvite(jid);
       await sendText(socket, jid, '✅ لینک دعوت قبلی باطل شد.', '✅ The previous invite link was revoked.', language);
