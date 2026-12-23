@@ -371,7 +371,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   if ((!isGroup && !isPrivate) || !text.startsWith(PREFIX)) return false;
   // Commands must start at the beginning of the message. Malformed dot-prefixed
   // messages are consumed silently and never trigger a reply.
-  const parsed = text.match(/^\.([^\s]+)(?:\s+([\s\S]*))?$/);
+  // Accept both compact and spaced Persian spelling of the anti-link command.
+  const normalizedCommandText = text.replace(/^\.ضد\s+لینک(?=\s|$)/u, '.ضدلینک');
+  const parsed = normalizedCommandText.match(/^\.([^\s]+)(?:\s+([\s\S]*))?$/);
   if (!parsed) return true;
   const rawCommand = parsed[1];
   const args = (parsed[2] || '').trim() ? parsed[2].trim().split(/\s+/) : [];
