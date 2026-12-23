@@ -115,8 +115,10 @@ test('reads ephemeral wrapped message text', () => {
 test('owner receives a regular menu message with the official channel link', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu');
-  assert.equal(h.sent.length, 1);
+  assert.equal(h.sent.length, 2);
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.ok(h.sent[1].payload.image, 'menu should send the existing panel logo as an image');
+  assert.match(h.sent[1].payload.caption, /RAHMAN-XMD/);
   assert.match(h.sent[0].payload.text, /1\. هوش مصنوعی \| AI/);
   assert.match(h.sent[0].payload.text, /\.play/);
   assert.match(h.sent[0].payload.text, /\.tiktok URL/);
@@ -133,8 +135,9 @@ test('owner receives a regular menu message with the official channel link', asy
 test('short .m command opens the same menu as .menu', async () => {
   const h = makeHarness();
   await emitMessage(h, '.m');
-  assert.equal(h.sent.length, 1);
+  assert.equal(h.sent.length, 2);
   assert.match(h.sent[0].payload.text, /مشاهده کانال/);
+  assert.ok(h.sent[1].payload.image, 'short menu alias should also send the panel logo');
   assert.equal(h.sent[0].payload.forward, undefined);
 });
 
@@ -319,8 +322,9 @@ test('group revoke resets the invite link', async () => {
 test('any user can request the menu with the official channel link in public mode', async () => {
   const h = makeHarness('public');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
-  assert.equal(h.sent.length, 1);
+  assert.equal(h.sent.length, 2);
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.ok(h.sent[1].payload.image, 'public menu should include the panel logo');
   assert.match(h.sent[0].payload.text, /مشاهده کانال/);
   assert.match(h.sent[0].payload.text, /0029VbDJAKEA89MgRfGBVb3m/);
   assert.equal(h.sent[0].payload.forward, undefined);
@@ -405,8 +409,9 @@ test('private mode does not give group admins public user commands', async () =>
 test('public mode allows regular users to use public commands', async () => {
   const h = makeHarness('public');
   await emitMemberCommand(h, '.menu', '15550000001@s.whatsapp.net');
-  assert.equal(h.sent.length, 1);
+  assert.equal(h.sent.length, 2);
   assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
+  assert.ok(h.sent[1].payload.image, 'public group menu should include the panel logo');
 });
 
 
