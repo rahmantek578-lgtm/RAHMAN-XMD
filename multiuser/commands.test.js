@@ -688,3 +688,29 @@ test('anti-insult still detects a complete blocked word in a long message', asyn
   assert.equal(h.sent[0].payload.delete.remoteJid, '12345@g.us');
   assert.match(h.sent[1].payload.text, /هشدار ضد دشنام/);
 });
+
+test('Persian aliases work with the required dot prefix across bot and group commands', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.پینگ');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /ربات فعال است/);
+
+  h.sent.length = 0;
+  await emitMessage(h, '.ضدلینک حالت هشدار', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antilink, true);
+  assert.equal(h.getGroupSettings().antiLinkMode, 'warn');
+
+  await emitMessage(h, '.ضداسپم روشن', true, '12345@g.us');
+  assert.equal(h.getGroupSettings().antispam, true);
+
+  await emitMessage(h, '.حالت خصوصی');
+  assert.equal(h.getMode(), 'private');
+});
+
+test('Persian command words without the dot prefix are ordinary text', async () => {
+  const h = makeHarness();
+  await emitMessage(h, 'پینگ');
+  await emitMessage(h, 'ضدلینک روشن', true, '12345@g.us');
+  assert.equal(h.sent.length, 0);
+  assert.equal(h.getGroupSettings().antilink, false);
+});
