@@ -765,3 +765,13 @@ test('short off commands disable group protections', async () => {
   await emitMessage(h, '.خاموش ضد لینک', true, '12345@g.us');
   assert.equal(h.getGroupSettings().antilink, false);
 });
+
+
+test('dice command returns a bilingual six-sided result', async () => {
+  const h = makeHarness();
+  await emitMessage(h, '.تاس');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /تاس RAHMAN-XMD/);
+  assert.match(h.sent[0].payload.text, /RAHMAN-XMD dice/);
+  assert.match(h.sent[0].payload.text, /[1-6]/);
+});
