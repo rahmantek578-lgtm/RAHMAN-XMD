@@ -54,17 +54,37 @@ function parseCookies(header) {
   }
   return out;
 }
-function setOwnerCookie(res, token) {
-  const parts = [COOKIE_NAME + '=' + encodeURIComponent(token), 'Path=/', 'HttpOnly', 'SameSite=Strict', 'Max-Age=' + Math.floor(COOKIE_AGE / 1000)];
+function setOwnerCookie(res, token, cookieName = COOKIE_NAME) {
+  const parts = [cookieName + '=' + encodeURIComponent(token), 'Path=/', 'HttpOnly', 'SameSite=Strict', 'Max-Age=' + Math.floor(COOKIE_AGE / 1000)];
   if (process.env.COOKIE_SECURE !== 'false') parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 async function ownerSession(req, res, next) {
   try {
-    let token = parseCookies(req.headers.cookie)[COOKIE_NAME];
+    // A browser may manage several WhatsApp accounts. Give every validated
+    // phone number its own opaque cookie and database user ID instead of
+    // letting a new pairing replace the browser's previous account.
+    const requestedPhone = String(
+      (req.body && req.body.phone) || req.get('x-rahman-phone') || req.query.phone || ''
+    ).replace(/\D/g, '');
+    const accountCookie = /^\d{8,15}$/.test(requestedPhone)
+      ? COOKIE_NAME + '_' + sha(requestedPhone).slice(0, 16)
+      : COOKIE_NAME;
+    const cookies = parseCookies(req.headers.cookie);
+    let token = cookies[accountCookie];
+
+    // Migrate an existing single-account browser cookie without disconnecting
+    // the account that was already paired before this update.
+    if (!token && accountCookie !== COOKIE_NAME && cookies[COOKIE_NAME] && /^[a-f0-9]{64}$/.test(cookies[COOKIE_NAME])) {
+      const legacyUser = await store.findOrCreateUser(sha(cookies[COOKIE_NAME]), crypto.randomUUID());
+      if (String(legacyUser.phone || '') === requestedPhone) {
+        token = cookies[COOKIE_NAME];
+        setOwnerCookie(res, token, accountCookie);
+      }
+    }
     if (!token || !/^[a-f0-9]{64}$/.test(token)) {
       token = crypto.randomBytes(32).toString('hex');
-      setOwnerCookie(res, token);
+      setOwnerCookie(res, token, accountCookie);
     }
     req.owner = await store.findOrCreateUser(sha(token), crypto.randomUUID());
     next();
