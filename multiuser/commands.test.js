@@ -115,6 +115,7 @@ test('reads ephemeral wrapped message text', () => {
 test('owner receives the full command menu and panel logo together in one image', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu');
+  await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
   assert.ok(Buffer.isBuffer(h.sent[0].payload.image), 'menu and panel logo must be one image');
   assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
@@ -124,6 +125,7 @@ test('owner receives the full command menu and panel logo together in one image'
 test('short .m command sends the combined menu image once', async () => {
   const h = makeHarness();
   await emitMessage(h, '.m');
+  await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
   assert.ok(Buffer.isBuffer(h.sent[0].payload.image));
   assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
@@ -310,6 +312,7 @@ test('group revoke resets the invite link', async () => {
 test('any user can request the combined menu image in public mode', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
+  await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
   assert.ok(Buffer.isBuffer(h.sent[0].payload.image));
   assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
@@ -405,6 +408,7 @@ test('private mode does not give group admins public user commands', async () =>
 test('public mode allows regular users to use public commands', async () => {
   const h = makeHarness('public');
   await emitMemberCommand(h, '.menu', '15550000001@s.whatsapp.net');
+  await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
   assert.ok(Buffer.isBuffer(h.sent[0].payload.image), 'public group menu must be one combined image');
 });
