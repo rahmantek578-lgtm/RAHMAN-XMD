@@ -820,7 +820,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         .toBuffer();
       const wrapMenuLine = (line, max = 76) => {
         if (!line) return [''];
-        const words = line.split(/\\s+/);
+        const words = line.split(/\s+/);
         const output = [];
         let current = '';
         for (const word of words) {
@@ -833,7 +833,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         if (current) output.push(current);
         return output;
       };
-      const menuLines = menuText.split('\\n').flatMap(line => wrapMenuLine(line));
+      const menuLines = menuText.split('\n').flatMap(line => wrapMenuLine(line));
       const lineHeight = 34;
       const width = 1200;
       const top = 470;
@@ -854,7 +854,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         .toBuffer();
       await socket.sendMessage(jid, {
         image: menuImage,
-        caption: '✦ RAHMAN-XMD ✦\\nدستیار هوشمند واتساپ | Powerful WhatsApp Assistant\\n👑 RAIS RAHMAN'
+        caption: '✦ RAHMAN-XMD ✦\nدستیار هوشمند واتساپ | Powerful WhatsApp Assistant\n👑 RAIS RAHMAN'
       });
     } catch (error) {
       console.error('Combined menu image could not be created:', error.message);
