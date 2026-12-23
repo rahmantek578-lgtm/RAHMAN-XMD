@@ -428,6 +428,7 @@ test('group kick accepts a mentioned member and removes them', async () => {
 
 test('group demote accepts a mentioned member and removes admin role', async () => {
   const h = makeHarness();
+  h.socket.groupMetadata = async () => ({ subject: 'Test Group', participants: [ { id: '15550000000@s.whatsapp.net', admin: 'admin' }, { id: '15550000001@s.whatsapp.net', admin: 'admin' } ] });
   h.socket.ev.emit('messages.upsert', { type: 'notify', messages: [{
     key: { remoteJid: '12345@g.us', participant: '15550000000@s.whatsapp.net', fromMe: true },
     message: { extendedTextMessage: { text: '.demote @15550000001', contextInfo: { mentionedJid: ['15550000001@s.whatsapp.net'] } } }
