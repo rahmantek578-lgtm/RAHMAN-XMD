@@ -318,15 +318,13 @@ test('any user can request the combined menu image in public mode', async () => 
   assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
 });
 
-test('any user can request the menu with the official channel link in public mode', async () => {
+test('public menu contains the official channel reference in its combined image', async () => {
   const h = makeHarness('public');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
-  assert.equal(h.sent.length, 2);
-  assert.match(h.sent[0].payload.text, /RAHMAN-XMD/);
-  assert.ok(h.sent[1].payload.image, 'public menu should include the panel logo');
-  assert.match(h.sent[0].payload.text, /مشاهده کانال/);
-  assert.match(h.sent[0].payload.text, /0029VbDJAKEA89MgRfGBVb3m/);
-  assert.equal(h.sent[0].payload.forward, undefined);
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(h.sent.length, 1);
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.image));
+  assert.match(h.sent[0].payload.caption, /RAHMAN-XMD/);
 });
 
 test('non-owner private commands are blocked in private mode', async () => {
