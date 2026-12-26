@@ -36,7 +36,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'پینگ': 'ping', 'زنده': 'alive', 'فعالیت': 'uptime',
   'مخزن': 'repo', 'اسکریپت': 'script', 'شناسه': 'jid',
   'هوش': 'ai', 'هوش‌مصنوعی': 'ai', 'جی‌پی‌تی': 'gpt', 'جمینای': 'gemini',
-  'فونت': 'font', 'استیکر': 'sticker', 'عکس‌پروفایل': 'fullpp', 'حذف': 'delete',
+  'فونت': 'font', 'استیکر': 'sticker', 'عکس‌پروفایل': 'fullpp', 'حذف': 'delete', 'حذف‌پس‌زمینه': 'removebg',
   'پخش': 'play', 'آهنگ': 'play', 'موسیقی': 'play', 'صوت': 'play', 'ویدیو': 'video', 'کلیپ': 'video', 'عکس': 'image', 'تصویر': 'image', 'عکس‌یابی': 'image',
   'دانلود': 'download', 'یوتیوب': 'yt', 'تیک‌تاک': 'tiktok', 'اینستاگرام': 'instagram',
   'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
@@ -296,7 +296,7 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
 
 
 const NO_ARGUMENT_COMMANDS = new Set([
-  'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
+  'channelmenu', 'getprivacy', 'fullpp', 'delete', 'removebg', 'menu', 'help',
   'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings',
   'promote', 'demote', 'kick'
@@ -501,7 +501,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   const registeredCommands = new Set([
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
-    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
+    'font', 'removebg', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
@@ -863,6 +863,86 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     }
     return true;
   }
+  if (command === 'removebg') {
+    const apiKey = String(process.env.REMOVE_BG_API_KEY || '').trim();
+    if (!apiKey) {
+      await sendText(socket, jid,
+        '❌ کلید REMOVE_BG_API_KEY در تنظیمات سرور ثبت نشده است.',
+        '❌ REMOVE_BG_API_KEY is not configured on the server.', language);
+      return true;
+    }
+    try {
+      let mediaMessage = null;
+      const directBody = getUnwrappedMessageBody(message) || {};
+      if (directBody.imageMessage) {
+        mediaMessage = message;
+      } else {
+        const context = getMessageContextInfo(message);
+        const quoted = context && context.quotedMessage;
+        if (quoted && quoted.imageMessage) {
+          mediaMessage = {
+            key: {
+              remoteJid: jid,
+              id: context.stanzaId || 'quoted-image',
+              fromMe: false,
+              ...(context.participant ? { participant: context.participant } : {})
+            },
+            message: quoted
+          };
+        }
+      }
+      if (!mediaMessage) {
+        await sendText(socket, jid,
+          'برای حذف پس‌زمینه، روی عکس ریپلای کنید و .removebg بفرستید.',
+          'Reply to an image and send .removebg to remove its background.', language);
+        return true;
+      }
+      const mediaBody = getUnwrappedMessageBody(mediaMessage);
+      const image = mediaBody && mediaBody.imageMessage;
+      if (!image || !String(image.mimetype || '').toLowerCase().startsWith('image/')) {
+        await sendText(socket, jid, '❌ فایل انتخاب‌شده عکس معتبر نیست.', '❌ The selected media is not a valid image.', language);
+        return true;
+      }
+      if (Number(image.fileLength || 0) > 12 * 1024 * 1024) {
+        await sendText(socket, jid, '❌ حجم عکس باید کمتر از ۱۲ مگابایت باشد.', '❌ The image must be smaller than 12 MB.', language);
+        return true;
+      }
+      const input = await downloadMediaMessage(
+        mediaMessage,
+        'buffer',
+        {},
+        { logger: require('pino')({ level: 'silent' }), reuploadRequest: socket.updateMediaMessage }
+      );
+      if (!Buffer.isBuffer(input) || input.length === 0 || input.length > 12 * 1024 * 1024) {
+        throw new Error('Image download was empty or exceeded the size limit.');
+      }
+      const form = new FormData();
+      form.append('image_file', new Blob([input], { type: image.mimetype || 'image/jpeg' }), 'rahman-xmd-image');
+      form.append('size', 'auto');
+      const response = await fetch('https://api.remove.bg/v1.0/removebg', {
+        method: 'POST',
+        headers: { 'X-Api-Key': apiKey },
+        body: form,
+        signal: AbortSignal.timeout(60000)
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => '');
+        throw new Error('remove.bg request failed (' + response.status + '): ' + detail.slice(0, 300));
+      }
+      const output = Buffer.from(await response.arrayBuffer());
+      if (!output.length || output.length > 20 * 1024 * 1024) throw new Error('Background removal returned an invalid or oversized image.');
+      await socket.sendMessage(jid, {
+        image: output,
+        caption: '✅ پس‌زمینه عکس حذف شد | Background removed by RAHMAN-XMD.'
+      });
+    } catch (error) {
+      console.error('Background removal failed:', error.message);
+      await sendText(socket, jid,
+        '❌ حذف پس‌زمینه انجام نشد. اعتبار کلید سرویس و دسترسی سرور را بررسی کنید.',
+        '❌ Background removal failed. Check the API key quota and server connectivity.', language);
+    }
+    return true;
+  }
   if (command === 'fullpp') {
     const target = getMentions(message)[0] || sender;
     try {
@@ -916,6 +996,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '│ .gemini <question> | هوش مصنوعی Gemini',
       '│ .font <text> | تبدیل فونت',
       '│ .sticker (reply to image) | ساخت استیکر از عکس',
+      '│ .removebg (reply to image) | حذف پس‌زمینه عکس',
       '│ .fullpp | عکس پروفایل',
       '│ .delete (reply) | حذف پیام',
       '│ .play <song name or URL> | جست‌وجو و دریافت صوت',
