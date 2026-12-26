@@ -37,7 +37,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'مخزن': 'repo', 'اسکریپت': 'script', 'شناسه': 'jid',
   'هوش': 'ai', 'هوش‌مصنوعی': 'ai', 'جی‌پی‌تی': 'gpt', 'جمینای': 'gemini',
   'فونت': 'font', 'استیکر': 'sticker', 'عکس‌پروفایل': 'fullpp', 'حذف': 'delete',
-  'پخش': 'play', 'آهنگ': 'play', 'موسیقی': 'play', 'ویدیو': 'video',
+  'پخش': 'play', 'آهنگ': 'play', 'موسیقی': 'play', 'صوت': 'play', 'ویدیو': 'video', 'کلیپ': 'video', 'عکس': 'image', 'تصویر': 'image', 'عکس‌یابی': 'image',
   'دانلود': 'download', 'یوتیوب': 'yt', 'تیک‌تاک': 'tiktok', 'اینستاگرام': 'instagram',
   'ضدلینک': 'antilink', 'ضداسپم': 'antispam', 'ضداستیکر': 'antisticker',
   'ضداستیکرخراب': 'antibadsticker', 'ضدویدیویخراب': 'antibadvideo',
@@ -328,6 +328,7 @@ function validCommandInvocation(command, args, message) {
     return args.length >= 1 && value.length <= 2048 &&
       (/^https:\/\//i.test(value) ? args.length === 1 : Boolean(normalizeSearchQuery(value)));
   }
+  if (command === 'image') return args.length >= 1 && value.length <= 180 && Boolean(normalizeSearchQuery(value));
   if (['video', 'download', 'yt', 'youtube', 'tiktok', 'instagram', 'ig'].includes(command)) {
     return args.length === 1 && value.length <= 2048 && /^https:\/\//i.test(value);
   }
@@ -364,7 +365,9 @@ function buildChannelMenuText() {
     '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
     '【 AI & TOOLS | هوش مصنوعی و ابزارها 】',
     '.ai text | .gpt text | .gemini text | .font text',
-    '.play song name or URL (audio) | .video URL | .download URL',
+    '.play open-licensed audio title | .آهنگ نام آهنگ',
+    '.image / .عکس موضوع | .video URL | .ویدیو لینک',
+    '.download URL',
     '.yt URL | .tiktok URL | .instagram URL',
     '.fullpp | .delete (reply)',
     '.play song name or URL | .video URL | .download URL',
@@ -396,6 +399,29 @@ function buildChannelMenuText() {
     '📢 Official channel | کانال رسمی:',
     'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
   ].join('\n');
+}
+
+async function searchCommonsMedia(query, kind) {
+  const normalized = normalizeSearchQuery(query);
+  if (!normalized || !['image', 'audio', 'video'].includes(kind)) throw new Error('INVALID_MEDIA_SEARCH');
+  const mimeFilter = kind === 'image' ? 'filemime:bitmap' : 'filemime:' + kind;
+  const endpoint = new URL('https://commons.wikimedia.org/w/api.php');
+  endpoint.search = new URLSearchParams({
+    action: 'query', format: 'json', generator: 'search', gsrnamespace: '6',
+    gsrsearch: mimeFilter + ' ' + normalized, gsrlimit: '1',
+    prop: 'imageinfo', iiprop: 'url|mime|extmetadata', ...(kind === 'image' ? { iiurlwidth: '1280' } : {})
+  }).toString();
+  const response = await fetch(endpoint, { headers: { 'user-agent': 'RAHMAN-XMD/7.0 media-search' }, signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error('COMMONS_SEARCH_FAILED');
+  const data = await response.json();
+  const page = Object.values(data.query && data.query.pages || {})[0];
+  const info = page && page.imageinfo && page.imageinfo[0];
+  if (!info || !info.url) throw new Error('COMMONS_NO_RESULT');
+  const meta = info.extmetadata || {};
+  const plain = item => String(item && item.value || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const license = plain(meta.LicenseShortName) || 'See source page';
+  const artist = plain(meta.Artist) || 'Wikimedia Commons contributor';
+  return { url: kind === 'image' ? (info.thumburl || info.url) : info.url, mime: info.mime || '', title: page.title || 'Wikimedia Commons media', license, artist, source: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(String(page.title || '').replace(/ /g, '_')) };
 }
 
 async function handleCommand(socket, message, settings, saveSettings, store, ownerId, isOwner) {
@@ -593,6 +619,34 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, '❌ این قابلیت در اتصال فعلی واتساپ پشتیبانی نشد. جزئیات در گزارش سرور ثبت شد.', '❌ This feature is not supported by the current WhatsApp connection. Details were logged on the server.', language);
       return true;
     }
+  }
+  if (command === 'image' || (command === 'play' && !/^https:\/\//i.test(args.join(' ').trim())) ||
+      (command === 'video' && !/^https:\/\//i.test(args.join(' ').trim()))) {
+    const query = args.join(' ').trim();
+    const kind = command === 'image' ? 'image' : command === 'play' ? 'audio' : 'video';
+    await sendText(socket, jid, '🔎 در حال جست‌وجوی رسانهٔ آزاد در ویکی‌مدیا کامنز...', '🔎 Searching open-licensed media on Wikimedia Commons...', language);
+    try {
+      const media = await searchCommonsMedia(query, kind);
+      const attribution = '📚 ' + media.title + '\n👤 ' + media.artist + '\n📜 ' + media.license + '\n🔗 ' + media.source;
+      if (kind === 'image') {
+        await socket.sendMessage(jid, { image: { url: media.url }, caption: '🖼️ RAHMAN-XMD | عکس\n' + attribution });
+      } else if (kind === 'audio') {
+        await socket.sendMessage(jid, { audio: { url: media.url }, mimetype: media.mime || 'audio/ogg', ptt: false });
+        await sendText(socket, jid, '🎵 منبع و مجوز فایل:\n' + attribution, '🎵 Source and license:\n' + attribution, language);
+      } else {
+        await socket.sendMessage(jid, { video: { url: media.url }, mimetype: media.mime || 'video/mp4', caption: '🎬 RAHMAN-XMD | ویدیو\n' + attribution });
+      }
+    } catch (error) {
+      console.error('Commons media search failed:', kind, error.message);
+      const fa = error.message === 'COMMONS_NO_RESULT'
+        ? '❌ رسانهٔ آزاد مناسبی پیدا نشد. عنوان دیگری بنویسید یا لینک مستقیمِ مجاز بفرستید.'
+        : '❌ جست‌وجوی رسانه فعلاً ناموفق شد؛ کمی بعد دوباره تلاش کنید.';
+      const en = error.message === 'COMMONS_NO_RESULT'
+        ? '❌ No suitable open-licensed media was found. Try another title or send a permitted direct link.'
+        : '❌ Media search is temporarily unavailable. Please try again later.';
+      await sendText(socket, jid, fa, en, language);
+    }
+    return true;
   }
   if (['play', 'video', 'download', 'yt', 'tiktok', 'instagram'].includes(command)) {
     const mediaInput = args.join(' ').trim();
