@@ -329,7 +329,8 @@ function validCommandInvocation(command, args, message) {
       (/^https:\/\//i.test(value) ? args.length === 1 : Boolean(normalizeSearchQuery(value)));
   }
   if (command === 'image') return args.length >= 1 && value.length <= 180 && Boolean(normalizeSearchQuery(value));
-  if (['video', 'download', 'yt', 'youtube', 'tiktok', 'instagram', 'ig'].includes(command)) {
+  if (command === 'video') return value.length <= 2048 && (args.length === 1 && /^https:\/\//i.test(value) || value.length <= 180 && Boolean(normalizeSearchQuery(value)));
+  if (['download', 'yt', 'youtube', 'tiktok', 'instagram', 'ig'].includes(command)) {
     return args.length === 1 && value.length <= 2048 && /^https:\/\//i.test(value);
   }
   if (command === 'font') return value.length > 0 && value.length <= 300;
