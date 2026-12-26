@@ -101,10 +101,10 @@ test('download commands reject unsupported domains with a clear bilingual reply'
 });
 
 
-test('play accepts a song title while other download commands still require public URLs', () => {
+test('play and video accept search titles while platform download commands require public URLs', () => {
   assert.equal(validCommandInvocation('play', ['Believer', 'Imagine', 'Dragons'], { message: { conversation: '.play Believer Imagine Dragons' } }), true);
   assert.equal(validCommandInvocation('play', ['https://www.youtube.com/watch?v=abc123'], { message: { conversation: '.play https://www.youtube.com/watch?v=abc123' } }), true);
-  assert.equal(validCommandInvocation('video', ['Believer'], { message: { conversation: '.video Believer' } }), false);
+  assert.equal(validCommandInvocation('video', ['Believer'], { message: { conversation: '.video Believer' } }), true);
   assert.equal(validCommandInvocation('yt', ['Believer'], { message: { conversation: '.yt Believer' } }), false);
 });
 
