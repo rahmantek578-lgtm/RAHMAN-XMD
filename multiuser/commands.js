@@ -20,6 +20,15 @@ const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
   'settings', 'lang'
 ]);
 
+// Commands that change group state or manage members require BOTH the sender and bot account to be group admins.
+const GROUP_ADMIN_COMMANDS = new Set([
+  'tagall', 'hidetag', 'promote', 'demote', 'kick', 'add', 'groupname', 'groupdesc',
+  'linkgroup', 'mute', 'unmute', 'revoke', 'warn', 'warnings', 'resetwarn',
+  'antibot', 'badword', 'linkallow', 'antilink', 'antispam', 'antisticker',
+  'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye',
+  'setwelcome', 'setgoodbye', 'lang', 'settings', 'delete'
+]);
+
 // Persian command aliases are disabled; English commands only.
 // Persian aliases are accepted only after the required dot prefix.
 const PERSIAN_COMMAND_ALIASES = Object.freeze({
@@ -482,6 +491,25 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     return senderAdmin;
   };
 
+  // Fail closed: a group-admin command requires the sender AND this bot account
+  // to be admins in the current group. Do not merely save settings when the bot
+  // lacks the role needed to enforce them.
+  if (GROUP_ADMIN_COMMANDS.has(command)) {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط داخل گروه قابل اجرا است.', '❌ This command can only be used in a group.', language);
+      return true;
+    }
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیران همین گروه می‌توانند این فرمان را اجرا کنند.', '❌ Only admins of this group can run this command.', language);
+      return true;
+    }
+    const botIds = socket.user ? [socket.user.id, socket.user.lid, socket.user.phoneNumber] : [];
+    if (!botIds.some(Boolean) || !isAdmin(metadata, botIds)) {
+      await sendText(socket, jid, '❌ ابتدا خود RAHMAN-XMD را مدیر همین گروه کنید؛ سپس فرمان را اجرا کنید.', '❌ Make RAHMAN-XMD an admin of this group first, then run the command.', language);
+      return true;
+    }
+  }
+
   // Channel publishing is owner-only; user prompts and private replies stay in their chats.
   if (command === 'channelmenu' || command === 'channelpost') {
     if (!isOwner) {
@@ -649,8 +677,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, 'این فرمان را داخل گروه موردنظر بفرستید.', 'Send this command inside the target group.', language);
       return true;
     }
-    if (!isOwner) {
-      await sendText(socket, jid, '❌ فقط مالک همین حساب ربات می‌تواند پیام خوش‌آمد و خداحافظی را تنظیم کند.', '❌ Only the owner of this WhatsApp bot account can customize welcome and goodbye messages.', language);
+    if (!(await ensureAdmin())) {
+      await sendText(socket, jid, '❌ فقط مدیران همین گروه می‌توانند پیام خوش‌آمد و خداحافظی را تنظیم کنند.', '❌ Only admins of this group can customize welcome and goodbye messages.', language);
       return true;
     }
     const customText = args.join(' ').trim();
@@ -1351,8 +1379,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   };
   if (Object.hasOwn(settingNames, command)) {
     if (['welcome', 'goodbye'].includes(command)) {
-      if (!isOwner) {
-        await sendText(socket, jid, '❌ فقط مالک همین حساب ربات می‌تواند خوش‌آمدگویی و خداحافظی را فعال یا غیرفعال کند.', '❌ Only the owner of this WhatsApp bot account can enable or disable welcome and goodbye messages.', language);
+      if (!(await ensureAdmin())) {
+        await sendText(socket, jid, '❌ فقط مدیران همین گروه می‌توانند خوش‌آمدگویی و خداحافظی را فعال یا غیرفعال کنند.', '❌ Only admins of this group can enable or disable welcome and goodbye messages.', language);
         return true;
       }
     } else if (!(await ensureAdmin())) {
