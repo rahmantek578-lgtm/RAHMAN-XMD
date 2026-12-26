@@ -370,6 +370,7 @@ function buildChannelMenuText() {
     '.image / .عکس موضوع | .video URL | .ویدیو لینک',
     '.download URL',
     '.yt URL | .tiktok URL | .instagram URL',
+    '.removebg (reply to image) | حذف پس‌زمینه عکس',
     '.fullpp | .delete (reply)',
     '.play song name or URL | .video URL | .download URL',
     '.yt URL | .tiktok URL | .instagram URL',
