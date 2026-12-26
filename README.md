@@ -24,7 +24,7 @@ Created by **RAIS RAHMAN**.
 - Pairing, moderation actions, and media delivery still require real WhatsApp testing.
 - `.antiinsult` checks only words added by group admins with `.badword add`; use `.badword list` to review and `.badword clear` to clear them.
 - `.antibadsticker` checks broken sticker metadata without an API key; AI review of sticker content requires `OPENAI_API_KEY`. `.antibadvideo` currently checks media metadata, not video meaning/content.
-- `.ai` and `.gpt` require `OPENAI_API_KEY`; `.gemini` requires `GEMINI_API_KEY`. These keys are not included in the repository.
+- `.ai` and `.gpt` require `OPENAI_API_KEY`; `.gemini` requires `GEMINI_API_KEY`; `.removebg` requires `REMOVE_BG_API_KEY` from remove.bg. These keys are not included in the repository.
 - Media downloading supports public YouTube, TikTok, and Instagram links through `.video`, `.download`, `.yt`, `.tiktok`, and `.instagram`. `.play <song name>` searches YouTube for one audio result; `.play <public URL>` accepts a supported public media link. Use only content you own or have permission to save. Files are limited to 45 MB; availability depends on the source platform and server runtime.
 
 ## Deployment | راه‌اندازی
@@ -47,6 +47,7 @@ The service listens on `0.0.0.0` and uses Render's `PORT` environment variable (
 | `MAX_ACTIVE_SESSIONS` | Optional concurrent session limit (default 5) |
 | `OPENAI_API_KEY` | Optional: powers `.ai`, `.gpt`, and AI sticker-content review |
 | `GEMINI_API_KEY` | Optional: powers `.gemini` |
+| `REMOVE_BG_API_KEY` | Optional: powers `.removebg` image background removal |
 
 Never publish database URLs, encryption keys, or pairing codes.
 
@@ -64,6 +65,8 @@ Never publish database URLs, encryption keys, or pairing codes.
 .menu
 .ping
 .groupinfo
+.ginfo
+.link
 .settings
 .lang fa
 .lang en
@@ -77,14 +80,19 @@ Never publish database URLs, encryption keys, or pairing codes.
 .badword remove <word>
 .badword list
 .badword clear
-.play <song name or public URL> (audio search/download)
+`.play <song name or public URL> (audio search/download)`
+`.ai <question> | .gpt <question> | .gemini <question>`
+`.font <text> | .sticker (reply to image) | .removebg (reply to image) | .fullpp`
+`.kick (reply/@mention) | .promote @member | .demote @member`
+`.mute | .unmute (group-wide admin-only mute/unmute)`
+`.tagall [text] | .link | .ginfo | .delete (reply) | .del (reply)`
 .video <public URL>
 .yt <YouTube URL>
 .tiktok <TikTok URL>
 .instagram <Instagram URL>
 ```
 
-The bot must have the required group-admin permissions to remove messages. Group administrators can change group settings.
+The bot must have the required group-admin permissions to remove messages. Group administrators can change group settings. `.mute` and `.unmute` change the whole group's announcement setting; WhatsApp does not provide this bot with a per-member mute operation. A `.vv` command that bypasses WhatsApp view-once privacy is intentionally not provided.
 
 ## Security notes
 
