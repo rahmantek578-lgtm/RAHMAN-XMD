@@ -621,7 +621,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       return true;
     }
   }
-  if (command === 'image' || (command === 'play' && !/^https:\/\//i.test(args.join(' ').trim())) ||
+  if (command === 'image' ||
       (command === 'video' && !/^https:\/\//i.test(args.join(' ').trim()))) {
     const query = args.join(' ').trim();
     const kind = command === 'image' ? 'image' : command === 'play' ? 'audio' : 'video';
