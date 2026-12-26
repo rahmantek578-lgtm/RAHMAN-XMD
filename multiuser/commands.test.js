@@ -84,6 +84,14 @@ test('media downloader validates secure links for supported platforms only', () 
   assert.equal(validateMediaUrl('https://user:pass@youtube.com/watch?v=abc123'), false);
 });
 
+test('Persian image, audio, and video search aliases accept titles with dot prefix', () => {
+  assert.equal(validCommandInvocation('image', ['کوه', 'افغانستان'], { message: { conversation: '.عکس کوه افغانستان' } }), true);
+  assert.equal(validCommandInvocation('play', ['آهنگ', 'آزاد'], { message: { conversation: '.آهنگ آهنگ آزاد' } }), true);
+  assert.equal(validCommandInvocation('video', ['طبیعت', 'افغانستان'], { message: { conversation: '.ویدیو طبیعت افغانستان' } }), true);
+  assert.equal(validCommandInvocation('video', ['https://www.youtube.com/watch?v=abc123'], { message: { conversation: '.ویدیو https://www.youtube.com/watch?v=abc123' } }), true);
+  assert.equal(validCommandInvocation('image', [], { message: { conversation: '.عکس' } }), false);
+});
+
 test('download commands reject unsupported domains with a clear bilingual reply', async () => {
   const h = makeHarness();
   await emitMessage(h, '.play https://example.com/audio.mp3');
