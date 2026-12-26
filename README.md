@@ -80,12 +80,12 @@ Never publish database URLs, encryption keys, or pairing codes.
 .badword remove <word>
 .badword list
 .badword clear
-`.play <song name or public URL> (audio search/download)`
-`.ai <question> | .gpt <question> | .gemini <question>`
-`.font <text> | .sticker (reply to image) | .removebg (reply to image) | .fullpp`
-`.kick (reply/@mention) | .promote @member | .demote @member`
-`.mute | .unmute (group-wide admin-only mute/unmute)`
-`.tagall [text] | .link | .ginfo | .delete (reply) | .del (reply)`
+.play <song name or public URL> (audio search/download)
+.ai <question> | .gpt <question> | .gemini <question>
+.font <text> | .sticker (reply to image) | .removebg (reply to image) | .fullpp
+.kick (reply/@mention) | .promote @member | .demote @member
+.mute | .unmute (group-wide admin-only mute/unmute)
+.tagall [text] | .link | .ginfo | .delete (reply) | .del (reply)
 .video <public URL>
 .yt <YouTube URL>
 .tiktok <TikTok URL>
