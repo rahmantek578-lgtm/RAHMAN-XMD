@@ -353,7 +353,7 @@ test('private mode blocks regular users from all commands in groups', async () =
   assert.equal(h.sent.length, 0);
 });
 
-test('only the bot account owner can customize welcome and goodbye messages', async () => {
+test('only group admins can customize welcome and goodbye messages', async () => {
   const h = makeHarness();
   await emitMessage(h, '.setwelcome Welcome {user}', true, '12345@g.us');
   await emitMessage(h, '.setgoodbye Goodbye {user}', true, '12345@g.us');
@@ -365,11 +365,11 @@ test('only the bot account owner can customize welcome and goodbye messages', as
   assert.equal(h.getGroupSettings().welcomeText, 'Welcome {user}');
   assert.equal(h.getGroupSettings().goodbyeText, 'Goodbye {user}');
   assert.equal(h.sent.length, 2);
-  assert.match(h.sent[0].payload.text, /فقط مالک همین حساب/);
-  assert.match(h.sent[1].payload.text, /فقط مالک همین حساب/);
+  assert.match(h.sent[0].payload.text, /فقط مدیران همین گروه/);
+  assert.match(h.sent[1].payload.text, /فقط مدیران همین گروه/);
 });
 
-test('only the bot account owner can enable welcome and goodbye', async () => {
+test('only group admins can enable welcome and goodbye', async () => {
   const h = makeHarness();
   await emitMessage(h, '.welcome on', true, '12345@g.us');
   await emitMessage(h, '.goodbye on', true, '12345@g.us');
@@ -381,6 +381,31 @@ test('only the bot account owner can enable welcome and goodbye', async () => {
   assert.equal(h.getGroupSettings().welcome, true);
   assert.equal(h.getGroupSettings().goodbye, true);
   assert.equal(h.sent.length, 2);
+});
+
+test('non-admin group members cannot run admin commands in public mode', async () => {
+  const h = makeHarness('public');
+  await emitMemberCommand(h, '.antilink on', '15550000001@s.whatsapp.net');
+  await emitMemberCommand(h, '.antispam on', '15550000001@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().antilink, false);
+  assert.equal(h.getGroupSettings().antispam, false);
+  assert.equal(h.sent.length, 2);
+  assert.match(h.sent[0].payload.text, /فقط مدیران همین گروه/);
+});
+
+test('admin commands are blocked until the bot account itself is a group admin', async () => {
+  const h = makeHarness('public');
+  h.socket.groupMetadata = async () => ({
+    subject: 'Test Group',
+    participants: [
+      { id: '15550000000@s.whatsapp.net', admin: null },
+      { id: '15550000001@s.whatsapp.net', admin: 'admin' }
+    ]
+  });
+  await emitMemberCommand(h, '.antilink on', '15550000001@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().antilink, false);
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /خود RAHMAN-XMD را مدیر همین گروه کنید/);
 });
 
 test('private mode still moderates ordinary group messages', async () => {
