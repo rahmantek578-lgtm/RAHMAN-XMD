@@ -472,6 +472,10 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   // messages are consumed silently and never trigger a reply.
   // Accept both compact and spaced Persian spelling of the anti-link command.
   const normalizedCommandText = text
+    .replace(/^\.عکس\s+پروفایل(?=\s|$)/u, '.fullpp')
+    .replace(/^\.پروفایل\s+گروه(?=\s|$)/u, '.grouppp')
+    .replace(/^\.پروفایل\s+گروپ(?=\s|$)/u, '.grouppp')
+    .replace(/^\.عکس\s+گروه(?=\s|$)/u, '.grouppp')
     .replace(/^\.ضد\s+لینک(?=\s|$)/u, '.ضدلینک')
     .replace(/^\.ضد\s+اسپم(?=\s|$)/u, '.ضداسپم')
     .replace(/^\.ضد\s+استیکر(?=\s|$)/u, '.ضداستیکر')
