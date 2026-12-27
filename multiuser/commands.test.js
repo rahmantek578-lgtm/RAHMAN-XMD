@@ -162,22 +162,22 @@ test('reads ephemeral wrapped message text', () => {
   assert.equal(getText({ message: { ephemeralMessage: { message: { conversation: '.ping' } } } }), '.ping');
 });
 
-test('owner receives the saved official channel menu as a forwarded post', async () => {
+test('owner receives the original menu text with logo preview and channel button', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  const forwarded = h.sent[0].payload.forward;
-  assert.ok(forwarded && forwarded.key && forwarded.message);
-  assert.ok(forwarded.key.remoteJid.endsWith('@newsletter'));
+  assert.equal(typeof h.sent[0].payload.text, 'string');
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
+  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.url, 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m');
 });
 
-test('short .m command forwards the saved channel post once', async () => {
+test('short .m command sends the original menu with logo preview once', async () => {
   const h = makeHarness();
   await emitMessage(h, '.m');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  assert.ok(h.sent[0].payload.forward.key.remoteJid.endsWith('@newsletter'));
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
 });
 
 test('owner can switch bot mode from private chat', async () => {
@@ -361,21 +361,20 @@ test('group revoke resets the invite link', async () => {
   assert.equal(h.socket.revokedGroup, '12345@g.us');
 });
 
-test('any user can receive the forwarded channel menu in public mode', async () => {
+test('any user can receive the original menu with logo preview in public mode', async () => {
   const h = makeHarness();
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  assert.ok(h.sent[0].payload.forward.key.remoteJid.endsWith('@newsletter'));
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
 });
 
-test('public menu forwards the channel post without a plain URL button', async () => {
+test('public menu includes the official channel button', async () => {
   const h = makeHarness('public');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  assert.ok(h.sent[0].payload.forward.key.remoteJid.endsWith('@newsletter'));
-  assert.equal(h.sent[0].payload.templateButtons, undefined);
+  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.url, 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m');
 });
 
 test('non-owner private commands are blocked in private mode', async () => {
@@ -495,12 +494,12 @@ test('private mode does not give group admins public user commands', async () =>
   assert.equal(h.sent.length, 0);
 });
 
-test('public mode allows regular users to receive the forwarded menu', async () => {
+test('public mode allows regular users to receive the original logo menu', async () => {
   const h = makeHarness('public');
   await emitMemberCommand(h, '.menu', '15550000001@s.whatsapp.net');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  assert.ok(h.sent[0].payload.forward.key.remoteJid.endsWith('@newsletter'));
+  assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
 });
 
 test('group kick accepts a mentioned member and removes them', async () => {
