@@ -119,15 +119,32 @@ async function getUser(userId) {
   return r.rows[0] || null;
 }
 async function listRestorableUsers() {
-  // Restore only sessions that are still expected to be active. A WhatsApp
-  // 401 marks the account disconnected; its rejected credentials must not be
-  // retried on every server restart. The user can request a fresh pairing.
+  // Only restore accounts that completed WhatsApp device pairing.
+  // Pending/abandoned pairing attempts can contain a creds row while
+  // creds.registered is still false. Reopening those records as normal
+  // sessions makes Baileys request QR refs until it times out with 408,
+  // repeatedly occupying a live session slot without a usable account.
   const r = await pool.query(
-    "SELECT u.id FROM rahman_multi_users u JOIN rahman_multi_auth a " +
+    "SELECT u.id, a.payload FROM rahman_multi_users u JOIN rahman_multi_auth a " +
     "ON a.user_id = u.id AND a.record_key = 'creds' " +
     "WHERE u.status IN ('connecting', 'connected')"
   );
-  return r.rows.map(row => row.id);
+  const restorable = [];
+  for (const row of r.rows) {
+    try {
+      const creds = unseal(row.payload);
+      if (creds && creds.registered === true) {
+        restorable.push(row.id);
+      } else {
+        await updateUser(row.id, { status: 'disconnected' });
+        console.warn('Skipped an unfinished WhatsApp pairing session during restore:', row.id);
+      }
+    } catch (error) {
+      await updateUser(row.id, { status: 'error' });
+      console.error('Could not validate saved WhatsApp credentials; session was not restored:', row.id, error.message);
+    }
+  }
+  return restorable;
 }
 async function readRecord(userId, key) {
   const r = await pool.query('SELECT payload FROM rahman_multi_auth WHERE user_id = $1 AND record_key = $2', [userId, key]);
