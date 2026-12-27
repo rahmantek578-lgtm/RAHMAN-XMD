@@ -60,7 +60,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'عزل‌ادمین': 'demote', 'حذف‌مدیر': 'demote', 'تنزیل': 'demote', 'عزل‌المشرف': 'demote',
   'منشن‌الجميع': 'tagall', 'ټول‌منشن': 'tagall', 'سب‌کو‌مینشن': 'tagall',
   'مینو': 'menu', 'لارښود': 'help', 'مرسته': 'help', 'پنګ': 'ping', 'ژوندی': 'alive', 'وخت': 'uptime',
-  'ادمین': 'admins', 'مدیر': 'admins', 'سازنده': 'creator', 'وضعیت': 'status', 'زمان': 'time', 'اطلاعات': 'groupinfo', 'قفل': 'mute', 'بازکردن': 'unmute', 'متن‌ضدفحش': 'badword', 'متن‌ضد‌فحش': 'badword', 'منشن‌مدیران': 'admins', 'عزل': 'demote', 'ټولمنشن': 'tagall', 'ټول_منشن': 'tagall',
+  'ادمین': 'promote', 'مدیر': 'promote', 'سازنده': 'creator', 'وضعیت': 'status', 'زمان': 'time', 'اطلاعات': 'groupinfo', 'قفل': 'mute', 'بازکردن': 'unmute', 'متن‌ضدفحش': 'badword', 'متن‌ضد‌فحش': 'badword', 'منشن‌مدیران': 'admins', 'عزل': 'demote', 'ټولمنشن': 'tagall', 'ټول_منشن': 'tagall',
   'لینکضد': 'antilink', 'سپمضد': 'antispam', 'سټیکر': 'sticker', 'ویډیو': 'video',
   'ډاونلوډ': 'download', 'سندره': 'play', 'غلی': 'mute', 'بیاخلاص': 'unmute', 'خلاص': 'unmute',
   'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin', 'بازی': 'rps', 'سنگکاغذقیچی': 'rps'
@@ -509,6 +509,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'creator', 'status', 'time', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
+  if (['autoad', 'rahmanad'].includes(command)) return true;
   if (!registeredCommands.has(command)) {
     await sendText(socket, jid, '❓ این دستور شناخته نشد. برای دیدن فرمان‌های فعال .menu را بفرستید.', '❓ Unknown command. Send .menu to see available commands.', 'bilingual');
     return true;
