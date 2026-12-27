@@ -1451,7 +1451,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '┃ 👑 𝐑𝐀𝐈𝐒 𝐑𝐀𝐇𝐌𝐀𝐍             ┃',
       '┃ ⚡ 𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘 𝐑𝐀𝐇𝐌𝐀𝐍-𝐗𝐌𝐃   ┃',
-      '┃ 📢 مشاهده کانال رسمی             ┃',
+      '┃ 📢 مشاهده کانال رسمی | View Channel ┃',
+      '┃ https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m ┃',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯'
     ].join('\n');
     const menuText = bilingualMenu;
