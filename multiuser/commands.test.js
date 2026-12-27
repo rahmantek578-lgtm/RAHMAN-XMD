@@ -169,16 +169,19 @@ test('jid command returns the current chat identifier', async () => {
   assert.match(h.sent[0].payload.text, /15550000000@s.whatsapp.net/);
 });
 
-test('unknown commands are ignored silently', async () => {
+test('incomplete commands receive usage guidance', async () => {
   const h = makeHarness();
   await emitMessage(h, '.play');
-  assert.equal(h.sent.length, 0);
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /روش استفاده نادرست است/);
+  assert.match(h.sent[0].payload.text, /\.play نام آهنگ/);
 });
 
-test('a no-argument command with extra text is ignored silently', async () => {
+test('a no-argument command with extra text receives usage guidance', async () => {
   const h = makeHarness();
   await emitMessage(h, '.ping please');
-  assert.equal(h.sent.length, 0);
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0].payload.text, /روش استفاده نادرست است/);
 });
 
 test('ordinary text containing a command name is ignored', async () => {
