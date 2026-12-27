@@ -623,7 +623,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   }
   // Search song titles against open-licensed Wikimedia Commons audio first.
   // This avoids relying on YouTube search, which may block server-side requests.
-  if (command === 'play' || command === 'image' ||
+  if ((command === 'play' && !/^https:\/\//i.test(args.join(' ').trim())) || command === 'image' ||
       (command === 'video' && !/^https:\/\//i.test(args.join(' ').trim()))) {
     const query = args.join(' ').trim();
     const kind = command === 'image' ? 'image' : command === 'play' ? 'audio' : 'video';
