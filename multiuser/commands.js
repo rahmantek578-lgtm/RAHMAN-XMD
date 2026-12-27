@@ -398,7 +398,10 @@ function validCommandInvocation(command, args, message) {
   if (command === 'antilink') return args.length === 1 && ['on', 'off', 'warn', 'kick'].includes(args[0].toLowerCase());
   if (command === 'linkallow') return args.length === 2 && ['add', 'remove'].includes(args[0].toLowerCase()) && mentions.length > 0;
   if (command === 'antibot') return (args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase())) || (args.length === 2 && ['add', 'remove'].includes(args[0].toLowerCase()) && mentions.length > 0);
-  if (['antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'].includes(command)) {
+  if (command === 'antisticker') {
+    return args.length === 1 && ['on', 'off', 'warn', 'kick'].includes(args[0].toLowerCase());
+  }
+  if (['antispam', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye'].includes(command)) {
     return args.length === 1 && ['on', 'off'].includes(args[0].toLowerCase());
   }
   return false;
@@ -1263,7 +1266,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '│ .antibot / .ضدربات روشن/خاموش | ضدربات',
       '│ .antibot add/remove / .ضدربات افزودن/حذف @عضو | فهرست ضدربات',
       '│ .antispam / .ضداسپم روشن/خاموش | ضد اسپم',
-      '│ .antisticker / .ضداستیکر روشن/خاموش | جلوگیری از استیکر',
+      '│ .antisticker on/off/warn/kick / .ضداستیکر روشن/خاموش/حالت هشدار/حالت اخراج | جلوگیری از استیکر',
       '│ .antibadsticker / .ضداستیکرخراب روشن/خاموش | بررسی استیکر',
       '│ .antibadvideo / .ضدویدیوی‌خراب روشن/خاموش | ویدیوی خراب',
       '│ .antiinsult / .ضدتوهین روشن/خاموش | ضد دشنام',
