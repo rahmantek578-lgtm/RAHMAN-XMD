@@ -126,7 +126,7 @@ test('owner receives the full command menu as text with the panel logo preview i
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
   assert.equal(typeof h.sent[0].payload.text, 'string');
-  assert.ok(h.sent[0].payload.text.includes('.ai <question>'));
+  assert.ok(h.sent[0].payload.text.includes('┃ .ai       ⟡ .هوش'));
   assert.ok(h.sent[0].payload.text.includes('.settings'));
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail), 'panel logo must be attached as the preview thumbnail');
   assert.equal(h.sent[0].payload.templateButtons[0].urlButton.displayText, '📢 مشاهده کانال | View Channel');
@@ -139,7 +139,7 @@ test('short .m command sends the text menu with logo preview once', async () => 
   await emitMessage(h, '.m');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /✦ RAHMAN-XMD ✦/);
+  assert.match(h.sent[0].payload.text, /𝐍𝐄𝐗𝐓 𝐆𝐄𝐍𝐄𝐑𝐀𝐓𝐈𝐎𝐍 𝐁𝐎𝐓/);
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
 });
 
