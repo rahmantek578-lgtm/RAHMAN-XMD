@@ -18,7 +18,7 @@ const PREFIX = '.';
 const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
   'groupinfo', 'ginfo', 'admins', 'mute', 'unmute', 'revoke', 'linkgroup', 'link',
   'promote', 'demote', 'kick', 'k', 'tagall', 'hidetag', 'add', 'groupname',
-  'groupdesc', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink',
+  'groupdesc', 'setgrouppic', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink',
   'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker',
   'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setwelcome', 'setgoodbye',
   'settings', 'lang'
@@ -26,7 +26,7 @@ const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
 
 // Commands that change group state or manage members require BOTH the sender and bot account to be group admins.
 const GROUP_ADMIN_COMMANDS = new Set([
-  'tagall', 'hidetag', 'promote', 'demote', 'kick', 'add', 'groupname', 'groupdesc',
+  'tagall', 'hidetag', 'promote', 'demote', 'kick', 'add', 'groupname', 'groupdesc', 'setgrouppic',
   'linkgroup', 'mute', 'unmute', 'revoke', 'warn', 'warnings', 'resetwarn',
   'antibot', 'badword', 'linkallow', 'antilink', 'antispam', 'antisticker',
   'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye',
@@ -36,7 +36,7 @@ const GROUP_ADMIN_COMMANDS = new Set([
 // Persian command aliases are disabled; English commands only.
 // Persian aliases are accepted only after the required dot prefix.
 const PERSIAN_COMMAND_ALIASES = Object.freeze({
-  'منو': 'menu', 'راهنما': 'help', 'م': 'menu',
+  'منو': 'menu', 'راهنما': 'help', 'م': 'menu', 'تغییرعکسگروه': 'setgrouppic', 'تنظیم‌عکس‌گروه': 'setgrouppic',
   'پینگ': 'ping', 'زنده': 'alive', 'فعالیت': 'uptime',
   'مخزن': 'repo', 'اسکریپت': 'script', 'شناسه': 'jid',
   'هوش': 'ai', 'هوش‌مصنوعی': 'ai', 'جی‌پی‌تی': 'gpt', 'جمینای': 'gemini',
@@ -175,6 +175,19 @@ function containsBlockedWord(text, words) {
     }
     return false;
   });
+}
+
+function getQuotedImageMessage(message) {
+  const body = getUnwrappedMessageBody(message);
+  const context = body && body.extendedTextMessage && body.extendedTextMessage.contextInfo;
+  let quoted = context && context.quotedMessage;
+  for (let i = 0; i < 5 && quoted; i++) {
+    const wrapped = quoted.ephemeralMessage || quoted.viewOnceMessage ||
+      quoted.viewOnceMessageV2 || quoted.viewOnceMessageV2Extension || quoted.documentWithCaptionMessage;
+    if (!wrapped) break;
+    quoted = wrapped.message || wrapped;
+  }
+  return quoted && quoted.imageMessage ? { image: quoted.imageMessage, context } : null;
 }
 
 function getUnwrappedMessageBody(message) {
@@ -328,7 +341,7 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
 
 
 const NO_ARGUMENT_COMMANDS = new Set([
-  'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
+  'channelmenu', 'getprivacy', 'fullpp', 'setgrouppic', 'delete', 'menu', 'help',
   'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker', 'creator', 'status', 'time', 'grouppp',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings', 'creator', 'status', 'time',
   'promote', 'demote', 'kick'
@@ -338,6 +351,7 @@ function validCommandInvocation(command, args, message) {
   const value = args.join(' ').trim();
   const mentions = getMentions(message);
   if (command === 'sticker') return args.length === 0;
+  if (command === 'setgrouppic') return args.length === 0 && Boolean(getQuotedImageMessage(message));
   if (command === 'rps') return args.length === 1 && ['rock', 'paper', 'scissors'].includes(args[0].toLowerCase());
   if (['promote', 'demote'].includes(command)) {
     // Either a WhatsApp @mention or a quoted participant is a valid target.
@@ -476,6 +490,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     .replace(/^\.پروفایل\s+گروه(?=\s|$)/u, '.grouppp')
     .replace(/^\.پروفایل\s+گروپ(?=\s|$)/u, '.grouppp')
     .replace(/^\.عکس\s+گروه(?=\s|$)/u, '.grouppp')
+    .replace(/^\.تغییر\s+عکس\s+گروه(?=\s|$)/u, '.setgrouppic')
+    .replace(/^\.تنظیم\s+عکس\s+گروه(?=\s|$)/u, '.setgrouppic')
     .replace(/^\.ضد\s+لینک(?=\s|$)/u, '.ضدلینک')
     .replace(/^\.ضد\s+اسپم(?=\s|$)/u, '.ضداسپم')
     .replace(/^\.ضد\s+استیکر(?=\s|$)/u, '.ضداستیکر')
@@ -545,7 +561,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   const registeredCommands = new Set([
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini', 'translate', 'summarize', 'joke', 'fact', 'motivation',
-    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc', 'grouppp', 'qr', 'weather',
+    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc', 'grouppp', 'setgrouppic', 'qr', 'weather',
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'creator', 'status', 'time', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
@@ -577,7 +593,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       summarize: ['نمونه: .summarize متن', 'Example: .summarize text'],
       qr: ['نمونه: .qr متن یا لینک', 'Example: .qr text or URL'],
       weather: ['نمونه: .weather Kabul', 'Example: .weather Kabul'],
-      video: ['نمونه: .video لینک یا موضوع', 'Example: .video URL or topic']
+      video: ['نمونه: .video لینک یا موضوع', 'Example: .video URL or topic'],
+      setgrouppic: ['روی عکس موردنظر ریپلای کنید و .setgrouppic را بفرستید.', 'Reply to the image you want and send .setgrouppic.']
     };
     const hint = usage[command] || ['برای روش استفاده .menu را ببینید.', 'Send .menu to see command usage.'];
     await sendText(socket, jid, '⚠️ روش استفاده نادرست است.\\n' + hint[0], '⚠️ Incorrect command usage.\\n' + hint[1], 'bilingual');
@@ -995,6 +1012,36 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       for (const file of [tempInput, tempOutput]) {
         if (file) await fs.promises.unlink(file).catch(() => {});
       }
+    }
+    return true;
+  }
+  if (command === 'setgrouppic') {
+    const quoted = getQuotedImageMessage(message);
+    if (!quoted) {
+      await sendText(socket, jid, '⚠️ روی یک عکس ریپلای کنید و سپس .setgrouppic را بفرستید.', '⚠️ Reply to an image, then send .setgrouppic.', language);
+      return true;
+    }
+    let tempImage;
+    try {
+      if (typeof socket.updateProfilePicture !== 'function') throw new Error('Group profile update is unavailable in this Baileys build.');
+      const quotedMessage = { key: { remoteJid: jid, id: quoted.context.stanzaId, participant: quoted.context.participant || sender, fromMe: false }, message: quoted.context.quotedMessage };
+      const downloaded = await downloadMediaMessage(quotedMessage, 'buffer', {}, {
+        logger: require('pino')({ level: 'silent' }),
+        reuploadRequest: socket.updateMediaMessage
+      });
+      if (!Buffer.isBuffer(downloaded) || downloaded.length === 0 || downloaded.length > 8 * 1024 * 1024) {
+        throw new Error('Quoted image is missing or exceeds the 8 MB limit.');
+      }
+      const metadata = await sharp(downloaded).metadata();
+      if (!metadata.format || !['jpeg', 'png', 'webp', 'gif', 'tiff', 'avif'].includes(metadata.format)) {
+        throw new Error('Quoted media is not a supported image.');
+      }
+      tempImage = await sharp(downloaded).rotate().resize(640, 640, { fit: 'cover' }).jpeg({ quality: 88 }).toBuffer();
+      await socket.updateProfilePicture(jid, tempImage);
+      await sendText(socket, jid, '✅ عکس پروفایل گروه با موفقیت تغییر کرد.', '✅ Group profile photo updated successfully.', language);
+    } catch (error) {
+      console.error('Group profile picture update failed:', error.message);
+      await sendText(socket, jid, '❌ تغییر عکس گروه ناموفق شد. مطمئن شوید ربات مدیر گروه است و عکس قابل دریافت است.', '❌ Could not update the group photo. Make sure the bot is a group admin and the image is downloadable.', language);
     }
     return true;
   }
