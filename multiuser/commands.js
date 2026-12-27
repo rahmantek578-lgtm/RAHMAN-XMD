@@ -94,7 +94,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'تغییر‌توضیح‌گروه': 'groupdesc', 'افزودن‌عضو': 'add',
   'ارتقای‌مدیر': 'promote', 'تنزیل‌مدیر': 'demote',
   'قفل‌گروه': 'mute', 'بازکردن‌قفل‌گروه': 'unmute',
-  'بازی‌سنگ‌کاغذقیچی': 'rps', 'شیر‌یا‌خط': 'coin';
+  'بازی‌سنگ‌کاغذقیچی': 'rps', 'شیر‌یا‌خط': 'coin'
 
 });
 const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
