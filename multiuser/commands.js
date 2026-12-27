@@ -189,6 +189,22 @@ function getQuotedImageMessage(message) {
   }
   return quoted && quoted.imageMessage ? { image: quoted.imageMessage, context } : null;
 }
+function getImageSourceMessage(message) {
+  const quoted = getQuotedImageMessage(message);
+  if (quoted) {
+    return {
+      key: {
+        remoteJid: message.key.remoteJid,
+        id: quoted.context.stanzaId,
+        participant: quoted.context.participant || message.key.participant || message.key.remoteJid,
+        fromMe: false
+      },
+      message: quoted.context.quotedMessage
+    };
+  }
+  const body = getUnwrappedMessageBody(message);
+  return body && body.imageMessage ? message : null;
+}
 
 function getUnwrappedMessageBody(message) {
   let body = message && message.message;
@@ -1120,16 +1136,15 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, '❌ فقط مالک ربات اجازه تغییر عکس پروفایل ربات را دارد.', '❌ Only the bot owner can change the bot profile photo.', language);
       return true;
     }
-    const quoted = getQuotedImageMessage(message);
-    if (!quoted) {
-      await sendText(socket, jid, '⚠️ روی عکس موردنظر ریپلای کنید و .setbotpic را بفرستید.', '⚠️ Reply to the image you want and send .setbotpic.', language);
+    const imageMessage = getImageSourceMessage(message);
+    if (!imageMessage) {
+      await sendText(socket, jid, '⚠️ روی عکس ریپلای کنید یا عکس را با متن .setbotpic بفرستید.', '⚠️ Reply to an image or send the image with the caption .setbotpic.', language);
       return true;
     }
     let tempImage;
     try {
       if (typeof socket.updateProfilePicture !== 'function') throw new Error('Bot profile update is unavailable');
-      const quotedMessage = { key: { remoteJid: jid, id: quoted.context.stanzaId, participant: quoted.context.participant || sender, fromMe: false }, message: quoted.context.quotedMessage };
-      const downloaded = await downloadMediaMessage(quotedMessage, 'buffer', {}, {
+      const downloaded = await downloadMediaMessage(imageMessage, 'buffer', {}, {
         logger: require('pino')({ level: 'silent' }),
         reuploadRequest: socket.updateMediaMessage
       });
@@ -1142,22 +1157,24 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await socket.updateProfilePicture(botJid, tempImage);
       await sendText(socket, jid, '✅ عکس پروفایل RAHMAN-XMD تغییر کرد.', '✅ RAHMAN-XMD profile photo updated.', language);
     } catch (error) {
-      console.error('Bot profile picture update failed:', error.message);
-      await sendText(socket, jid, '❌ تغییر عکس پروفایل ربات ناموفق شد. گزارش سرور را بررسی کنید.', '❌ Could not update the bot profile photo. Check server logs.', language);
+      console.error('Bot profile picture update failed:', error && error.stack || error);
+      await sendText(socket, jid, '❌ تغییر عکس ربات انجام نشد. عکس واضح JPG/PNG را امتحان کنید و گزارش خطای سرور بررسی شود.', '❌ Bot profile photo update failed. Try a clear JPG/PNG image; the server error log has details.', language);
     }
     return true;
   }
   if (command === 'setgrouppic') {
-    const quoted = getQuotedImageMessage(message);
-    if (!quoted) {
-      await sendText(socket, jid, '⚠️ روی یک عکس ریپلای کنید و سپس .setgrouppic را بفرستید.', '⚠️ Reply to an image, then send .setgrouppic.', language);
+    const imageMessage = getImageSourceMessage(message);
+    if (!imageMessage) {
+      await sendText(socket, jid, '⚠️ روی عکس ریپلای کنید یا عکس را با متن .setgrouppic بفرستید.', '⚠️ Reply to an image or send the image with the caption .setgrouppic.', language);
       return true;
     }
     let tempImage;
     try {
+      if (!isGroup) throw new Error('Group profile can only be changed inside a group.');
+      const groupMetadata = await socket.groupMetadata(jid);
+      if (!isAdmin(groupMetadata, socket.user)) throw new Error('RAHMAN-XMD is not an admin in this group.');
       if (typeof socket.updateProfilePicture !== 'function') throw new Error('Group profile update is unavailable in this Baileys build.');
-      const quotedMessage = { key: { remoteJid: jid, id: quoted.context.stanzaId, participant: quoted.context.participant || sender, fromMe: false }, message: quoted.context.quotedMessage };
-      const downloaded = await downloadMediaMessage(quotedMessage, 'buffer', {}, {
+      const downloaded = await downloadMediaMessage(imageMessage, 'buffer', {}, {
         logger: require('pino')({ level: 'silent' }),
         reuploadRequest: socket.updateMediaMessage
       });
@@ -1172,8 +1189,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await socket.updateProfilePicture(jid, tempImage);
       await sendText(socket, jid, '✅ عکس پروفایل گروه با موفقیت تغییر کرد.', '✅ Group profile photo updated successfully.', language);
     } catch (error) {
-      console.error('Group profile picture update failed:', error.message);
-      await sendText(socket, jid, '❌ تغییر عکس گروه ناموفق شد. مطمئن شوید ربات مدیر گروه است و عکس قابل دریافت است.', '❌ Could not update the group photo. Make sure the bot is a group admin and the image is downloadable.', language);
+      console.error('Group profile picture update failed:', error && error.stack || error);
+      await sendText(socket, jid, '❌ تغییر عکس گروه انجام نشد. مدیر بودن ربات، دسترسی عکس و گزارش خطای سرور را بررسی کنید.', '❌ Group photo update failed. Check the bot admin role, image access, and server error log.', language);
     }
     return true;
   }
