@@ -36,6 +36,8 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'پینگ': 'ping', 'زنده': 'alive', 'فعالیت': 'uptime',
   'مخزن': 'repo', 'اسکریپت': 'script', 'شناسه': 'jid',
   'هوش': 'ai', 'هوش‌مصنوعی': 'ai', 'جی‌پی‌تی': 'gpt', 'جمینای': 'gemini',
+  'ترجمه': 'translate', 'خلاصه': 'summarize', 'جوک': 'joke', 'دانستنی': 'fact', 'جمله‌انگیزشی': 'motivation',
+  'کیوآرکد': 'qr', 'آب‌وهوا': 'weather', 'هوا': 'weather', 'پروفایل‌گروپ': 'grouppp',
   'فونت': 'font', 'استیکر': 'sticker', 'عکس‌پروفایل': 'fullpp', 'حذف': 'delete',
   'پخش': 'play', 'آهنگ': 'play', 'موسیقی': 'play', 'صوت': 'play', 'ویدیو': 'video', 'کلیپ': 'video', 'عکس': 'image', 'تصویر': 'image', 'عکس‌یابی': 'image',
   'دانلود': 'download', 'یوتیوب': 'yt', 'تیک‌تاک': 'tiktok', 'اینستاگرام': 'instagram',
@@ -323,7 +325,9 @@ function validCommandInvocation(command, args, message) {
   if (command === 'mode') return args.length === 1 && ['public', 'private'].includes(args[0].toLowerCase());
   if (command === 'botname') return value.length > 0 && value.length <= 25;
   if (['setwelcome', 'setgoodbye'].includes(command)) return value.length > 0 && value.length <= 500;
-  if (['ai', 'gpt', 'gemini'].includes(command)) return value.length > 0 && value.length <= 4000;
+  if (['ai', 'gpt', 'gemini', 'translate', 'summarize', 'joke', 'fact', 'motivation'].includes(command)) return value.length > 0 && value.length <= 4000;
+  if (command === 'qr') return value.length > 0 && value.length <= 500;
+  if (command === 'weather') return value.length > 0 && value.length <= 100;
   if (['play', 'song', 'audio'].includes(command)) {
     return args.length >= 1 && value.length <= 2048 &&
       (/^https:\/\//i.test(value) ? args.length === 1 : Boolean(normalizeSearchQuery(value)));
@@ -503,9 +507,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   }
   // Only registered commands with their documented argument shape reach handlers.
   const registeredCommands = new Set([
-    ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
-    'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
-    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
+    ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline', 'qr', 'weather', 'grouppp',
+    'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini', 'translate', 'summarize', 'joke', 'fact', 'motivation',
+    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc', 'grouppp',
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'creator', 'status', 'time', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
@@ -786,9 +790,17 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       isWelcome ? '✅ Welcome message saved.' : '✅ Goodbye message saved.', language);
     return true;
   }
-  if (['ai', 'gpt', 'gemini'].includes(command)) {
-    const prompt = args.join(' ').trim();
-    if (!prompt) {
+  if (['ai', 'gpt', 'gemini', 'translate', 'summarize', 'joke', 'fact', 'motivation'].includes(command)) {
+    const userText = args.join(' ').trim();
+    const taskPrompts = {
+      translate: 'Translate the following text. If the target language is not specified, provide Dari Persian and English. Preserve meaning and tone. Text: ',
+      summarize: 'Summarize the following text clearly in Dari Persian and English. Text: ',
+      joke: 'Tell one clean, age-appropriate joke in Dari Persian and English. Topic: ',
+      fact: 'Share one accurate, interesting educational fact in Dari Persian and English about: ',
+      motivation: 'Write one short, positive, realistic motivational sentence in Dari Persian and English about: '
+    };
+    const prompt = taskPrompts[command] ? taskPrompts[command] + userText : userText;
+    if (!userText) {
       await sendText(socket, jid, 'روش استفاده: .' + command + ' سوال شما', 'Usage: .' + command + ' your question', language);
       return true;
     }
@@ -895,6 +907,63 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid,
         '❌ ساخت استیکر ناموفق شد. عکس دیگری امتحان کنید.',
         '❌ Sticker creation failed. Please try another image.', language);
+    }
+    return true;
+  }
+  if (command === 'grouppp') {
+    if (!isGroup) {
+      await sendText(socket, jid, '❌ این فرمان فقط داخل گروه کار می‌کند.', '❌ This command only works in a group.', language);
+      return true;
+    }
+    try {
+      if (typeof socket.profilePictureUrl !== 'function') throw new Error('Group profile lookup unavailable');
+      const url = await socket.profilePictureUrl(jid, 'image');
+      await socket.sendMessage(jid, { image: { url }, caption: '🖼️ عکس پروفایل گروه | Group profile photo' });
+    } catch {
+      await sendText(socket, jid, '❌ عکس پروفایل گروه در دسترس نیست.', '❌ Group profile photo is unavailable.', language);
+    }
+    return true;
+  }
+  if (command === 'qr') {
+    const value = args.join(' ').trim();
+    const qrUrl = 'https://quickchart.io/qr?size=500&margin=2&text=' + encodeURIComponent(value);
+    try {
+      await socket.sendMessage(jid, { image: { url: qrUrl }, caption: '🔳 کد QR | QR code\n' + value });
+    } catch (error) {
+      console.error('QR generation failed:', error.message);
+      await sendText(socket, jid, '❌ ساخت کد QR ناموفق شد.', '❌ QR code generation failed.', language);
+    }
+    return true;
+  }
+  if (command === 'weather') {
+    const place = args.join(' ').trim();
+    try {
+      const geoUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+      geoUrl.search = new URLSearchParams({ name: place, count: '1', language: 'fa', format: 'json' }).toString();
+      const geoResponse = await fetch(geoUrl, { signal: AbortSignal.timeout(12000) });
+      if (!geoResponse.ok) throw new Error('Geocoding service failed');
+      const geo = await geoResponse.json();
+      const location = geo.results && geo.results[0];
+      if (!location) throw new Error('WEATHER_LOCATION_NOT_FOUND');
+      const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
+      forecastUrl.search = new URLSearchParams({
+        latitude: String(location.latitude), longitude: String(location.longitude),
+        current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',
+        timezone: 'auto'
+      }).toString();
+      const weatherResponse = await fetch(forecastUrl, { signal: AbortSignal.timeout(12000) });
+      if (!weatherResponse.ok) throw new Error('Weather service failed');
+      const weather = await weatherResponse.json();
+      const current = weather.current || {};
+      const description = ({0:'آسمان صاف',1:'عمدتاً صاف',2:'نیمه‌ابری',3:'ابری',45:'مه‌آلود',48:'مه یخ‌زده',51:'نم‌نم باران',61:'باران',63:'باران متوسط',65:'باران شدید',71:'برف',80:'رگبار باران',95:'رعدوبرق'})[current.weather_code] || 'وضعیت متغیر';
+      await sendText(socket, jid,
+        '🌤️ آب‌وهوای ' + location.name + '\n🌡️ دما: ' + current.temperature_2m + '°C\n🤗 احساس‌مانند: ' + current.apparent_temperature + '°C\n💧 رطوبت: ' + current.relative_humidity_2m + '%\n💨 باد: ' + current.wind_speed_10m + ' km/h\n' + description,
+        '🌤️ Weather in ' + location.name + '\n🌡️ Temperature: ' + current.temperature_2m + '°C\n🤗 Feels like: ' + current.apparent_temperature + '°C\n💧 Humidity: ' + current.relative_humidity_2m + '%\n💨 Wind: ' + current.wind_speed_10m + ' km/h\n' + description, language);
+    } catch (error) {
+      console.error('Weather lookup failed:', error.message);
+      await sendText(socket, jid,
+        error.message === 'WEATHER_LOCATION_NOT_FOUND' ? '❌ شهر پیدا نشد. نام شهر را واضح بنویسید.' : '❌ دریافت آب‌وهوا فعلاً ناموفق شد.',
+        error.message === 'WEATHER_LOCATION_NOT_FOUND' ? '❌ City not found. Enter a clearer city name.' : '❌ Weather lookup failed temporarily.', language);
     }
     return true;
   }
