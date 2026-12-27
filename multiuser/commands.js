@@ -18,7 +18,7 @@ const PREFIX = '.';
 const PRIVATE_MODE_ADMIN_COMMANDS = new Set([
   'groupinfo', 'ginfo', 'admins', 'mute', 'unmute', 'revoke', 'linkgroup', 'link',
   'promote', 'demote', 'kick', 'k', 'tagall', 'hidetag', 'add', 'groupname',
-  'groupdesc', 'setgrouppic', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink',
+  'groupdesc', 'setgrouppic', 'setbotpic', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink',
   'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker',
   'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setwelcome', 'setgoodbye',
   'settings', 'lang'
@@ -36,7 +36,7 @@ const GROUP_ADMIN_COMMANDS = new Set([
 // Persian command aliases are disabled; English commands only.
 // Persian aliases are accepted only after the required dot prefix.
 const PERSIAN_COMMAND_ALIASES = Object.freeze({
-  'منو': 'menu', 'راهنما': 'help', 'م': 'menu', 'تغییرعکسگروه': 'setgrouppic', 'تنظیم‌عکس‌گروه': 'setgrouppic',
+  'منو': 'menu', 'راهنما': 'help', 'م': 'menu', 'تغییرعکسگروه': 'setgrouppic', 'تنظیم‌عکس‌گروه': 'setgrouppic', 'تغییرپروفایلگروه': 'setgrouppic', 'تغییرپروفایلربات': 'setbotpic', 'تنظیم‌پروفایل‌ربات': 'setbotpic',
   'پینگ': 'ping', 'زنده': 'alive', 'فعالیت': 'uptime',
   'مخزن': 'repo', 'اسکریپت': 'script', 'شناسه': 'jid',
   'هوش': 'ai', 'هوش‌مصنوعی': 'ai', 'جی‌پی‌تی': 'gpt', 'جمینای': 'gemini',
@@ -341,7 +341,7 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
 
 
 const NO_ARGUMENT_COMMANDS = new Set([
-  'channelmenu', 'getprivacy', 'fullpp', 'setgrouppic', 'delete', 'menu', 'help',
+  'channelmenu', 'getprivacy', 'fullpp', 'setgrouppic', 'setbotpic', 'delete', 'menu', 'help',
   'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker', 'creator', 'status', 'time', 'grouppp',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings', 'creator', 'status', 'time',
   'promote', 'demote', 'kick'
@@ -351,7 +351,7 @@ function validCommandInvocation(command, args, message) {
   const value = args.join(' ').trim();
   const mentions = getMentions(message);
   if (command === 'sticker') return args.length === 0;
-  if (command === 'setgrouppic') return args.length === 0 && Boolean(getQuotedImageMessage(message));
+  if (command === 'setgrouppic' || command === 'setbotpic') return args.length === 0 && Boolean(getQuotedImageMessage(message));
   if (command === 'rps') return args.length === 1 && ['rock', 'paper', 'scissors'].includes(args[0].toLowerCase());
   if (['promote', 'demote'].includes(command)) {
     // Either a WhatsApp @mention or a quoted participant is a valid target.
@@ -519,6 +519,10 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     .replace(/^\.پروفایل\s+گروپ(?=\s|$)/u, '.grouppp')
     .replace(/^\.عکس\s+گروه(?=\s|$)/u, '.grouppp')
     .replace(/^\.تغییر\s+عکس\s+گروه(?=\s|$)/u, '.setgrouppic')
+    .replace(/^\.تغییر\s+پروفایل\s+گروه(?=\s|$)/u, '.setgrouppic')
+    .replace(/^\.تنظیم\s+پروفایل\s+گروه(?=\s|$)/u, '.setgrouppic')
+    .replace(/^\.تغییر\s+پروفایل\s+ربات(?=\s|$)/u, '.setbotpic')
+    .replace(/^\.تنظیم\s+پروفایل\s+ربات(?=\s|$)/u, '.setbotpic')
     .replace(/^\.تنظیم\s+عکس\s+گروه(?=\s|$)/u, '.setgrouppic')
     .replace(/^\.ضد\s+لینک(?=\s|$)/u, '.ضدلینک')
     .replace(/^\.ضد\s+اسپم(?=\s|$)/u, '.ضداسپم')
@@ -589,7 +593,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   const registeredCommands = new Set([
     ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini', 'translate', 'summarize', 'joke', 'fact', 'motivation',
-    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc', 'grouppp', 'setgrouppic', 'qr', 'weather',
+    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc', 'grouppp', 'setgrouppic', 'setbotpic', 'qr', 'weather',
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'creator', 'status', 'time', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
@@ -622,7 +626,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       qr: ['نمونه: .qr متن یا لینک', 'Example: .qr text or URL'],
       weather: ['نمونه: .weather Kabul', 'Example: .weather Kabul'],
       video: ['نمونه: .video لینک یا موضوع', 'Example: .video URL or topic'],
-      setgrouppic: ['روی عکس موردنظر ریپلای کنید و .setgrouppic را بفرستید.', 'Reply to the image you want and send .setgrouppic.']
+      setgrouppic: ['روی عکس موردنظر ریپلای کنید و .setgrouppic را بفرستید.', 'Reply to the image you want and send .setgrouppic.'],
+      setbotpic: ['مالک ربات: روی عکس ریپلای کنید و .setbotpic را بفرستید.', 'Bot owner: reply to an image and send .setbotpic.']
     };
     const hint = usage[command] || ['برای روش استفاده .menu را ببینید.', 'Send .menu to see command usage.'];
     await sendText(socket, jid, '⚠️ روش استفاده نادرست است.\\n' + hint[0], '⚠️ Incorrect command usage.\\n' + hint[1], 'bilingual');
@@ -1043,6 +1048,38 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     }
     return true;
   }
+  if (command === 'setbotpic') {
+    if (!isOwner) {
+      await sendText(socket, jid, '❌ فقط مالک ربات اجازه تغییر عکس پروفایل ربات را دارد.', '❌ Only the bot owner can change the bot profile photo.', language);
+      return true;
+    }
+    const quoted = getQuotedImageMessage(message);
+    if (!quoted) {
+      await sendText(socket, jid, '⚠️ روی عکس موردنظر ریپلای کنید و .setbotpic را بفرستید.', '⚠️ Reply to the image you want and send .setbotpic.', language);
+      return true;
+    }
+    let tempImage;
+    try {
+      if (typeof socket.updateProfilePicture !== 'function') throw new Error('Bot profile update is unavailable');
+      const quotedMessage = { key: { remoteJid: jid, id: quoted.context.stanzaId, participant: quoted.context.participant || sender, fromMe: false }, message: quoted.context.quotedMessage };
+      const downloaded = await downloadMediaMessage(quotedMessage, 'buffer', {}, {
+        logger: require('pino')({ level: 'silent' }),
+        reuploadRequest: socket.updateMediaMessage
+      });
+      if (!Buffer.isBuffer(downloaded) || downloaded.length === 0 || downloaded.length > 8 * 1024 * 1024) throw new Error('Quoted image missing or too large');
+      const metadata = await sharp(downloaded).metadata();
+      if (!metadata.format || !['jpeg', 'png', 'webp', 'gif', 'tiff', 'avif'].includes(metadata.format)) throw new Error('Unsupported image format');
+      tempImage = await sharp(downloaded).rotate().resize(640, 640, { fit: 'cover' }).jpeg({ quality: 88 }).toBuffer();
+      const botJid = socket.user && (socket.user.id || socket.user.lid);
+      if (!botJid) throw new Error('Bot account JID unavailable');
+      await socket.updateProfilePicture(botJid, tempImage);
+      await sendText(socket, jid, '✅ عکس پروفایل RAHMAN-XMD تغییر کرد.', '✅ RAHMAN-XMD profile photo updated.', language);
+    } catch (error) {
+      console.error('Bot profile picture update failed:', error.message);
+      await sendText(socket, jid, '❌ تغییر عکس پروفایل ربات ناموفق شد. گزارش سرور را بررسی کنید.', '❌ Could not update the bot profile photo. Check server logs.', language);
+    }
+    return true;
+  }
   if (command === 'setgrouppic') {
     const quoted = getQuotedImageMessage(message);
     if (!quoted) {
@@ -1243,6 +1280,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '│ .lang / .زبان فارسی/انگلیسی/دوزبانه | زبان پاسخ‌ها',
       '│ .mode / .حالت عمومی/خصوصی | حالت ربات',
       '│ .botname / .نام‌ربات نام | نام پروفایل ربات',
+      '│ .setbotpic / .تغییر‌پروفایل‌ربات | تغییر عکس پروفایل ربات (مالک)',
+      '│ .setgrouppic / .تغییر‌پروفایل‌گروه | تغییر عکس پروفایل گروه (مدیران)',
       '│ .setonline / .آنلاین روشن/خاموش | وضعیت آنلاین',
       '│ .ping / .پینگ | آزمایش پاسخ‌گویی',
       '│ .alive / .زنده / .uptime / .فعالیت | وضعیت و زمان فعالیت',
