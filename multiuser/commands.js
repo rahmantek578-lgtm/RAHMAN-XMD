@@ -497,8 +497,7 @@ async function searchCommonsMedia(query, kind) {
     words.length > 3 ? words.slice(0, 3).join(' ') : normalized,
     words.length > 1 ? words.slice(0, 2).join(' ') : normalized
   ])];
-  let pages = [];
-  for (const variant of queryVariants) {
+  let pages = [];  for (const variant of queryVariants) {
     const endpoint = new URL('https://commons.wikimedia.org/w/api.php');
     endpoint.search = new URLSearchParams({
       action: 'query',
@@ -997,8 +996,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         if (!response.ok) throw new Error(data.error && data.error.message || 'OpenAI request failed');
         answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       }      if (!answer) throw new Error('The AI provider returned an empty response');
-      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI | هوش مصنوعی رحمان\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 کانال رسمی | Official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
-    } catch (error) {
+      await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI | هوش مصنوعی رحمان\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 کانال رسمی | Official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });    } catch (error) {
       console.error('AI command error:', error.message);
       const missing = error.message.includes('_API_KEY is not configured');
       await sendText(socket, jid,
@@ -1429,7 +1427,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       });
     } catch (error) {
       console.error('Menu text with logo preview could not be sent:', error.message);
-      await sendText(socket, jid, menuText, menuText, language);
+      await socket.sendMessage(jid, { text: menuText });
     }
     return true;
   }
@@ -1497,8 +1495,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   }  if (command === 'dice') {
     const roll = Math.floor(Math.random() * 6) + 1;
     const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-    await sendText(socket, jid,
-      '🎲 تاس RAHMAN-XMD: ' + faces[roll - 1] + '  عدد: ' + roll,
+    await sendText(socket, jid,      '🎲 تاس RAHMAN-XMD: ' + faces[roll - 1] + '  عدد: ' + roll,
       '🎲 RAHMAN-XMD dice: ' + faces[roll - 1] + '  Result: ' + roll,
       language);
     return true;
