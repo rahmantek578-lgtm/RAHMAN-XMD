@@ -4,6 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const sharp = require('sharp');
+const os = require('node:os');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const execFileAsync = promisify(execFile);
 const { detectPlatform, validateMediaUrl, normalizeSearchQuery, downloadMedia, cleanupDownload } = require('./downloader');
 const recentMessages = new Map();
 const antiBotTimers = new Map();
@@ -857,19 +861,22 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     return true;
   }
   if (command === 'sticker') {
+    let tempInput = '';
+    let tempOutput = '';
     try {
       let mediaMessage = null;
       const directBody = getUnwrappedMessageBody(message) || {};
-      if (directBody.imageMessage) {
+      const directMedia = directBody.imageMessage || directBody.videoMessage;
+      if (directMedia) {
         mediaMessage = message;
       } else {
         const context = getMessageContextInfo(message);
         const quoted = context && context.quotedMessage;
-        if (quoted && quoted.imageMessage) {
+        if (quoted && (quoted.imageMessage || quoted.videoMessage)) {
           mediaMessage = {
             key: {
               remoteJid: jid,
-              id: context.stanzaId || 'quoted-image',
+              id: context.stanzaId || 'quoted-media',
               fromMe: false,
               ...(context.participant ? { participant: context.participant } : {})
             },
@@ -879,18 +886,46 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       }
       if (!mediaMessage) {
         await sendText(socket, jid,
-          'برای ساخت استیکر، عکس معمولی را ریپلای کنید و .sticker بفرستید.',
-          'Reply to a regular image and send .sticker to create a sticker.', language);
+          'برای ساخت استیکر، عکس یا ویدیو را ریپلای کنید و .sticker بفرستید.',
+          'Reply to an image or video and send .sticker to create a sticker.', language);
         return true;
       }
       const mediaBody = getUnwrappedMessageBody(mediaMessage);
       const image = mediaBody && mediaBody.imageMessage;
-      if (!image || !String(image.mimetype || '').toLowerCase().startsWith('image/')) {
-        await sendText(socket, jid, '❌ فایل انتخاب‌شده عکس معتبر نیست.', '❌ The selected media is not a valid image.', language);
+      const video = mediaBody && mediaBody.videoMessage;
+      const selectedMedia = image || video;
+      if (image) {
+        if (!String(image.mimetype || '').toLowerCase().startsWith('image/')) {
+          await sendText(socket, jid, '❌ فایل انتخاب‌شده عکس معتبر نیست.', '❌ The selected media is not a valid image.', language);
+          return true;
+        }
+        if (Number(image.fileLength || 0) > 8 * 1024 * 1024) {
+          await sendText(socket, jid, '❌ حجم عکس باید کمتر از ۸ مگابایت باشد.', '❌ The image must be smaller than 8 MB.', language);
+          return true;
+        }
+        const input = await downloadMediaMessage(
+          mediaMessage,
+          'buffer',
+          {},
+          { logger: require('pino')({ level: 'silent' }), reuploadRequest: socket.updateMediaMessage }
+        );
+        if (!Buffer.isBuffer(input) || input.length === 0 || input.length > 8 * 1024 * 1024) {
+          throw new Error('Image download was empty or exceeded the size limit.');
+        }
+        const sticker = await sharp(input, { limitInputPixels: 40000000 })
+          .rotate()
+          .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 80, effort: 4 })
+          .toBuffer();
+        await socket.sendMessage(jid, { sticker });
         return true;
       }
-      if (Number(image.fileLength || 0) > 8 * 1024 * 1024) {
-        await sendText(socket, jid, '❌ حجم عکس باید کمتر از ۸ مگابایت باشد.', '❌ The image must be smaller than 8 MB.', language);
+      if (!video || !String(video.mimetype || '').toLowerCase().startsWith('video/')) {
+        await sendText(socket, jid, '❌ فایل انتخاب‌شده عکس یا ویدیوی معتبر نیست.', '❌ The selected media is not a valid image or video.', language);
+        return true;
+      }
+      if (Number(video.fileLength || 0) > 20 * 1024 * 1024) {
+        await sendText(socket, jid, '❌ حجم ویدیو باید کمتر از ۲۰ مگابایت باشد.', '❌ The video must be smaller than 20 MB.', language);
         return true;
       }
       const input = await downloadMediaMessage(
@@ -899,20 +934,37 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         {},
         { logger: require('pino')({ level: 'silent' }), reuploadRequest: socket.updateMediaMessage }
       );
-      if (!Buffer.isBuffer(input) || input.length === 0 || input.length > 8 * 1024 * 1024) {
-        throw new Error('Image download was empty or exceeded the size limit.');
+      if (!Buffer.isBuffer(input) || input.length === 0 || input.length > 20 * 1024 * 1024) {
+        throw new Error('Video download was empty or exceeded the size limit.');
       }
-      const sticker = await sharp(input, { limitInputPixels: 40000000 })
-        .rotate()
-        .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 80, effort: 4 })
-        .toBuffer();
+      const token = Date.now() + '-' + Math.random().toString(16).slice(2);
+      tempInput = path.join(os.tmpdir(), 'rahman-sticker-' + token + '.video');
+      tempOutput = path.join(os.tmpdir(), 'rahman-sticker-' + token + '.webp');
+      await fs.promises.writeFile(tempInput, input);
+      await execFileAsync('ffmpeg', [
+        '-hide_banner', '-loglevel', 'error', '-y', '-i', tempInput,
+        '-t', '6', '-an', '-vf',
+        'fps=12,scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000',
+        '-loop', '0', '-c:v', 'libwebp', '-quality', '55', '-compression_level', '6',
+        tempOutput
+      ], { timeout: 45000, maxBuffer: 1024 * 1024 });
+      const sticker = await fs.promises.readFile(tempOutput);
+      if (!sticker.length || sticker.length > 1024 * 1024) {
+        throw new Error('Animated sticker output is empty or exceeds 1 MB.');
+      }
       await socket.sendMessage(jid, { sticker });
+      await sendText(socket, jid,
+        '✅ استیکر متحرک ساخته شد. توجه: استیکر واتساپ صدا ندارد و حداکثر ۶ ثانیه از ویدیو استفاده شد.',
+        '✅ Animated sticker created. WhatsApp stickers are silent; up to 6 seconds of the video were used.', language);
     } catch (error) {
       console.error('Sticker creation failed:', error.message);
       await sendText(socket, jid,
-        '❌ ساخت استیکر ناموفق شد. عکس دیگری امتحان کنید.',
-        '❌ Sticker creation failed. Please try another image.', language);
+        '❌ ساخت استیکر ناموفق شد. ویدیوی کوتاه‌تر یا عکس دیگری امتحان کنید.',
+        '❌ Sticker creation failed. Try a shorter video or another image.', language);
+    } finally {
+      for (const file of [tempInput, tempOutput]) {
+        if (file) await fs.promises.unlink(file).catch(() => {});
+      }
     }
     return true;
   }
