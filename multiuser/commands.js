@@ -36,7 +36,7 @@ const GROUP_ADMIN_COMMANDS = new Set([
 // Persian command aliases are disabled; English commands only.
 // Persian aliases are accepted only after the required dot prefix.
 const PERSIAN_COMMAND_ALIASES = Object.freeze({
-  'منو': 'menu', 'راهنما': 'help', 'م': 'menu', 'تغییرعکسگروه': 'setgrouppic', 'تنظیم‌عکس‌گروه': 'setgrouppic', 'تغییرپروفایلگروه': 'setgrouppic', 'تغییرپروفایلربات': 'setbotpic', 'تنظیم‌پروفایل‌ربات': 'setbotpic',
+  'منو': 'menu', 'راهنما': 'help', 'م': 'menu', 'تغییرعکسگروه': 'setgrouppic', 'تنظیم‌عکس‌گروه': 'setgrouppic', 'تغییرپروفایلگروه': 'setgrouppic', 'تغییرپورفایلالگروه': 'setgrouppic', 'تغییرپروفایلربات': 'setbotpic', 'تنظیم‌پروفایل‌ربات': 'setbotpic', 'تغییرپورفایلربات': 'setbotpic',
   'پینگ': 'ping', 'زنده': 'alive', 'فعالیت': 'uptime',
   'مخزن': 'repo', 'اسکریپت': 'script', 'شناسه': 'jid',
   'هوش': 'ai', 'هوش‌مصنوعی': 'ai', 'جی‌پی‌تی': 'gpt', 'جمینای': 'gemini',
@@ -351,7 +351,7 @@ function validCommandInvocation(command, args, message) {
   const value = args.join(' ').trim();
   const mentions = getMentions(message);
   if (command === 'sticker') return args.length === 0;
-  if (command === 'setgrouppic' || command === 'setbotpic') return args.length === 0 && Boolean(getQuotedImageMessage(message));
+  if (command === 'setgrouppic' || command === 'setbotpic') return args.length === 0;
   if (command === 'rps') return args.length === 1 && ['rock', 'paper', 'scissors'].includes(args[0].toLowerCase());
   if (['promote', 'demote'].includes(command)) {
     // Either a WhatsApp @mention or a quoted participant is a valid target.
@@ -520,6 +520,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     .replace(/^\.عکس\s+گروه(?=\s|$)/u, '.grouppp')
     .replace(/^\.تغییر\s+عکس\s+گروه(?=\s|$)/u, '.setgrouppic')
     .replace(/^\.تغییر\s+پروفایل\s+گروه(?=\s|$)/u, '.setgrouppic')
+    .replace(/^\.تغییر\s+پورفایل\s+گروه(?=\s|$)/u, '.setgrouppic')
+    .replace(/^\.تغییر\s+پروفایل\s+ربات(?=\s|$)/u, '.setbotpic')
+    .replace(/^\.تغییر\s+پورفایل\s+ربات(?=\s|$)/u, '.setbotpic')
     .replace(/^\.تنظیم\s+پروفایل\s+گروه(?=\s|$)/u, '.setgrouppic')
     .replace(/^\.تغییر\s+پروفایل\s+ربات(?=\s|$)/u, '.setbotpic')
     .replace(/^\.تنظیم\s+پروفایل\s+ربات(?=\s|$)/u, '.setbotpic')
