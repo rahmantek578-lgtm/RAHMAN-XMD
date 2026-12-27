@@ -458,51 +458,94 @@ function buildChannelMenuText() {
 async function searchCommonsMedia(query, kind) {
   const normalized = normalizeSearchQuery(query);
   if (!normalized || !['image', 'audio', 'video'].includes(kind)) throw new Error('INVALID_MEDIA_SEARCH');
-  // Commons uses filetype:audio (not filemime:audio) for broad audio searches.
+
   const fileType = kind === 'image' ? 'bitmap' : kind;
-  const endpoint = new URL('https://commons.wikimedia.org/w/api.php');
-  endpoint.search = new URLSearchParams({
-    action: 'query', format: 'json', formatversion: '2', generator: 'search',
-    gsrnamespace: '6', gsrsearch: normalized + ' filetype:' + fileType,
-    gsrlimit: '20', prop: 'imageinfo',
-    iiprop: 'url|mime|extmetadata|size',
-    ...(kind === 'image' ? { iiurlwidth: '1280' } : {}),
-    maxlag: '5'
-  }).toString();
-  const response = await fetch(endpoint, {
-    headers: { 'user-agent': 'RAHMAN-XMD/7.0 (media search; contact: bot owner)' },
-    signal: AbortSignal.timeout(20000)
-  });
-  if (!response.ok) throw new Error('COMMONS_SEARCH_FAILED');
-  const data = await response.json();
-  const pages = Array.isArray(data.query && data.query.pages)
-    ? data.query.pages
-    : Object.values(data.query && data.query.pages || {});
+  const words = normalized.split(' ').filter(Boolean);
+  const queryVariants = [...new Set([
+    normalized,
+    words.length > 3 ? words.slice(0, 3).join(' ') : normalized,
+    words.length > 1 ? words.slice(0, 2).join(' ') : normalized
+  ])];
+  let pages = [];
+
+  for (const variant of queryVariants) {
+    const endpoint = new URL('https://commons.wikimedia.org/w/api.php');
+    endpoint.search = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      formatversion: '2',
+      generator: 'search',
+      gsrnamespace: '6',
+      gsrsearch: variant + ' filetype:' + fileType,
+      gsrlimit: '50',
+      prop: 'imageinfo',
+      iiprop: 'url|mime|extmetadata|size',
+      ...(kind === 'image' ? { iiurlwidth: '1280' } : {}),
+      maxlag: '5'
+    }).toString();
+
+    const response = await fetch(endpoint, {
+      headers: {
+        accept: 'application/json',
+        'user-agent': 'RAHMAN-XMD/7.1 (open media search)'
+      },
+      signal: AbortSignal.timeout(20000)
+    });
+    if (!response.ok) throw new Error('COMMONS_SEARCH_FAILED');
+    const data = await response.json();
+    if (data && data.error) throw new Error('COMMONS_SEARCH_FAILED');
+    const found = Array.isArray(data.query && data.query.pages)
+      ? data.query.pages
+      : Object.values(data.query && data.query.pages || {});
+    pages = pages.concat(found);
+    if (pages.length) break;
+  }
+
+  const plain = item => String(item && item.value || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#0*39;/g, "'")
+    .replace(/\\s+/g, ' ')
+    .trim();
+
   const valid = pages
     .map(page => ({ page, info: page.imageinfo && page.imageinfo[0] }))
     .filter(({ info }) => {
       if (!info || !info.url) return false;
       const mime = String(info.mime || '').toLowerCase();
+      const size = Number(info.size || 0);
+      if (!Number.isFinite(size) || size <= 0 || size > 45 * 1024 * 1024) return false;
       if (kind === 'audio') return mime.startsWith('audio/') && !mime.includes('midi');
       if (kind === 'video') return mime.startsWith('video/');
       return mime.startsWith('image/');
     })
-    .sort((a, b) => Number(a.info.size || 0) - Number(b.info.size || 0));
+    .map(item => {
+      const title = String(item.page.title || '').toLowerCase();
+      const matchedWords = words.filter(word => title.includes(word.toLowerCase())).length;
+      const size = Number(item.info.size || 0);
+      const sizeScore = size >= 256 * 1024 && size <= 18 * 1024 * 1024 ? 3 : 0;
+      return { ...item, score: matchedWords * 5 + sizeScore };
+    })
+    .sort((a, b) => b.score - a.score || Number(a.info.size || 0) - Number(b.info.size || 0));
+
   const selected = valid[0];
   if (!selected) throw new Error('COMMONS_NO_RESULT');
+
   const { page, info } = selected;
   const meta = info.extmetadata || {};
-  const plain = item => String(item && item.value || '')
-    .replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-  const license = plain(meta.LicenseShortName) || 'See source page';
+  const license = plain(meta.LicenseShortName) || 'See the Wikimedia Commons source page';
   const artist = plain(meta.Artist) || 'Wikimedia Commons contributor';
+  const source = 'https://commons.wikimedia.org/wiki/' +
+    encodeURIComponent(String(page.title || '').replace(/ /g, '_'));
+
   return {
     url: kind === 'image' ? (info.thumburl || info.url) : info.url,
     mime: info.mime || '',
+    size: Number(info.size || 0),
     title: page.title || 'Wikimedia Commons media',
     license,
     artist,
-    source: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(String(page.title || '').replace(/ /g, '_'))
+    source
   };
 }
 
@@ -2076,4 +2119,4 @@ function attach(socket, store, ownerId) {
     }
   });
 }
-module.exports = { attach, getText, validCommandInvocation };
+module.exports = { attach, getText, validCommandInvocation, searchCommonsMedia };
