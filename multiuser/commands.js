@@ -70,6 +70,32 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'لینکضد': 'antilink', 'سپمضد': 'antispam', 'سټیکر': 'sticker', 'ویډیو': 'video',
   'ډاونلوډ': 'download', 'سندره': 'play', 'غلی': 'mute', 'بیاخلاص': 'unmute', 'خلاص': 'unmute',
   'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin', 'بازی': 'rps', 'سنگکاغذقیچی': 'rps'
+  // Persian/Dari aliases for all remaining registered commands.
+  'جی‌پی‌تی‌چهار': 'gpt4', 'چت‌جی‌پی‌تی': 'gpt', 'هوش‌جمینای': 'gemini',
+  'برچسب‌مخفی': 'hidetag', 'ارسال‌کانال': 'channelpost', 'پست‌کانال': 'channelpost',
+  'منوی‌کانال': 'channelmenu', 'دریافت‌حریم‌خصوصی': 'getprivacy',
+  'حالت‌ربات': 'mode', 'تغییر‌نام‌ربات': 'botname', 'تنظیم‌نام': 'botname',
+  'وضعیت‌آنلاین': 'setonline', 'تنظیم‌آنلاین': 'setonline',
+  'تغییر‌بیو': 'updatebio', 'تنظیم‌بیو': 'updatebio',
+  'حریم‌گروه': 'groupsprivacy', 'تنظیم‌حریم‌گروه': 'groupsprivacy',
+  'هشدار‌دادن': 'warn', 'فهرست‌هشدار': 'warnings', 'پاک‌کردن‌هشدارها': 'resetwarn',
+  'اجازه‌لینک': 'linkallow', 'مدیریت‌لینک‌مجاز': 'linkallow',
+  'ضد‌ربات': 'antibot', 'ضداستیکر‌نامناسب': 'antibadsticker',
+  'ضدویدیوی‌نامناسب': 'antibadvideo', 'ضد‌توهین': 'antiinsult',
+  'تنظیم‌متن‌خداحافظی': 'setgoodbye', 'تنظیم‌متن‌خوشامد': 'setwelcome',
+  'سنگ‌کاغذ‌قیچی': 'rps', 'یوتیوب‌دانلود': 'youtube', 'دانلود‌یوتیوب': 'yt',
+  'دانلود‌تیک‌تاک': 'tiktok', 'دانلود‌اینستاگرام': 'instagram',
+  'دانلود‌رسانه': 'download', 'دریافت‌لینک': 'download',
+  'لینک‌دعوت': 'linkgroup', 'گرفتن‌لینک‌گروه': 'linkgroup',
+  'باطل‌کردن‌لینک': 'revoke', 'خروج‌ازگروه': 'leave', 'ترک‌گروه': 'leave',
+  'حذف‌پیام': 'delete', 'پاک‌کردن‌پیام': 'delete',
+  'عکس‌گروه': 'grouppp', 'تصویر‌گروه': 'grouppp',
+  'عکس‌پروفایل‌کامل': 'fullpp', 'تغییر‌نام‌گروه': 'groupname',
+  'تغییر‌توضیح‌گروه': 'groupdesc', 'افزودن‌عضو': 'add',
+  'ارتقای‌مدیر': 'promote', 'تنزیل‌مدیر': 'demote',
+  'قفل‌گروه': 'mute', 'بازکردن‌قفل‌گروه': 'unmute',
+  'بازی‌سنگ‌کاغذقیچی': 'rps', 'شیر‌یا‌خط': 'coin';
+
 });
 const PERSIAN_ARGUMENT_ALIASES = Object.freeze({
   'روشن': 'on', 'فعال': 'on', 'فعال‌سازی': 'on',
