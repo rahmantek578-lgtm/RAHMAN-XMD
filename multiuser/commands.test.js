@@ -397,6 +397,22 @@ test('private mode allows group admins to use admin commands', async () => {
   assert.match(h.sent.at(-1).payload.text, /ضدلینک فعال شد/);
 });
 
+test('group admin checks resolve the bot LID to its phone JID', async () => {
+  const h = makeHarness();
+  h.socket.user = { id: '99887766@lid' };
+  h.socket.signalRepository = {
+    lidMapping: {
+      async getPNForLID(lid) {
+        assert.equal(lid, '99887766@lid');
+        return '15550000000@s.whatsapp.net';
+      }
+    }
+  };
+  await emitMemberCommand(h, '.antilink on', '15550000000@s.whatsapp.net');
+  assert.equal(h.getGroupSettings().antilink, true);
+  assert.match(h.sent.at(-1).payload.text, /ضدلینک فعال شد/);
+});
+
 test('private mode blocks regular users from all commands in groups', async () => {
   const h = makeHarness('private');
   await emitMemberCommand(h, '.antilink on', '15550000001@s.whatsapp.net');
