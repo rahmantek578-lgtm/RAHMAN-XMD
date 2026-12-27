@@ -1421,13 +1421,21 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
             mediaType: 1,
             renderLargerThumbnail: true,
             thumbnail: menuLogo,
-            sourceUrl: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
           }
         }
       });
     } catch (error) {
       console.error('Menu text with logo preview could not be sent:', error.message);
-      await socket.sendMessage(jid, { text: menuText });
+      await socket.sendMessage(jid, {
+        text: menuText,
+        templateButtons: [{
+          index: 1,
+          urlButton: {
+            displayText: '📢 مشاهده کانال',
+            url: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+          }
+        }]
+      });
     }
     return true;
   }
