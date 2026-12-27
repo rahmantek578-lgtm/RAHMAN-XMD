@@ -58,7 +58,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'ادمین‌کردن': 'promote', 'عزل': 'demote', 'اخراج': 'kick', 'افزودن': 'add',
   'نام‌گروه': 'groupname', 'توضیحات‌گروه': 'groupdesc', 'مدیران': 'admins',
   'سکوت': 'mute', 'رفع‌سکوت': 'unmute', 'لغولینک': 'revoke',
-  'ترک': 'leave', 'لینک‌گروه': 'linkgroup', 'اطلاعات‌گروه': 'groupinfo',
+  'ترک': 'leave', 'لینک': 'linkgroup', 'لینک‌گروه': 'linkgroup', 'لینک‌گروپ': 'linkgroup', 'گرفتن‌لینک': 'linkgroup', 'اطلاعات‌گروه': 'groupinfo',
   'هشدار': 'warn', 'هشدارها': 'warnings', 'پاک‌کردن‌هشدار': 'resetwarn',
   'منشن': 'tagall', 'منشن‌همه': 'tagall', 'باز': 'unmute', 'تاس': 'dice', 'نرد': 'dice',
   'بازکردن‌گروه': 'unmute', 'رفع‌صمت': 'unmute', 'رفع‌الكتم': 'unmute',
@@ -517,6 +517,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   // messages are consumed silently and never trigger a reply.
   // Accept both compact and spaced Persian spelling of the anti-link command.
   const normalizedCommandText = text
+    .replace(/^\.\s+(?=\S)/u, '.')
     .replace(/^\.عکس\s+پروفایل(?=\s|$)/u, '.fullpp')
     .replace(/^\.پروفایل\s+گروه(?=\s|$)/u, '.grouppp')
     .replace(/^\.پروفایل\s+گروپ(?=\s|$)/u, '.grouppp')
@@ -1254,7 +1255,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '│ .admins / .مدیران | فهرست مدیران',
       '│ .groupname / .نام‌گروه | تغییر نام گروه',
       '│ .groupdesc / .توضیحات‌گروه | توضیحات گروه',
-      '│ .linkgroup / .لینک‌گروه | دریافت لینک گروه',
+      '│ .linkgroup / .لینک / .لینک‌گروه / .لینک‌گروپ | دریافت لینک دعوت گروه',
       '│ .revoke / .لغولینک | باطل‌کردن لینک',
       '│ .mute / .سکوت / .unmute / .رفع‌سکوت | بستن/بازکردن ارسال پیام',
       '│ .leave / .ترک | خروج ربات (مالک)',
