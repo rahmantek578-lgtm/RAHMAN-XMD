@@ -299,7 +299,7 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
 
 const NO_ARGUMENT_COMMANDS = new Set([
   'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
-  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker', 'creator', 'status', 'time',
+  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker', 'creator', 'status', 'time', 'grouppp',
   'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings', 'creator', 'status', 'time',
   'promote', 'demote', 'kick'
 ]);
@@ -507,9 +507,9 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
   }
   // Only registered commands with their documented argument shape reach handlers.
   const registeredCommands = new Set([
-    ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline', 'qr', 'weather', 'grouppp',
+    ...NO_ARGUMENT_COMMANDS, 'tagall', 'hidetag', 'channelpost', 'setonline',
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini', 'translate', 'summarize', 'joke', 'fact', 'motivation',
-    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc', 'grouppp',
+    'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc', 'grouppp', 'qr', 'weather',
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'creator', 'status', 'time', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
