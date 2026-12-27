@@ -439,51 +439,101 @@ function validCommandInvocation(command, args, message) {
 }
 
 function buildChannelMenuText() {
-  return [
-    '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
-    '          ✦ RAHMAN-XMD ✦',
-    '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-    'Prefix: .',
-    '🇦🇫 فرمان‌های انگلیسی و فارسی | English & Persian commands (use dot prefix).',
-    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 AI & TOOLS | هوش مصنوعی و ابزارها 】',
-    '.ai text | .gpt text | .gemini text | .font text',
-    '.translate text | .summarize text | .joke topic | .fact topic | .motivation topic',
-    '.qr text-or-link | .weather city | .grouppp',
-    '.play open-licensed audio title | .آهنگ نام آهنگ',
-    '.image / .عکس موضوع | .video URL | .ویدیو لینک',
-    '.download URL',
-    '.yt URL | .tiktok URL | .instagram URL',
-    '.fullpp | .delete (reply)',
-    '.play song name or URL | .video URL | .download URL',
-    '.yt URL | .tiktok URL | .instagram URL',
-    '.sticker (reply to image) | ساخت استیکر از عکس',
-    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 GROUP SECURITY | امنیت گروه 】',
-    '.antilink / .ضدلینک روشن/خاموش/هشدار/اخراج',
-    '.antibot / .ضدربات روشن/خاموش/افزودن/حذف @member',
-    '.antispam / .ضداسپم | .antisticker / .ضداستیکر روشن/خاموش',
-    '.antibadsticker / .ضداستیکرخراب | .antibadvideo / .ضدویدیوی‌خراب',
-    '.antiinsult / .ضدتوهین | .welcome / .خوشامد | .goodbye / .خداحافظی',
-    '.linkallow add/remove @member',
-    '.badword add/remove/list/clear | .setwelcome text | .settings',
-    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 GROUP MANAGEMENT | مدیریت گروه 】',
-    '.groupinfo / .اطلاعات‌گروه | .admins / .مدیران | .tagall / .منشن‌همه / .تگ‌همه متن | .hidetag / .تگ‌مخفی متن',
-    '.promote @member | .demote @member | .k (reply to a member)',
-    '.add number | .groupname name | .groupdesc text',
-    '.linkgroup | .revoke | .mute | .unmute | .leave (owner)',
-    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '【 BOT SETTINGS | تنظیمات ربات 】',
-    '.lang fa/en/bilingual | .mode public/private | .botname name',
-    '.warn @member | .warnings @member | .resetwarn @member',
-    '.setonline on/off | .ping | .alive | .uptime | .jid | .repo',
-    '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    '🇦🇫 منوی ربات رحمان | 🇬🇧 RAHMAN-XMD BOT MENU',
-    '👑 Created by RAIS RAHMAN | ساخته شده توسط رئیس رحمان',
-    '📢 Official channel | کانال رسمی:',
-    'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-  ].join('\n');
+  return `╭━━━『 ⚡ RAHMAN-XMD ⚡ 』━━━╮
+┃                              ┃
+┃       𓆩 𝐑𝐀𝐇𝐌𝐀𝐍 𝐗𝐌𝐃 𓆪       ┃
+┃     𝐍𝐄𝐗𝐓 𝐆𝐄𝐍𝐄𝐑𝐀𝐓𝐈𝐎𝐍 𝐁𝐎𝐓     ┃
+┃                              ┃
+┃   👑 𝐂𝐑𝐄𝐀𝐓𝐎𝐑: 𝐑𝐀𝐈𝐒 𝐑𝐀𝐇𝐌𝐀𝐍   ┃
+┃   🌐 𝐏𝐄𝐑𝐒𝐈𝐀𝐍 × 𝐄𝐍𝐆𝐋𝐈𝐒𝐇     ┃
+╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭━━━〔 🤖 𝐀𝐈 𝐒𝐘𝐒𝐓𝐄𝐌 〕━━━╮
+┃ .ai       ⟡ .هوش
+┃ .gpt      ⟡ .جی‌پی‌تی
+┃ .gpt4     ⟡ .جی‌پی‌تی‌چهار
+┃ .gemini   ⟡ .جمینای
+┃ .translate ⟡ .ترجمه
+┃ .summarize ⟡ .خلاصه
+┃ .joke     ⟡ .جوک
+┃ .fact     ⟡ .دانستنی
+┃ .font     ⟡ .فونت
+┃ .qr       ⟡ .کیوآرکد
+┃ .weather  ⟡ .آب‌وهوا
+╰━━━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭━━━〔 🎬 𝐌𝐄𝐃𝐈𝐀 〕━━━╮
+┃ .play      ⟡ .پخش
+┃ .video     ⟡ .ویدیو
+┃ .yt        ⟡ .یوتیوب
+┃ .tiktok    ⟡ .تیک‌تاک
+┃ .instagram ⟡ .اینستاگرام
+┃ .sticker   ⟡ .استیکر
+┃ .fullpp    ⟡ .عکس‌پروفایل
+┃ .grouppp   ⟡ .عکس‌گروه
+┃ .delete    ⟡ .حذف
+╰━━━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭━━━〔 👥 𝐆𝐑𝐎𝐔𝐏 𝐌𝐀𝐍𝐀𝐆𝐄𝐌𝐄𝐍𝐓 〕━━━╮
+┃ .kick      ⟡ .اخراج
+┃ .add       ⟡ .افزودن
+┃ .promote   ⟡ .ارتقا
+┃ .demote    ⟡ .عزل
+┃ .tagall    ⟡ .منشن‌همه
+┃ .hidetag   ⟡ .تگ‌مخفی
+┃ .groupinfo ⟡ .اطلاعات‌گروه
+┃ .admins    ⟡ .مدیران
+┃ .groupname ⟡ .نام‌گروه
+┃ .groupdesc ⟡ .توضیحات‌گروه
+┃ .linkgroup ⟡ .لینک‌گروه
+┃ .revoke    ⟡ .لغولینک
+┃ .mute      ⟡ .سکوت
+┃ .unmute    ⟡ .رفع‌سکوت
+┃ .leave     ⟡ .ترک
+╰━━━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭━━━〔 🛡️ 𝐒𝐄𝐂𝐔𝐑𝐈𝐓𝐘 〕━━━╮
+┃ .antilink      ⟡ .ضدلینک
+┃ .antibot       ⟡ .ضدربات
+┃ .antispam      ⟡ .ضداسپم
+┃ .antisticker   ⟡ .ضداستیکر
+┃ .antibadsticker ⟡ .ضداستیکرخراب
+┃ .antibadvideo  ⟡ .ضدویدیوی‌خراب
+┃ .antiinsult    ⟡ .ضدتوهین
+┃ .badword       ⟡ .کلمه‌ممنوع
+┃ .linkallow     ⟡ .اجازه‌لینک
+┃ .warn          ⟡ .هشدار
+┃ .warnings      ⟡ .هشدارها
+┃ .resetwarn     ⟡ .پاک‌کردن‌هشدار
+┃ .welcome       ⟡ .خوشامد
+┃ .goodbye       ⟡ .خداحافظی
+┃ .settings      ⟡ .تنظیمات
+╰━━━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭━━━〔 ⚙️ 𝐒𝐄𝐓𝐓𝐈𝐍𝐆𝐒 〕━━━╮
+┃ .lang          ⟡ .زبان
+┃ .mode          ⟡ .حالت
+┃ .botname       ⟡ .نام‌ربات
+┃ .setbotpic     ⟡ .تغییر‌پروفایل‌ربات
+┃ .setgrouppic   ⟡ .تغییر‌پروفایل‌گروه
+┃ .setonline     ⟡ .آنلاین
+┃ .ping          ⟡ .پینگ
+┃ .alive         ⟡ .زنده
+┃ .uptime        ⟡ .فعالیت
+┃ .jid           ⟡ .شناسه
+┃ .repo          ⟡ .مخزن
+┃ .updatebio     ⟡ .تغییر‌بیو
+┃ .getprivacy    ⟡ .حریم‌خصوصی
+┃ .groupsprivacy ⟡ .حریم‌گروه
+┃ .channelmenu   ⟡ .منوی‌کانال
+┃ .channelpost   ⟡ .اطلاعیه‌کانال
+╰━━━━━━━━━━━━━━━━━━━━━━━━╯
+
+╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮
+┃ 👑 𝐑𝐀𝐈𝐒 𝐑𝐀𝐇𝐌𝐀𝐍             ┃
+┃ ⚡ 𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘 𝐑𝐀𝐇𝐌𝐀𝐍-𝐗𝐌𝐃   ┃
+┃ 📢 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋       ┃
+╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯`;
 }
 
 async function searchCommonsMedia(query, kind) {
