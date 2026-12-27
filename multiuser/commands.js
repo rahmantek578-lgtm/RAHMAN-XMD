@@ -344,6 +344,21 @@ function isAdmin(metadata, jid) {
   });
   return Boolean(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
 }
+async function isAdminForSocket(socket, metadata, jid) {
+  if (isAdmin(metadata, jid)) return true;
+  const mapping = socket && socket.signalRepository && socket.signalRepository.lidMapping;
+  if (!mapping || typeof mapping.getPNForLID !== 'function') return false;
+  for (const alias of jidAliases(jid)) {
+    if (!alias.endsWith('@lid')) continue;
+    try {
+      const phoneJid = await mapping.getPNForLID(alias);
+      if (phoneJid && isAdmin(metadata, phoneJid)) return true;
+    } catch (_) {
+      // A missing LID mapping must fail closed; never grant admin access by guess.
+    }
+  }
+  return false;
+}
 function bilingual(fa, en) { return [fa, en].filter(Boolean).join('\n'); }
 async function sendText(socket, jid, fa, en, language = 'bilingual') {
   const selected = language === 'en' ? en : language === 'fa' ? fa : bilingual(fa, en);
@@ -706,7 +721,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     if (!isGroup) return false;
     if (!metadata) {
       metadata = await socket.groupMetadata(jid);
-      senderAdmin = isAdmin(metadata, sender);
+      senderAdmin = await isAdminForSocket(socket, metadata, sender);
     }
     return senderAdmin;
   };
@@ -724,7 +739,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       return true;
     }
     const botIds = socket.user ? [socket.user.id, socket.user.lid, socket.user.phoneNumber] : [];
-    if (!botIds.some(Boolean) || !isAdmin(metadata, botIds)) {
+    if (!botIds.some(Boolean) || !(await isAdminForSocket(socket, metadata, botIds))) {
       await sendText(socket, jid, '❌ ابتدا خود RAHMAN-XMD را مدیر همین گروه کنید؛ سپس فرمان را اجرا کنید.', '❌ Make RAHMAN-XMD an admin of this group first, then run the command.', language);
       return true;
     }
@@ -1172,7 +1187,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     try {
       if (!isGroup) throw new Error('Group profile can only be changed inside a group.');
       const groupMetadata = await socket.groupMetadata(jid);
-      if (!isAdmin(groupMetadata, socket.user)) throw new Error('RAHMAN-XMD is not an admin in this group.');
+      if (!(await isAdminForSocket(socket, groupMetadata, socket.user))) throw new Error('RAHMAN-XMD is not an admin in this group.');
       if (typeof socket.updateProfilePicture !== 'function') throw new Error('Group profile update is unavailable in this Baileys build.');
       const downloaded = await downloadMediaMessage(imageMessage, 'buffer', {}, {
         logger: require('pino')({ level: 'silent' }),
@@ -1536,7 +1551,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       return true;
     }
     const botJid = socket.user && socket.user.id;
-    if (!botJid || !isAdmin(metadata, botJid)) {
+    if (!botJid || !(await isAdminForSocket(socket, metadata, socket.user))) {
       await sendText(socket, jid, '❌ ابتدا ربات را مدیر گروه کنید.', '❌ Make the bot a group admin first.', language);
       return true;
     }
@@ -1553,15 +1568,15 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     }
     if (['promote', 'demote', 'kick'].includes(command)) {
       const target = targets[0];
-      if (command === 'kick' && isAdmin(metadata, target)) {
+      if (command === 'kick' && await isAdminForSocket(socket, metadata, target)) {
         await sendText(socket, jid, '❌ این دستور فقط برای اخراج اعضای عادی است؛ ادمین‌های گروه قابل اخراج نیستند.', '❌ This command only removes regular members. Group admins cannot be removed with .k.', language);
         return true;
       }
-      if (command === 'promote' && isAdmin(metadata, target)) {
+      if (command === 'promote' && await isAdminForSocket(socket, metadata, target)) {
         await sendText(socket, jid, 'ℹ️ این عضو از قبل مدیر است.', 'ℹ️ This member is already an admin.', language);
         return true;
       }
-      if (command === 'demote' && !isAdmin(metadata, target)) {
+      if (command === 'demote' && !(await isAdminForSocket(socket, metadata, target))) {
         await sendText(socket, jid, 'ℹ️ این عضو مدیر گروه نیست.', 'ℹ️ This member is not a group admin.', language);
         return true;
       }
@@ -1617,7 +1632,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, '❌ فقط مدیر گروه می‌تواند این کار را انجام دهد.', '❌ Only group admins can do this.', language);
       return true;
     }
-    if (!isAdmin(metadata, socket.user && socket.user.id)) {
+    if (!(await isAdminForSocket(socket, metadata, socket.user))) {
       await sendText(socket, jid, '❌ ابتدا ربات را مدیر گروه کنید.', '❌ Make the bot a group admin first.', language);
       return true;
     }
@@ -1651,7 +1666,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, '❌ این فرمان فقط در گروه کار می‌کند.', '❌ This command only works in groups.', language);
       return true;
     }
-    if (!(await ensureAdmin()) || !isAdmin(metadata, socket.user && socket.user.id)) {
+    if (!(await ensureAdmin()) || !(await isAdminForSocket(socket, metadata, socket.user))) {
       await sendText(socket, jid, '❌ برای دریافت لینک، ربات و شما باید مدیر گروه باشید.', '❌ Both you and the bot must be group admins to get the invite link.', language);
       return true;
     }
@@ -1682,7 +1697,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     const target = normalizeJid(getMentions(message)[0]);
     metadata = metadata || await socket.groupMetadata(jid);
     const member = (metadata.participants || []).find(p => [...jidAliases(p)].includes(target));
-    if (!member || isAdmin(metadata, target)) {
+    if (!member || await isAdminForSocket(socket, metadata, target)) {
       await sendText(socket, jid, '❌ عضو عادی گروه را تگ کنید؛ اخطار برای مدیران ثبت نمی‌شود.', '❌ Mention a regular group member. Admins cannot receive bot warnings.', language);
       return true;
     }
@@ -1707,7 +1722,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     await saveSettings(jid, settings);
     if (next >= 3) {
       const botIds = socket.user ? [socket.user.id, socket.user.lid, socket.user.phoneNumber] : [];
-      if (botIds.some(Boolean) && isAdmin(metadata, botIds)) {
+      if (botIds.some(Boolean) && await isAdminForSocket(socket, metadata, botIds)) {
         await socket.groupParticipantsUpdate(jid, [target], 'remove');
         await sendText(socket, jid, '⛔ عضو پس از دریافت ۳ اخطار از گروه حذف شد. دلیل: ' + reason, '⛔ The member was removed after 3 warnings. Reason: ' + reason, language);
       } else {
@@ -1746,7 +1761,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       await sendText(socket, jid, '❌ عضو انتخاب‌شده در این گروه پیدا نشد.', '❌ The selected account is not a member of this group.', language);
       return true;
     }
-    if (isAdmin(metadata, target)) {
+    if (await isAdminForSocket(socket, metadata, target)) {
       await sendText(socket, jid, '❌ حساب مدیر گروه در فهرست ضدربات ثبت نمی‌شود.', '❌ Group admins cannot be added to the Anti-Bot list.', language);
       return true;
     }
@@ -1939,7 +1954,7 @@ async function handleMessage(socket, message, store, ownerId) {
         const requestedCommand = lookupAlias(PERSIAN_COMMAND_ALIASES, rawRequestedCommand) || rawRequestedCommand;
         if (!PRIVATE_MODE_ADMIN_COMMANDS.has(requestedCommand)) return;
         const groupMetadata = await socket.groupMetadata(jid);
-        if (!isAdmin(groupMetadata, sender)) return;
+        if (!(await isAdminForSocket(socket, groupMetadata, sender))) return;
       }
     }
     if (await handleCommand(socket, message, settings, (groupJid, next) => store.setGroupSettings(ownerId, groupJid, next), store, ownerId, isOwner)) return;
@@ -1951,10 +1966,10 @@ async function handleMessage(socket, message, store, ownerId) {
       ? [socket.user.id, socket.user.lid, socket.user.phoneNumber]
       : [];
     const metadata = await socket.groupMetadata(jid);
-    const botIsAdmin = botIdentities.some(Boolean) && isAdmin(metadata, botIdentities);
+    const botIsAdmin = botIdentities.some(Boolean) && await isAdminForSocket(socket, metadata, socket.user);
     if (!botIsAdmin) {
       console.warn('Group moderation skipped: bot admin identity did not match group participant metadata.');
-      if (settings.antibot && (settings.antiBotUsers || []).map(normalizeJid).includes(normalizeJid(sender)) && !isAdmin(metadata, sender)) {
+      if (settings.antibot && (settings.antiBotUsers || []).map(normalizeJid).includes(normalizeJid(sender)) && !(await isAdminForSocket(socket, metadata, sender))) {
         const warning = '⚠️ هشدار ضدربات: این حساب توسط مدیر گروه برای بررسی مشخص شده است. ربات مدیر گروه نیست و فعلاً نمی‌تواند آن را حذف کند.\n⚠️ Anti-Bot warning: This account was flagged by a group admin. RAHMAN-XMD is not a group admin and cannot remove it yet.';
         await socket.sendMessage(jid, { text: warning + '\n\n@' + String(sender).split('@')[0].split(':')[0], mentions: [sender] });
       }
@@ -1962,7 +1977,7 @@ async function handleMessage(socket, message, store, ownerId) {
     }
 
     // Never moderate group admins: their links and messages are exempt.
-    if (isAdmin(metadata, sender)) return;
+    if (await isAdminForSocket(socket, metadata, sender)) return;
 
     const language = settings && ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual';
     const localized = (fa, en) => language === 'fa' ? fa : language === 'en' ? en : fa + '\n' + en;
@@ -1982,9 +1997,9 @@ async function handleMessage(socket, message, store, ownerId) {
             const latestSettings = await store.getGroupSettings(ownerId, jid);
             if (!latestSettings.antibot || !(latestSettings.antiBotUsers || []).map(normalizeJid).includes(normalizeJid(sender))) return;
             const fresh = await socket.groupMetadata(jid);
-            const botNowAdmin = isAdmin(fresh, botIdentities);
+            const botNowAdmin = await isAdminForSocket(socket, fresh, socket.user);
             const targetStillPresent = (fresh.participants || []).some(p => [...jidAliases(p)].some(alias => alias === normalizeJid(sender)));
-            if (!targetStillPresent || !botNowAdmin || isAdmin(fresh, sender)) return;
+            if (!targetStillPresent || !botNowAdmin || await isAdminForSocket(socket, fresh, sender)) return;
             await socket.groupParticipantsUpdate(jid, [sender], 'remove');
             await socket.sendMessage(jid, { text: '⛔ حساب مشخص‌شده توسط مدیر پس از هشدار از گروه حذف شد.\n⛔ The account flagged by the group admin was removed after the warning.' });
           } catch (error) {
