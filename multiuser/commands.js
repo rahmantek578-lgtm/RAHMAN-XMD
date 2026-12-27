@@ -1455,29 +1455,36 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯'
     ].join('\n');
     const menuText = bilingualMenu;
+    // Preserve the original RAHMAN-XMD menu layout and logo preview.
+    // The only requested addition is a direct official-channel button.
     try {
-      const channelMenu = await store.getChannelMenu();
-      if (!channelMenu || !channelMenu.key || !channelMenu.message) {
-        await sendText(
-          socket,
-          jid,
-          '⚠️ پست منوی کانال هنوز ثبت نشده است. مالک ربات باید یک‌بار دستور .channelmenu را اجرا کند.',
-          '⚠️ The channel menu has not been published yet. The bot owner must run .channelmenu once.',
-          language
-        );
-        return true;
-      }
-      // Forward the saved original channel post so WhatsApp displays its channel attribution.
-      await socket.sendMessage(jid, { forward: channelMenu });
+      const menuLogo = await sharp(fs.readFileSync(path.join(__dirname, '..', 'gift', 'rahman-logo.webp')))
+        .resize({ width: 320, height: 320, fit: 'contain' })
+        .jpeg({ quality: 82 })
+        .toBuffer();
+      await socket.sendMessage(jid, {
+        text: menuText,
+        templateButtons: [{
+          index: 1,
+          urlButton: {
+            displayText: '📢 مشاهده کانال | View Channel',
+            url: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+          }
+        }],
+        contextInfo: {
+          externalAdReply: {
+            title: '✦ RAHMAN-XMD ✦',
+            body: 'دستیار هوشمند واتساپ | Powerful WhatsApp Assistant',
+            mediaType: 1,
+            renderLargerThumbnail: true,
+            thumbnail: menuLogo,
+            sourceUrl: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+          }
+        }
+      });
     } catch (error) {
-      console.error('Forwarding the official channel menu failed:', error.message);
-      await sendText(
-        socket,
-        jid,
-        '❌ بازنشر پست کانال ناموفق شد؛ گزارش سرور را بررسی کنید.',
-        '❌ Forwarding the channel post failed; check the server logs.',
-        language
-      );
+      console.error('Menu text with logo preview could not be sent:', error.message);
+      await sendText(socket, jid, menuText, menuText, language);
     }
     return true;
   }
