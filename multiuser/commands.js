@@ -60,7 +60,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'عزل‌ادمین': 'demote', 'حذف‌مدیر': 'demote', 'تنزیل': 'demote', 'عزل‌المشرف': 'demote',
   'منشن‌الجميع': 'tagall', 'ټول‌منشن': 'tagall', 'سب‌کو‌مینشن': 'tagall',
   'مینو': 'menu', 'لارښود': 'help', 'مرسته': 'help', 'پنګ': 'ping', 'ژوندی': 'alive', 'وخت': 'uptime',
-  'ادمین': 'promote', 'مدیر': 'promote', 'عزل': 'demote', 'ټولمنشن': 'tagall', 'ټول_منشن': 'tagall',
+  'ادمین': 'admins', 'مدیر': 'admins', 'سازنده': 'creator', 'وضعیت': 'status', 'زمان': 'time', 'اطلاعات': 'groupinfo', 'قفل': 'mute', 'بازکردن': 'unmute', 'متن‌ضدفحش': 'badword', 'متن‌ضد‌فحش': 'badword', 'منشن‌مدیران': 'admins', 'عزل': 'demote', 'ټولمنشن': 'tagall', 'ټول_منشن': 'tagall',
   'لینکضد': 'antilink', 'سپمضد': 'antispam', 'سټیکر': 'sticker', 'ویډیو': 'video',
   'ډاونلوډ': 'download', 'سندره': 'play', 'غلی': 'mute', 'بیاخلاص': 'unmute', 'خلاص': 'unmute',
   'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin', 'بازی': 'rps', 'سنگکاغذقیچی': 'rps'
@@ -297,8 +297,8 @@ async function sendText(socket, jid, fa, en, language = 'bilingual') {
 
 const NO_ARGUMENT_COMMANDS = new Set([
   'channelmenu', 'getprivacy', 'fullpp', 'delete', 'menu', 'help',
-  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker',
-  'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings',
+  'alive', 'uptime', 'repo', 'script', 'jid', 'ping', 'dice', 'coin', 'admins', 'mute', 'sticker', 'creator', 'status', 'time',
+  'unmute', 'revoke', 'leave', 'linkgroup', 'groupinfo', 'settings', 'creator', 'status', 'time',
   'promote', 'demote', 'kick'
 ]);
 
@@ -447,6 +447,10 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     .replace(/^\.تگ\s+همه(?=\s|$)/u, '.tagall')
     .replace(/^\.منشن\s+همه(?=\s|$)/u, '.tagall')
     .replace(/^\.ادمین\s+کن(?=\s|$)/u, '.promote')
+    .replace(/^\.قفل\s+گروه(?=\s|$)/u, '.mute')
+    .replace(/^\.باز\s+کردن\s+گروه(?=\s|$)/u, '.unmute')
+    .replace(/^\.منشن\s+مدیران(?=\s|$)/u, '.admins')
+    .replace(/^\.متن\s+ضد\s*فحش(?=\s|$)/u, '.badword')
     .replace(/^\.عزل\s+ادمین(?=\s|$)/u, '.demote')
     .replace(/^\.خاموش\s+(.+)$/u, '.$1 off')
     .replace(/^\.off\s+(.+)$/i, '.$1 off')
@@ -503,9 +507,37 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     'groupsprivacy', 'mode', 'botname', 'setwelcome', 'ai', 'gpt', 'gemini',
     'font', 'updatebio', 'add', 'kick', 'promote', 'demote', 'groupname', 'groupdesc',
     'play', 'video', 'download', 'yt', 'tiktok', 'instagram',
-    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
+    'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'creator', 'status', 'time', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
-  if (!registeredCommands.has(command) || !validCommandInvocation(command, args, message)) return true;
+  if (!registeredCommands.has(command)) {
+    await sendText(socket, jid, '❓ این دستور شناخته نشد. برای دیدن فرمان‌های فعال .menu را بفرستید.', '❓ Unknown command. Send .menu to see available commands.', 'bilingual');
+    return true;
+  }
+  if (!validCommandInvocation(command, args, message)) {
+    const usage = {
+      promote: ['روی پیام عضو ریپلای کنید و .promote را بفرستید؛ یا عضو را منشن کنید.', 'Reply to a member and send .promote, or mention the member.'],
+      demote: ['روی پیام مدیر ریپلای کنید و .demote را بفرستید؛ یا مدیر را منشن کنید.', 'Reply to an admin and send .demote, or mention the admin.'],
+      kick: ['روی پیام عضو ریپلای کنید و .kick را بفرستید؛ یا عضو را منشن کنید.', 'Reply to a member and send .kick, or mention the member.'],
+      badword: ['نمونه: .badword add واژه | .badword remove واژه | .badword list | .badword clear', 'Examples: .badword add word | .badword remove word | .badword list | .badword clear'],
+      antiinsult: ['روش استفاده: .antiinsult on یا .antiinsult off', 'Usage: .antiinsult on or .antiinsult off'],
+      antilink: ['روش استفاده: .antilink on/off/warn/kick', 'Usage: .antilink on/off/warn/kick'],
+      antisticker: ['روش استفاده: .antisticker on یا .antisticker off', 'Usage: .antisticker on or .antisticker off'],
+      tagall: ['نمونه: .tagall پیام شما', 'Example: .tagall your announcement'],
+      hidetag: ['نمونه: .hidetag پیام شما', 'Example: .hidetag your announcement'],
+      font: ['نمونه: .font متن شما', 'Example: .font your text'],
+      ai: ['نمونه: .ai سوال شما', 'Example: .ai your question'],
+      gpt: ['نمونه: .gpt سوال شما', 'Example: .gpt your question'],
+      gemini: ['نمونه: .gemini سوال شما', 'Example: .gemini your question'],
+      setwelcome: ['نمونه: .setwelcome خوش آمدی {user}', 'Example: .setwelcome Welcome {user}'],
+      setgoodbye: ['نمونه: .setgoodbye خداحافظ {user}', 'Example: .setgoodbye Goodbye {user}'],
+      play: ['نمونه: .play نام آهنگ یا لینک مستقیم مجاز', 'Example: .play song title or permitted direct URL'],
+      image: ['نمونه: .image نام عکس', 'Example: .image image topic'],
+      video: ['نمونه: .video لینک یا موضوع', 'Example: .video URL or topic']
+    };
+    const hint = usage[command] || ['برای روش استفاده .menu را ببینید.', 'Send .menu to see command usage.'];
+    await sendText(socket, jid, '⚠️ روش استفاده نادرست است.\\n' + hint[0], '⚠️ Incorrect command usage.\\n' + hint[1], 'bilingual');
+    return true;
+  }
   const language = settings && ['fa', 'en', 'bilingual'].includes(settings.language) ? settings.language : 'bilingual';
   let metadata = null;
   let senderAdmin = false;
@@ -1023,6 +1055,25 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     }
     return true;
   }
+  if (command === 'creator') {
+    await sendText(socket, jid, '👑 سازندهٔ RAHMAN-XMD: RAIS RAHMAN', '👑 RAHMAN-XMD creator: RAIS RAHMAN', language);
+    return true;
+  }
+  if (command === 'status') {
+    const mode = await store.getBotMode(ownerId);
+    const duration = Math.floor(process.uptime());
+    await sendText(socket, jid,
+      '🟢 وضعیت: فعال\\n🔐 حالت: ' + (mode === 'private' ? 'خصوصی' : 'عمومی') + '\\n⏱ زمان فعالیت: ' + duration + ' ثانیه',
+      '🟢 Status: Online\\n🔐 Mode: ' + (mode === 'private' ? 'Private' : 'Public') + '\\n⏱ Uptime: ' + duration + ' seconds', language);
+    return true;
+  }
+  if (command === 'time') {
+    const now = new Date();
+    const faTime = new Intl.DateTimeFormat('fa-AF', { timeZone: 'Asia/Kabul', dateStyle: 'full', timeStyle: 'medium' }).format(now);
+    const enTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kabul', dateStyle: 'full', timeStyle: 'medium' }).format(now);
+    await sendText(socket, jid, '🕒 زمان افغانستان: ' + faTime, '🕒 Afghanistan time: ' + enTime, language);
+    return true;
+  }
   if (command === 'alive' || command === 'uptime') {
     const total = Math.floor(process.uptime());
     const days = Math.floor(total / 86400);
@@ -1470,7 +1521,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     await sendText(socket, jid, '✅ ' + labels[command][0], '✅ ' + labels[command][1], language);
     return true;
   }
-  // Unknown commands are ignored silently.
+  await sendText(socket, jid, '❓ این دستور هنوز فعال نشده است. برای دیدن فرمان‌های موجود .menu را بفرستید.', '❓ This command is not enabled yet. Send .menu to see available commands.', language);
   return true;
 }
 
