@@ -537,7 +537,7 @@ test('sticker command explains how to use it when no image is attached or quoted
   const h = makeHarness();
   await emitMessage(h, '.sticker');
   assert.equal(h.sent.length, 1);
-  assert.match(h.sent[0].payload.text, /Reply to a regular image/);
+  assert.match(h.sent[0].payload.text, /Reply to an image or video/);
 });
 
 test('anti-insult detects blocked words anywhere in Persian messages including spaced and Arabic variants', async () => {
