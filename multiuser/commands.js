@@ -455,24 +455,52 @@ function buildChannelMenuText() {
 async function searchCommonsMedia(query, kind) {
   const normalized = normalizeSearchQuery(query);
   if (!normalized || !['image', 'audio', 'video'].includes(kind)) throw new Error('INVALID_MEDIA_SEARCH');
-  const mimeFilter = kind === 'image' ? 'filemime:bitmap' : 'filemime:' + kind;
+  // Commons uses filetype:audio (not filemime:audio) for broad audio searches.
+  const fileType = kind === 'image' ? 'bitmap' : kind;
   const endpoint = new URL('https://commons.wikimedia.org/w/api.php');
   endpoint.search = new URLSearchParams({
-    action: 'query', format: 'json', generator: 'search', gsrnamespace: '6',
-    gsrsearch: mimeFilter + ' ' + normalized, gsrlimit: '1',
-    prop: 'imageinfo', iiprop: 'url|mime|extmetadata', ...(kind === 'image' ? { iiurlwidth: '1280' } : {})
+    action: 'query', format: 'json', formatversion: '2', generator: 'search',
+    gsrnamespace: '6', gsrsearch: normalized + ' filetype:' + fileType,
+    gsrlimit: '20', prop: 'imageinfo',
+    iiprop: 'url|mime|extmetadata|size',
+    ...(kind === 'image' ? { iiurlwidth: '1280' } : {}),
+    maxlag: '5'
   }).toString();
-  const response = await fetch(endpoint, { headers: { 'user-agent': 'RAHMAN-XMD/7.0 media-search' }, signal: AbortSignal.timeout(15000) });
+  const response = await fetch(endpoint, {
+    headers: { 'user-agent': 'RAHMAN-XMD/7.0 (media search; contact: bot owner)' },
+    signal: AbortSignal.timeout(20000)
+  });
   if (!response.ok) throw new Error('COMMONS_SEARCH_FAILED');
   const data = await response.json();
-  const page = Object.values(data.query && data.query.pages || {})[0];
-  const info = page && page.imageinfo && page.imageinfo[0];
-  if (!info || !info.url) throw new Error('COMMONS_NO_RESULT');
+  const pages = Array.isArray(data.query && data.query.pages)
+    ? data.query.pages
+    : Object.values(data.query && data.query.pages || {});
+  const valid = pages
+    .map(page => ({ page, info: page.imageinfo && page.imageinfo[0] }))
+    .filter(({ info }) => {
+      if (!info || !info.url) return false;
+      const mime = String(info.mime || '').toLowerCase();
+      if (kind === 'audio') return mime.startsWith('audio/') && !mime.includes('midi');
+      if (kind === 'video') return mime.startsWith('video/');
+      return mime.startsWith('image/');
+    })
+    .sort((a, b) => Number(a.info.size || 0) - Number(b.info.size || 0));
+  const selected = valid[0];
+  if (!selected) throw new Error('COMMONS_NO_RESULT');
+  const { page, info } = selected;
   const meta = info.extmetadata || {};
-  const plain = item => String(item && item.value || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const plain = item => String(item && item.value || '')
+    .replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   const license = plain(meta.LicenseShortName) || 'See source page';
   const artist = plain(meta.Artist) || 'Wikimedia Commons contributor';
-  return { url: kind === 'image' ? (info.thumburl || info.url) : info.url, mime: info.mime || '', title: page.title || 'Wikimedia Commons media', license, artist, source: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(String(page.title || '').replace(/ /g, '_')) };
+  return {
+    url: kind === 'image' ? (info.thumburl || info.url) : info.url,
+    mime: info.mime || '',
+    title: page.title || 'Wikimedia Commons media',
+    license,
+    artist,
+    source: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(String(page.title || '').replace(/ /g, '_'))
+  };
 }
 
 async function handleCommand(socket, message, settings, saveSettings, store, ownerId, isOwner) {
