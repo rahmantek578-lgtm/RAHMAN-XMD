@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { attach, getText, validCommandInvocation } = require('./commands');
+const { attach, getText, validCommandInvocation, searchCommonsMedia } = require('./commands');
 const { detectPlatform, validateMediaUrl, normalizeSearchQuery } = require('./downloader');
 
 function makeHarness(initialMode = 'public') {
@@ -90,6 +90,48 @@ test('Persian image, audio, and video search aliases accept titles with dot pref
   assert.equal(validCommandInvocation('video', ['طبیعت', 'افغانستان'], { message: { conversation: '.ویدیو طبیعت افغانستان' } }), true);
   assert.equal(validCommandInvocation('video', ['https://www.youtube.com/watch?v=abc123'], { message: { conversation: '.ویدیو https://www.youtube.com/watch?v=abc123' } }), true);
   assert.equal(validCommandInvocation('image', [], { message: { conversation: '.عکس' } }), false);
+});
+
+test('open audio search retries shorter titles and returns license attribution', async () => {
+  const originalFetch = global.fetch;
+  const requested = [];
+  global.fetch = async url => {
+    requested.push(String(url));
+    return {
+      ok: true,
+      async json() {
+        if (requested.length === 1) return { query: { pages: {} } };
+        return {
+          query: {
+            pages: {
+              42: {
+                title: 'File:Open licensed sample song.mp3',
+                imageinfo: [{
+                  url: 'https://upload.wikimedia.org/example/open-song.mp3',
+                  mime: 'audio/mpeg',
+                  size: 1024 * 1024,
+                  extmetadata: {
+                    LicenseShortName: { value: 'CC BY-SA 4.0' },
+                    Artist: { value: 'Open Artist' }
+                  }
+                }]
+              }
+            }
+          }
+        };
+      }
+    };
+  };
+  try {
+    const result = await searchCommonsMedia('open licensed sample song track', 'audio');
+    assert.equal(requested.length, 2, 'a shorter title should be tried when the full title has no result');
+    assert.equal(result.mime, 'audio/mpeg');
+    assert.equal(result.license, 'CC BY-SA 4.0');
+    assert.equal(result.artist, 'Open Artist');
+    assert.match(result.source, /commons\.wikimedia\.org\/wiki\//);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
 
 test('download commands reject unsupported domains with a clear bilingual reply', async () => {
