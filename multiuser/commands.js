@@ -69,7 +69,7 @@ const PERSIAN_COMMAND_ALIASES = Object.freeze({
   'ادمین': 'promote', 'مدیر': 'promote', 'سازنده': 'creator', 'وضعیت': 'status', 'زمان': 'time', 'اطلاعات': 'groupinfo', 'قفل': 'mute', 'بازکردن': 'unmute', 'متن‌ضدفحش': 'badword', 'متن‌ضد‌فحش': 'badword', 'منشن‌مدیران': 'admins', 'عزل': 'demote', 'ټولمنشن': 'tagall', 'ټول_منشن': 'tagall',
   'لینکضد': 'antilink', 'سپمضد': 'antispam', 'سټیکر': 'sticker', 'ویډیو': 'video',
   'ډاونلوډ': 'download', 'سندره': 'play', 'غلی': 'mute', 'بیاخلاص': 'unmute', 'خلاص': 'unmute',
-  'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin', 'بازی': 'rps', 'سنگکاغذقیچی': 'rps'
+  'ګروپمعلومات': 'groupinfo', 'مدیران': 'admins', 'ایستل': 'kick', 'اضافه': 'add', 'تاس': 'dice', 'سکه': 'coin', 'بازی': 'rps', 'سنگکاغذقیچی': 'rps',
   // Persian/Dari aliases for all remaining registered commands.
   'جی‌پی‌تی‌چهار': 'gpt4', 'چت‌جی‌پی‌تی': 'gpt', 'هوش‌جمینای': 'gemini',
   'برچسب‌مخفی': 'hidetag', 'ارسال‌کانال': 'channelpost', 'پست‌کانال': 'channelpost',
