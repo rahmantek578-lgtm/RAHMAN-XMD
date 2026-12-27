@@ -755,7 +755,14 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       const channelJid = channel && channel.id;
       if (!channelJid || !String(channelJid).endsWith('@newsletter')) throw new Error('Could not resolve the official channel ID.');
       if (command === 'channelmenu') {
-        const channelPost = await socket.sendMessage(channelJid, { text: buildChannelMenuText() });
+        const menuImage = await sharp(fs.readFileSync(path.join(__dirname, '..', 'gift', 'rahman-logo.webp')))
+          .resize({ width: 640, height: 640, fit: 'contain' })
+          .jpeg({ quality: 88 })
+          .toBuffer();
+        const channelPost = await socket.sendMessage(channelJid, {
+          image: menuImage,
+          caption: buildChannelMenuText()
+        });
         if (!channelPost || !channelPost.key || !channelPost.message) throw new Error('WhatsApp did not return the published channel message.');
         await store.setChannelMenu(channelPost);
       } else {
@@ -1398,44 +1405,29 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯'
     ].join('\n');
     const menuText = bilingualMenu;
-    // Send the complete menu as real WhatsApp text, with the panel logo as
-    // the rich-preview thumbnail in the same message (not text baked into an image).
     try {
-      const menuLogo = await sharp(fs.readFileSync(path.join(__dirname, '..', 'gift', 'rahman-logo.webp')))
-        .resize({ width: 320, height: 320, fit: 'contain' })
-        .jpeg({ quality: 82 })
-        .toBuffer();
-      await socket.sendMessage(jid, {
-        text: menuText,
-        templateButtons: [{
-          index: 1,
-          urlButton: {
-            displayText: '📢 مشاهده کانال',
-            url: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-          }
-        }],
-        contextInfo: {
-          externalAdReply: {
-            title: '✦ RAHMAN-XMD ✦',
-            body: 'دستیار هوشمند واتساپ | Powerful WhatsApp Assistant',
-            mediaType: 1,
-            renderLargerThumbnail: true,
-            thumbnail: menuLogo,
-          }
-        }
-      });
+      const channelMenu = await store.getChannelMenu();
+      if (!channelMenu || !channelMenu.key || !channelMenu.message) {
+        await sendText(
+          socket,
+          jid,
+          '⚠️ پست منوی کانال هنوز ثبت نشده است. مالک ربات باید یک‌بار دستور .channelmenu را اجرا کند.',
+          '⚠️ The channel menu has not been published yet. The bot owner must run .channelmenu once.',
+          language
+        );
+        return true;
+      }
+      // Forward the saved original channel post so WhatsApp displays its channel attribution.
+      await socket.sendMessage(jid, { forward: channelMenu });
     } catch (error) {
-      console.error('Menu text with logo preview could not be sent:', error.message);
-      await socket.sendMessage(jid, {
-        text: menuText,
-        templateButtons: [{
-          index: 1,
-          urlButton: {
-            displayText: '📢 مشاهده کانال',
-            url: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
-          }
-        }]
-      });
+      console.error('Forwarding the official channel menu failed:', error.message);
+      await sendText(
+        socket,
+        jid,
+        '❌ بازنشر پست کانال ناموفق شد؛ گزارش سرور را بررسی کنید.',
+        '❌ Forwarding the channel post failed; check the server logs.',
+        language
+      );
     }
     return true;
   }
