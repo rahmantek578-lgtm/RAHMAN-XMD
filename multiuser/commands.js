@@ -1071,13 +1071,30 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       tempInput = path.join(os.tmpdir(), 'rahman-sticker-' + token + '.video');
       tempOutput = path.join(os.tmpdir(), 'rahman-sticker-' + token + '.webp');
       await fs.promises.writeFile(tempInput, input);
-      await execFileAsync('ffmpeg', [
+      const baseFfmpegArgs = [
         '-hide_banner', '-loglevel', 'error', '-y', '-i', tempInput,
         '-t', '6', '-an', '-vf',
-        'fps=12,scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000',
-        '-loop', '0', '-c:v', 'libwebp', '-quality', '55', '-compression_level', '6',
-        tempOutput
-      ], { timeout: 45000, maxBuffer: 1024 * 1024 });
+        'fps=10,scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black',
+        '-loop', '0', '-c:v', 'libwebp', '-quality', '50', '-compression_level', '4',
+        '-threads', '2', '-f', 'webp', tempOutput
+      ];
+      try {
+        await execFileAsync('ffmpeg', baseFfmpegArgs, { timeout: 60000, maxBuffer: 2 * 1024 * 1024 });
+      } catch (firstError) {
+        console.error('Animated sticker ffmpeg primary conversion failed:', {
+          message: firstError.message,
+          stderr: String(firstError.stderr || '').slice(0, 1800)
+        });
+        // Retry with a lighter encode for videos that exceed the primary encoder's limits.
+        await fs.promises.unlink(tempOutput).catch(() => {});
+        await execFileAsync('ffmpeg', [
+          '-hide_banner', '-loglevel', 'error', '-y', '-i', tempInput,
+          '-t', '4', '-an', '-vf',
+          'fps=8,scale=480:480:force_original_aspect_ratio=decrease:flags=bicubic,pad=480:480:(ow-iw)/2:(oh-ih)/2:color=black',
+          '-loop', '0', '-c:v', 'libwebp', '-quality', '35', '-compression_level', '3',
+          '-threads', '1', '-f', 'webp', tempOutput
+        ], { timeout: 60000, maxBuffer: 2 * 1024 * 1024 });
+      }
       const sticker = await fs.promises.readFile(tempOutput);
       if (!sticker.length || sticker.length > 1024 * 1024) {
         throw new Error('Animated sticker output is empty or exceeds 1 MB.');
