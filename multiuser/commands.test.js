@@ -171,7 +171,8 @@ test('owner receives the full command menu as text with the panel logo preview i
   assert.ok(h.sent[0].payload.text.includes('┃ .ai       ⟡ .هوش'));
   assert.ok(h.sent[0].payload.text.includes('.settings'));
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail), 'panel logo must be attached as the preview thumbnail');
-  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.displayText, '📢 مشاهده کانال | View Channel');
+  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.displayText, '📢 مشاهده کانال');
+  assert.equal(h.sent[0].payload.contextInfo.externalAdReply.sourceUrl, undefined);
   assert.equal(h.sent[0].payload.templateButtons[0].urlButton.url, 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m');
   assert.equal(h.sent[0].payload.image, undefined);
 });
@@ -375,12 +376,15 @@ test('any user can request the text menu with logo preview in public mode', asyn
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
 });
 
-test('public menu contains the official channel reference in the text message', async () => {
+test('public menu hides the channel URL and shows a working channel button', async () => {
   const h = makeHarness('public');
   await emitMessage(h, '.menu', false, '15550000001@s.whatsapp.net');
   await new Promise(resolve => setTimeout(resolve, 150));
   assert.equal(h.sent.length, 1);
-  assert.ok(h.sent[0].payload.text.includes('https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'));
+  assert.ok(!h.sent[0].payload.text.includes('https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'));
+  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.displayText, '📢 مشاهده کانال');
+  assert.equal(h.sent[0].payload.templateButtons[0].urlButton.url, 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m');
+  assert.equal(h.sent[0].payload.contextInfo.externalAdReply.sourceUrl, undefined);
   assert.ok(Buffer.isBuffer(h.sent[0].payload.contextInfo.externalAdReply.thumbnail));
 });
 
