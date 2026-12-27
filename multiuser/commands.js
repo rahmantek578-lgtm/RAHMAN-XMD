@@ -610,7 +610,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       badword: ['نمونه: .badword add واژه | .badword remove واژه | .badword list | .badword clear', 'Examples: .badword add word | .badword remove word | .badword list | .badword clear'],
       antiinsult: ['روش استفاده: .antiinsult on یا .antiinsult off', 'Usage: .antiinsult on or .antiinsult off'],
       antilink: ['روش استفاده: .antilink on/off/warn/kick', 'Usage: .antilink on/off/warn/kick'],
-      antisticker: ['روش استفاده: .antisticker on یا .antisticker off', 'Usage: .antisticker on or .antisticker off'],
+      antisticker: ['روش استفاده: .antisticker on/off یا .antisticker warn/kick (همچنین: .ضداستیکر حالت هشدار / حالت اخراج)', 'Usage: .antisticker on/off or .antisticker warn/kick'],
       tagall: ['نمونه: .tagall پیام شما', 'Example: .tagall your announcement'],
       hidetag: ['نمونه: .hidetag پیام شما', 'Example: .hidetag your announcement'],
       font: ['نمونه: .font متن شما', 'Example: .font your text'],
@@ -1791,22 +1791,23 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       return true;
     }
     const selected = (args[0] || '').toLowerCase();
-    const allowedValues = command === 'antilink' ? ['on', 'off', 'warn', 'kick'] : ['on', 'off'];
+    const allowedValues = ['antilink', 'antisticker'].includes(command) ? ['on', 'off', 'warn', 'kick'] : ['on', 'off'];
     if (!allowedValues.includes(selected)) {
       await sendText(socket, jid, 'روش استفاده: .antilink on/off یا .antilink warn یا .antilink kick', 'Usage: .antilink on/off, .antilink warn, or .antilink kick', language);
       return true;
     }
-    if (command === 'antilink' && ['warn', 'kick'].includes(selected)) {
-      settings.antilink = true;
-      settings.antiLinkMode = selected;
+    if (['antilink', 'antisticker'].includes(command) && ['warn', 'kick'].includes(selected)) {
+      settings[settingNames[command]] = true;
+      settings[command === 'antilink' ? 'antiLinkMode' : 'antiStickerMode'] = selected;
     } else {
       settings[settingNames[command]] = selected === 'on';
+      if (selected === 'off' && command === 'antisticker') settings.antiStickerMode = 'warn';
     }
     await saveSettings(jid, settings);
     const labels = {
       antilink: selected === 'off' ? ['حالت ضدلینک غیرفعال شد.', 'Anti-link mode disabled.'] : selected === 'warn' || selected === 'kick' ? [selected === 'warn' ? 'حالت هشدار ضدلینک فعال شد.' : 'حالت ضدلینک سخت‌گیرانه فعال شد.', selected === 'warn' ? 'Anti-link warning mode enabled.' : 'Strict anti-link mode enabled.'] : ['حالت ضدلینک فعال شد.', 'Anti-link mode enabled.'],
       antispam: ['حالت ضداسپم ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Anti-spam mode ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
-      antisticker: ['حالت ضد استیکر ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Anti-sticker mode ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
+      antisticker: selected === 'off' ? ['حالت ضد استیکر غیرفعال شد.', 'Anti-sticker mode disabled.'] : ['warn', 'kick'].includes(selected) ? [selected === 'warn' ? 'حالت هشدار ضد استیکر فعال شد؛ استیکر حذف می‌شود و کاربر اخراج نمی‌شود.' : 'حالت اخراج ضد استیکر فعال شد؛ با ارسال استیکر، کاربر از گروه اخراج می‌شود.', selected === 'warn' ? 'Anti-sticker warning mode enabled; stickers are deleted without removing the sender.' : 'Anti-sticker kick mode enabled; the sender will be removed for posting a sticker.'] : ['حالت ضد استیکر فعال شد.', 'Anti-sticker mode enabled.'],
       antibadsticker: selected === 'off' ? ['فیلتر استیکر خراب غیرفعال شد.', 'Broken-sticker filter disabled.'] : process.env.OPENAI_API_KEY ? ['فیلتر استیکر خراب و بررسی محتوای هوش مصنوعی فعال شد.', 'Broken-sticker filtering and AI content review enabled.'] : ['فیلتر اطلاعات استیکر خراب فعال شد؛ بررسی محتوای توهین‌آمیز به کلید هوش مصنوعی نیاز دارد.', 'Broken-sticker metadata checks enabled; AI content review requires an API key.'],
       antibadvideo: ['حالت ضد ویدیوی خراب ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Broken-video filter ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
       antiinsult: ['حالت ضد دشنام ' + (selected === 'on' ? 'فعال' : 'غیرفعال') + ' شد.', 'Anti-insult mode ' + (selected === 'on' ? 'enabled.' : 'disabled.')],
@@ -1938,7 +1939,13 @@ async function handleMessage(socket, message, store, ownerId) {
       }
     }
     if (settings.antisticker && sticker) {
-      await warnAndDelete('⚠️ هشدار ضد استیکر: ارسال استیکر در این گروه مجاز نیست؛ استیکر حذف شد.', '⚠️ Anti-sticker warning: Stickers are not allowed in this group; the sticker was deleted.');
+      await socket.sendMessage(jid, { delete: message.key });
+      if ((settings.antiStickerMode || 'warn') === 'kick') {
+        await socket.groupParticipantsUpdate(jid, [sender], 'remove');
+        await socket.sendMessage(jid, { text: localized('⛔ ارسال استیکر در این گروه ممنوع است؛ استیکر حذف شد و شما از گروه اخراج شدید.', '⛔ Stickers are not allowed in this group. The sticker was deleted and you were removed.') + '\\n\\n' + channelFooter, mentions: [sender] });
+      } else {
+        await socket.sendMessage(jid, { text: localized('⚠️ هشدار ضد استیکر: ارسال استیکر در این گروه مجاز نیست؛ استیکر حذف شد. در حالت هشدار، اخراج انجام نمی‌شود.', '⚠️ Anti-sticker warning: Stickers are not allowed in this group. The sticker was deleted; warning mode does not remove you.') + '\\n\\n' + channelFooter, mentions: [sender] });
+      }
       return;
     }
     const blockedWords = Array.isArray(settings.blockedWords) ? settings.blockedWords : [];
