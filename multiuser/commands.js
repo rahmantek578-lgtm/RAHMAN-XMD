@@ -505,7 +505,7 @@ async function searchCommonsMedia(query, kind) {
     .replace(/<[^>]*>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&#0*39;/g, "'")
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 
   const valid = pages
