@@ -88,8 +88,11 @@ function rateLimit(req, res, next) {
     ? 'phone:' + sha(phone)
     : (req.owner && req.owner.id ? 'user:' + req.owner.id : 'ip:' + req.ip);
   const key = identity + ':' + requestPath;
-  const windowMs = isPairing ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000;
-  const limit = isPairing ? 100 : 10;
+  // Pairing-code requests are expensive and WhatsApp applies its own
+  // anti-abuse limits. Keep our local ceiling conservative so retries do not
+  // hammer WhatsApp and trigger longer rate-overlimit cooldowns.
+  const windowMs = isPairing ? 60 * 60 * 1000 : 10 * 60 * 1000;
+  const limit = isPairing ? 5 : 10;
   let current = requestWindows.get(key);
   if (!current || now > current.reset) current = { count: 0, reset: now + windowMs };
   current.count++;
@@ -98,7 +101,7 @@ function rateLimit(req, res, next) {
     // Never log a phone number, IP address, or cookie/token.
     console.warn('Request rate limit reached:', { path: requestPath, method: req.method, pairing: isPairing, identityType: isPairing && phone ? 'phone-hash' : 'user-or-ip', count: current.count, limit });
     return res.status(429).json({ message: isPairing
-      ? 'Daily pairing limit reached (100 attempts per WhatsApp number). Try again tomorrow.'
+      ? 'Pairing limit reached (5 attempts per WhatsApp number per hour). Wait before trying again.'
       : 'Too many requests. Try again later.' });
   }
   // Remove expired counters occasionally to keep memory bounded.
