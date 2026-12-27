@@ -498,7 +498,6 @@ async function searchCommonsMedia(query, kind) {
     words.length > 1 ? words.slice(0, 2).join(' ') : normalized
   ])];
   let pages = [];
-
   for (const variant of queryVariants) {
     const endpoint = new URL('https://commons.wikimedia.org/w/api.php');
     endpoint.search = new URLSearchParams({
@@ -997,8 +996,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         const data = await response.json();
         if (!response.ok) throw new Error(data.error && data.error.message || 'OpenAI request failed');
         answer = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      }
-      if (!answer) throw new Error('The AI provider returned an empty response');
+      }      if (!answer) throw new Error('The AI provider returned an empty response');
       await socket.sendMessage(jid, { text: '🤖 RAHMAN-XMD AI | هوش مصنوعی رحمان\\n\\n' + answer.slice(0, 3500) + '\\n\\n📢 کانال رسمی | Official channel:\\nhttps://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m' });
     } catch (error) {
       console.error('AI command error:', error.message);
@@ -1398,9 +1396,8 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '┃ 👑 𝐑𝐀𝐈𝐒 𝐑𝐀𝐇𝐌𝐀𝐍             ┃',
       '┃ ⚡ 𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘 𝐑𝐀𝐇𝐌𝐀𝐍-𝐗𝐌𝐃   ┃',
-      '┃ 📢 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋       ┃',
-      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
-      'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
+      '┃ 📢 مشاهده کانال رسمی             ┃',
+      '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯'
     ].join('\n');
     const menuText = bilingualMenu;
     // Send the complete menu as real WhatsApp text, with the panel logo as
@@ -1415,7 +1412,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
         templateButtons: [{
           index: 1,
           urlButton: {
-            displayText: '📢 مشاهده کانال | View Channel',
+            displayText: '📢 مشاهده کانال',
             url: 'https://whatsapp.com/channel/0029VbDJAKEA89MgRfGBVb3m'
           }
         }],
@@ -1497,8 +1494,7 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     const heads = Math.random() < 0.5;
     await sendText(socket, jid, '🪙 سکه RAHMAN-XMD: ' + (heads ? 'شیر' : 'خط'), '🪙 RAHMAN-XMD coin: ' + (heads ? 'Heads' : 'Tails'), language);
     return true;
-  }
-  if (command === 'dice') {
+  }  if (command === 'dice') {
     const roll = Math.floor(Math.random() * 6) + 1;
     const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
     await sendText(socket, jid,
