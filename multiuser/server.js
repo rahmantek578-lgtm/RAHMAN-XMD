@@ -13,6 +13,8 @@ const COOKIE_NAME = 'rahman_uid';
 const COOKIE_AGE = 30 * 24 * 60 * 60 * 1000;
 const sockets = new Map();
 const retryTimers = new Map();
+// Serialize socket creation per account; different accounts remain independent.
+const socketStartLocks = new Map();
 const activationNotified = new Set();
 const requestWindows = new Map();
 const pairingInFlight = new Set();
@@ -122,7 +124,7 @@ async function stopSocket(userId, logout) {
   if (timer) clearTimeout(timer);
   retryTimers.delete(userId);
 }
-async function startSocket(userId, requestPairing) {
+async function startSocketUnlocked(userId, requestPairing) {
   if (requestPairing) activationNotified.delete(userId);
   await stopSocket(userId, false);
   const auth = await store.makeAuthState(userId, initAuthCreds);
@@ -135,6 +137,7 @@ async function startSocket(userId, requestPairing) {
     syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
   });
   sockets.set(userId, { socket });
+  const isCurrentSocket = () => sockets.get(userId)?.socket === socket;
   commands.attach(socket, store, userId);
   socket.ev.on('creds.update', async () => {
     try { await auth.saveCreds(); }
@@ -142,8 +145,12 @@ async function startSocket(userId, requestPairing) {
   });
   socket.ev.on('connection.update', async update => {
     try {
+      // Baileys can emit delayed events after a replacement socket has started.
+      // An old socket must never change this account's current status or socket.
+      if (!isCurrentSocket()) return;
       if (update.connection === 'open') {
         await store.updateUser(userId, { status: 'connected' });
+        if (!isCurrentSocket()) return;
         console.log('WhatsApp session connected:', userId);
         const connectedNumber = socket.user && socket.user.id
           ? String(socket.user.id).split('@')[0].split(':')[0].replace(/\D/g, '')
@@ -176,8 +183,11 @@ async function startSocket(userId, requestPairing) {
         }
       } else if (update.connection === 'connecting') {
         await store.updateUser(userId, { status: 'connecting' });
+        if (!isCurrentSocket()) return;
         console.log('WhatsApp session connecting:', userId);
       } else if (update.connection === 'close') {
+        // Ignore a delayed close from a socket that has already been replaced.
+        if (!isCurrentSocket()) return;
         const code = update.lastDisconnect && update.lastDisconnect.error &&
           update.lastDisconnect.error.output && update.lastDisconnect.error.output.statusCode;
         const reason = update.lastDisconnect && update.lastDisconnect.error
@@ -198,12 +208,25 @@ async function startSocket(userId, requestPairing) {
         console.warn('WhatsApp session closed:', userId, 'code:', code || 'unknown',
           'loggedOut:', loggedOut, 'conflict:', conflict, 'reason:', reason,
           'details:', output ? JSON.stringify({ statusCode: output.statusCode, payload: output.payload }) : 'none');
-        await store.updateUser(userId, { status: loggedOut ? 'disconnected' : (forbidden ? 'error' : 'connecting') });
+        // Remove only this socket, and only while it is still the current one.
+        if (!isCurrentSocket()) return;
         sockets.delete(userId);
+        await store.updateUser(userId, { status: loggedOut ? 'disconnected' : (forbidden ? 'error' : 'connecting') });
+        // A replacement may have started while the database update was pending.
+        if (sockets.has(userId)) {
+          const current = sockets.get(userId);
+          await store.updateUser(userId, { status: current && current.socket && current.socket.user ? 'connected' : 'connecting' });
+          return;
+        }
         if (!terminalFailure && !shuttingDown) {
           const retryDelay = conflict ? 15000 : (code === 401 ? 30000 : (code === 515 ? 1200 : 8000));
+          const previousTimer = retryTimers.get(userId);
+          if (previousTimer) clearTimeout(previousTimer);
           const timer = setTimeout(() => {
-            startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
+            if (retryTimers.get(userId) === timer) retryTimers.delete(userId);
+            if (!sockets.has(userId) && !shuttingDown) {
+              startSocket(userId, false).catch(err => console.error('Reconnect failed:', err.message));
+            }
           }, retryDelay);
           retryTimers.set(userId, timer);
         }
@@ -253,6 +276,23 @@ async function startSocket(userId, requestPairing) {
     });
   }
   return null;
+}
+
+
+async function startSocket(userId, requestPairing) {
+  // Pair/reconnect/restore requests for one account run sequentially.
+  // This lock is per userId, never global, so another user can connect freely.
+  const previous = socketStartLocks.get(userId) || Promise.resolve();
+  let release;
+  const current = new Promise(resolve => { release = resolve; });
+  socketStartLocks.set(userId, current);
+  await previous.catch(() => {});
+  try {
+    return await startSocketUnlocked(userId, requestPairing);
+  } finally {
+    if (socketStartLocks.get(userId) === current) socketStartLocks.delete(userId);
+    release();
+  }
 }
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'RAHMAN-XMD multi-user connection service', activeSessions: sockets.size, maxSessions: MAX_ACTIVE_SESSIONS }));
