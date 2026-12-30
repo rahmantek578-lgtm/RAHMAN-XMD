@@ -136,7 +136,11 @@ async function startSocketUnlocked(userId, requestPairing) {
   if (!user) throw new Error('Session not found.');
   const socket = makeWASocket({
     auth: state, logger, printQRInTerminal: false, markOnlineOnConnect: false, emitOwnEvents: true,
-    ...(requestPairing ? {} : { browser: ['Ubuntu', 'Chrome', '20.0.04'] }),
+    // Use the same explicit browser identity for both QR and phone-number pairing.
+    browser: ['Ubuntu', 'Chrome', '20.0.04'],
+    // Register every event listener before opening the WebSocket so the first QR
+    // event cannot be missed on a fast connection.
+    autoConnect: false,
     syncFullHistory: false, connectTimeoutMs: 60000, defaultQueryTimeoutMs: 60000
   });
   sockets.set(userId, { socket });
@@ -240,9 +244,9 @@ async function startSocketUnlocked(userId, requestPairing) {
   });
   if (requestPairing && !state.creds.registered) {
     if (!validPhone(user.phone)) throw new Error('Invalid phone number.');
-    // Baileys v7 may signal pairing readiness with "connecting" before
-    // it emits a QR payload. Phone-number pairing must accept either signal.
-    // Waiting for "qr" alone caused real 30-second timeouts on Render.
+    // Baileys requires the socket to be ready before requesting a phone-number
+    // code. In the supported flow, wait for the first QR event (not merely the
+    // earlier "connecting" state), then request exactly one code.
     return await new Promise((resolve, reject) => {
       let settled = false;
       let pairingRequested = false;
@@ -254,16 +258,14 @@ async function startSocketUnlocked(userId, requestPairing) {
         if (error) reject(error);
         else resolve(value);
       };
-      const timer = setTimeout(() => finish(new Error('Timed out waiting for WhatsApp pairing readiness (no connecting or QR event).')), 60000);
+      const timer = setTimeout(() => finish(new Error('Timed out waiting for WhatsApp QR readiness.')), 60000);
       const onReady = async update => {
         if (update.connection === 'close') {
           return finish(new Error('WhatsApp connection closed before pairing was ready.'));
         }
-        if (pairingRequested || (update.connection !== 'connecting' && !update.qr)) return;
+        if (pairingRequested || !update.qr) return;
         pairingRequested = true;
         try {
-          // Normalize optional formatting (spaces/dashes) but preserve all
-          // eight alphanumeric pairing characters exactly.
           const code = String(await socket.requestPairingCode(user.phone))
             .toUpperCase()
             .replace(/[^A-Z0-9]/g, '');
@@ -275,9 +277,16 @@ async function startSocketUnlocked(userId, requestPairing) {
           finish(error);
         }
       };
+      // Attach the pairing listener first, then start the socket. This avoids
+      // missing the initial QR event because makeWASocket auto-connected early.
       socket.ev.on('connection.update', onReady);
+      socket.connect().catch(error => finish(error));
     });
   }
+  // Restored sessions also need their listeners attached before connecting.
+  socket.connect().catch(error => {
+    console.error('WhatsApp socket connect failed:', userId, error.message);
+  });
   return null;
 }
 
