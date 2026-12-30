@@ -240,9 +240,9 @@ async function startSocketUnlocked(userId, requestPairing) {
   });
   if (requestPairing && !state.creds.registered) {
     if (!validPhone(user.phone)) throw new Error('Invalid phone number.');
-    // Baileys must finish its initial handshake before a pairing-code request.
-    // Its connection.update event emits "qr" as the readiness signal even in
-    // pairing-code mode; never request a code immediately after socket creation.
+    // Baileys v7 may signal pairing readiness with "connecting" before
+    // it emits a QR payload. Phone-number pairing must accept either signal.
+    // Waiting for "qr" alone caused real 30-second timeouts on Render.
     return await new Promise((resolve, reject) => {
       let settled = false;
       let pairingRequested = false;
@@ -254,21 +254,21 @@ async function startSocketUnlocked(userId, requestPairing) {
         if (error) reject(error);
         else resolve(value);
       };
-      const timer = setTimeout(() => finish(new Error('Timed out waiting for WhatsApp pairing readiness.')), 30000);
+      const timer = setTimeout(() => finish(new Error('Timed out waiting for WhatsApp pairing readiness (no connecting or QR event).')), 60000);
       const onReady = async update => {
         if (update.connection === 'close') {
           return finish(new Error('WhatsApp connection closed before pairing was ready.'));
         }
-        // Wait for Baileys' QR update: it signals that the pairing handshake
-        // is ready, even when the user requested a phone-number pairing code.
-        if (pairingRequested || !update.qr) return;
+        if (pairingRequested || (update.connection !== 'connecting' && !update.qr)) return;
         pairingRequested = true;
         try {
-          const code = String(await socket.requestPairingCode(user.phone)).toUpperCase();
-          // Baileys pairing codes are 8-character Crockford-style codes, not
-          // necessarily eight decimal digits. Preserve letters exactly.
+          // Normalize optional formatting (spaces/dashes) but preserve all
+          // eight alphanumeric pairing characters exactly.
+          const code = String(await socket.requestPairingCode(user.phone))
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, '');
           if (!/^[A-Z0-9]{8}$/.test(code)) {
-            throw new Error('WhatsApp returned an invalid pairing code.');
+            throw new Error('WhatsApp returned a pairing code with an unexpected format.');
           }
           finish(null, code);
         } catch (error) {
