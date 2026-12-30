@@ -424,20 +424,22 @@ app.post('/api/pair', rateLimit, async (req, res) => {
   if (pairingInFlight.has(req.owner.id)) {
     return res.status(409).json({ message: 'A pairing request is already running for this browser. Wait for it to finish.' });
   }
-  pairingInFlight.add(req.owner.id);
+  const requestOwnerId = req.owner.id;
+  pairingInFlight.add(requestOwnerId);
   try {
-    const existing = await store.getUser(req.owner.id);
-    const liveEntry = sockets.get(req.owner.id);
+    let existing = await store.getUser(req.owner.id);
+    let liveEntry = sockets.get(req.owner.id);
     const liveSocket = Boolean(liveEntry && liveEntry.socket);
-    // A browser/account may own exactly one WhatsApp socket. Never replace a
-    // live socket as a side effect of requesting another pairing code: doing
-    // so can log out the already-active account in that browser. Other users
-    // have different IDs and their sockets are never touched by this route.
+    // A browser can link more than one WhatsApp number. Give each additional
+    // account a fresh persistent owner ID and cookie; never stop or overwrite
+    // the previously connected socket or its encrypted credentials.
     if (liveSocket) {
-      const connected = Boolean(liveEntry.socket.user);
-      return res.status(409).json({ message: connected
-        ? 'This browser already has an active WhatsApp account. Disconnect it explicitly before linking another number.'
-        : 'A WhatsApp connection is already starting for this browser. Wait for it to finish.' });
+      const nextToken = crypto.randomBytes(32).toString('hex');
+      const nextOwner = await store.findOrCreateUser(sha(nextToken), crypto.randomUUID());
+      setOwnerCookie(res, nextToken);
+      req.owner = nextOwner;
+      existing = nextOwner;
+      liveEntry = null;
     }
     if (existing && existing.status === 'connected' && !liveSocket) {
       console.warn('Recovering stale connected status for a browser with no live socket.');
@@ -460,7 +462,7 @@ app.post('/api/pair', rateLimit, async (req, res) => {
     }
     res.status(502).json({ message: 'Could not create a pairing code. Check the number and try again later.' });
   } finally {
-    pairingInFlight.delete(req.owner.id);
+    pairingInFlight.delete(requestOwnerId);
   }
 });
 app.post('/api/disconnect', rateLimit, async (req, res) => {
