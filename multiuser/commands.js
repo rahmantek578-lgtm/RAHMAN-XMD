@@ -576,8 +576,8 @@ async function searchCommonsMedia(query, kind) {
     const found = Array.isArray(data.query && data.query.pages)
       ? data.query.pages
       : Object.values(data.query && data.query.pages || {});
+    // Keep checking shorter query variants: the first variant may return files of the wrong MIME type.
     pages = pages.concat(found);
-    if (pages.length) break;
   }
 
   const plain = item => String(item && item.value || '')
