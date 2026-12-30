@@ -547,7 +547,13 @@ async function searchCommonsMedia(query, kind) {
     words.length > 3 ? words.slice(0, 3).join(' ') : normalized,
     words.length > 1 ? words.slice(0, 2).join(' ') : normalized
   ])];
-  let pages = [];  for (const variant of queryVariants) {
+  let pages = [];
+  let successfulRequests = 0;
+  let lastSearchError = null;
+
+  // Try every query variant. A broad/shorter query may find a valid file even
+  // when the first variant returns unrelated files or the API is temporarily busy.
+  for (const variant of queryVariants) {
     const endpoint = new URL('https://commons.wikimedia.org/w/api.php');
     endpoint.search = new URLSearchParams({
       action: 'query',
@@ -559,35 +565,54 @@ async function searchCommonsMedia(query, kind) {
       gsrlimit: '50',
       prop: 'imageinfo',
       iiprop: 'url|mime|extmetadata|size',
-      ...(kind === 'image' ? { iiurlwidth: '1280' } : {}),
-      maxlag: '5'
+      ...(kind === 'image' ? { iiurlwidth: '1280' } : {})
     }).toString();
 
-    const response = await fetch(endpoint, {
-      headers: {
-        accept: 'application/json',
-        'user-agent': 'RAHMAN-XMD/7.1 (open media search)'
-      },
-      signal: AbortSignal.timeout(20000)
-    });
-    if (!response.ok) throw new Error('COMMONS_SEARCH_FAILED');
-    const data = await response.json();
-    if (data && data.error) throw new Error('COMMONS_SEARCH_FAILED');
-    const found = Array.isArray(data.query && data.query.pages)
-      ? data.query.pages
-      : Object.values(data.query && data.query.pages || {});
-    pages = pages.concat(found);
-    if (pages.length) break;
+    let variantLoaded = false;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const response = await fetch(endpoint, {
+          headers: {
+            accept: 'application/json',
+            'user-agent': 'RAHMAN-XMD/7.1 (open media search)'
+          },
+          signal: AbortSignal.timeout(15000)
+        });
+        if (!response.ok) throw new Error('COMMONS_HTTP_' + response.status);
+        const data = await response.json();
+        if (data && data.error) throw new Error('COMMONS_API_' + String(data.error.code || 'ERROR'));
+        const found = Array.isArray(data.query && data.query.pages)
+          ? data.query.pages
+          : Object.values(data.query && data.query.pages || {});
+        successfulRequests += 1;
+        pages = pages.concat(found);
+        variantLoaded = true;
+        break;
+      } catch (error) {
+        lastSearchError = error;
+        if (attempt < 2) {
+          await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+        }
+      }
+    }
+    // A failed variant must not prevent trying the remaining query variants.
+    if (!variantLoaded) continue;
+  }
+
+  if (!successfulRequests && lastSearchError) {
+    console.error('Commons API unavailable for all query variants:', lastSearchError.message);
+    throw new Error('COMMONS_SEARCH_FAILED');
   }
 
   const plain = item => String(item && item.value || '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&#0*39;/g, "'")
-    .replace(/\s+/g, ' ')
+    .replace(/\\s+/g, ' ')
     .trim();
 
-  const valid = pages
+  const uniquePages = [...new Map(pages.map(page => [page.title, page])).values()];
+  const valid = uniquePages
     .map(page => ({ page, info: page.imageinfo && page.imageinfo[0] }))
     .filter(({ info }) => {
       if (!info || !info.url) return false;
