@@ -18,6 +18,7 @@ const socketStartLocks = new Map();
 const activationNotified = new Set();
 const requestWindows = new Map();
 const pairingInFlight = new Set();
+const pairingPhonesInFlight = new Set();
 let shuttingDown = false;
 let instanceLeader = false;
 let leadershipCheckRunning = false;
@@ -425,11 +426,22 @@ app.post('/api/pair', rateLimit, async (req, res) => {
     return res.status(409).json({ message: 'A pairing request is already running for this browser. Wait for it to finish.' });
   }
   const requestOwnerId = req.owner.id;
+  if (pairingPhonesInFlight.has(phone)) {
+    return res.status(409).json({ message: 'This WhatsApp number already has a pairing request in progress. Wait for it to finish.' });
+  }
   pairingInFlight.add(requestOwnerId);
+  pairingPhonesInFlight.add(phone);
   try {
+    const activePhoneOwner = await store.findActivePhoneOwner(phone, requestOwnerId);
+    if (activePhoneOwner) {
+      return res.status(409).json({ message: 'This WhatsApp number is already active in another RAHMAN-XMD session. Disconnect that session before linking this number again.' });
+    }
     let existing = await store.getUser(req.owner.id);
     let liveEntry = sockets.get(req.owner.id);
     const liveSocket = Boolean(liveEntry && liveEntry.socket);
+    if (liveSocket && existing && existing.phone === phone) {
+      return res.status(409).json({ message: 'This WhatsApp number is already connected in this browser.' });
+    }
     // A browser can link more than one WhatsApp number. Give each additional
     // account a fresh persistent owner ID and cookie; never stop or overwrite
     // the previously connected socket or its encrypted credentials.
@@ -463,6 +475,7 @@ app.post('/api/pair', rateLimit, async (req, res) => {
     res.status(502).json({ message: 'Could not create a pairing code. Check the number and try again later.' });
   } finally {
     pairingInFlight.delete(requestOwnerId);
+    pairingPhonesInFlight.delete(phone);
   }
 });
 app.post('/api/disconnect', rateLimit, async (req, res) => {
