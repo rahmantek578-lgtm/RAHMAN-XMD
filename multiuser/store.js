@@ -118,6 +118,13 @@ async function getUser(userId) {
   const r = await pool.query('SELECT id, phone, status FROM rahman_multi_users WHERE id = $1', [userId]);
   return r.rows[0] || null;
 }
+async function findActivePhoneOwner(phone, excludeUserId) {
+  const r = await pool.query(
+    "SELECT id, status FROM rahman_multi_users WHERE phone = $1 AND status IN ('connecting', 'connected') AND id <> $2 LIMIT 1",
+    [phone, excludeUserId]
+  );
+  return r.rows[0] || null;
+}
 async function listRestorableUsers() {
   // Only restore accounts that completed WhatsApp device pairing.
   // Pending/abandoned pairing attempts can contain a creds row while
@@ -289,4 +296,4 @@ function makeAuthState(userId, initAuthCreds) {
     return { state, async saveCreds() { await writeRecord(userId, 'creds', state.creds); } };
   })();
 }
-module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
+module.exports = { pool, tryAcquireInstanceLock, hasInstanceLock, releaseInstanceLock, initStore, findOrCreateUser, updateUser, getUser, findActivePhoneOwner, listRestorableUsers, clearAuth, makeAuthState, getGroupSettings, setGroupSettings, listAdEnabledGroups, getBotMode, setBotMode, getAutoAdsEnabled, setAutoAdsEnabled, setChannelMenu, getChannelMenu, getAdminOverview };
