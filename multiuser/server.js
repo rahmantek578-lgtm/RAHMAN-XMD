@@ -427,17 +427,17 @@ app.post('/api/pair', rateLimit, async (req, res) => {
   pairingInFlight.add(req.owner.id);
   try {
     const existing = await store.getUser(req.owner.id);
-    const liveSocket = sockets.has(req.owner.id);
-    // A database status can survive a process restart even when its WhatsApp
-    // socket was not restored. Only a live in-memory socket should block a
-    // second pairing request for this browser/account.
-    // A pairing request belongs to this browser's private owner session.
-    // If WhatsApp was unlinked externally, its local socket may still appear
-    // live. Stop only this browser's socket and allow the owner to re-pair.
+    const liveEntry = sockets.get(req.owner.id);
+    const liveSocket = Boolean(liveEntry && liveEntry.socket);
+    // A browser/account may own exactly one WhatsApp socket. Never replace a
+    // live socket as a side effect of requesting another pairing code: doing
+    // so can log out the already-active account in that browser. Other users
+    // have different IDs and their sockets are never touched by this route.
     if (liveSocket) {
-      console.warn('Replacing this browser session at the owner request.');
-      await stopSocket(req.owner.id, false);
-      await store.updateUser(req.owner.id, { status: 'disconnected' });
+      const connected = Boolean(liveEntry.socket.user);
+      return res.status(409).json({ message: connected
+        ? 'This browser already has an active WhatsApp account. Disconnect it explicitly before linking another number.'
+        : 'A WhatsApp connection is already starting for this browser. Wait for it to finish.' });
     }
     if (existing && existing.status === 'connected' && !liveSocket) {
       console.warn('Recovering stale connected status for a browser with no live socket.');
