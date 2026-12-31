@@ -449,89 +449,95 @@ function buildChannelMenuText() {
 ╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯
 
 ╭━━━〔 🤖 𝐀𝐈 𝐒𝐘𝐒𝐓𝐄𝐌 〕━━━╮
-┃ .ai       ⟡ .هوش
-┃ .gpt      ⟡ .جی‌پی‌تی
-┃ .gpt4     ⟡ .جی‌پی‌تی‌چهار
-┃ .gemini   ⟡ .جمینای
-┃ .translate ⟡ .ترجمه
-┃ .summarize ⟡ .خلاصه
-┃ .joke     ⟡ .جوک
-┃ .fact     ⟡ .دانستنی
-┃ .font     ⟡ .فونت
-┃ .qr       ⟡ .کیوآرکد
-┃ .weather  ⟡ .آب‌وهوا
+┃ .ai | .هوش
+┃ .gpt | .جی‌پی‌تی
+┃ .gpt4 | .جی‌پی‌تی‌چهار
+┃ .gemini | .جمینای
+┃ .translate | .ترجمه
+┃ .summarize | .خلاصه
+┃ .joke | .جوک
+┃ .fact | .دانستنی
+┃ .font | .فونت
+┃ .qr | .کیوآرکد
+┃ .weather | .آب‌وهوا
 ╰━━━━━━━━━━━━━━━━━━━━━━━━╯
 
 ╭━━━〔 🎬 𝐌𝐄𝐃𝐈𝐀 〕━━━╮
-┃ .play      ⟡ .پخش
-┃ .video     ⟡ .ویدیو
-┃ .yt        ⟡ .یوتیوب
-┃ .tiktok    ⟡ .تیک‌تاک
-┃ .instagram ⟡ .اینستاگرام
-┃ .sticker   ⟡ .استیکر
-┃ .fullpp    ⟡ .عکس‌پروفایل
-┃ .grouppp   ⟡ .عکس‌گروه
-┃ .delete    ⟡ .حذف
+┃ .play | .پخش
+┃ .video | .ویدیو
+┃ .yt | .یوتیوب
+┃ .tiktok | .تیک‌تاک
+┃ .instagram | .اینستاگرام
+┃ .sticker | .استیکر
+┃ .fullpp | .عکس‌پروفایل
+┃ .grouppp | .عکس‌گروه
+┃ .delete | .حذف
 ╰━━━━━━━━━━━━━━━━━━━━━━━━╯
 
 ╭━━━〔 👥 𝐆𝐑𝐎𝐔𝐏 𝐌𝐀𝐍𝐀𝐆𝐄𝐌𝐄𝐍𝐓 〕━━━╮
-┃ .kick      ⟡ .اخراج
-┃ .add       ⟡ .افزودن
-┃ .promote   ⟡ .ارتقا
-┃ .demote    ⟡ .عزل
-┃ .tagall    ⟡ .منشن‌همه
-┃ .hidetag   ⟡ .تگ‌مخفی
-┃ .groupinfo ⟡ .اطلاعات‌گروه
-┃ .admins    ⟡ .مدیران
-┃ .groupname ⟡ .نام‌گروه
-┃ .groupdesc ⟡ .توضیحات‌گروه
-┃ .linkgroup ⟡ .لینک‌گروه
-┃ .revoke    ⟡ .لغولینک
-┃ .mute      ⟡ .سکوت
-┃ .unmute    ⟡ .رفع‌سکوت
-┃ .leave     ⟡ .ترک
+┃ .kick | .اخراج
+┃ .add | .افزودن
+┃ .promote | .ارتقا
+┃ .demote | .عزل
+┃ .tagall | .منشن‌همه
+┃ .hidetag | .تگ‌مخفی
+┃ .groupinfo | .اطلاعات‌گروه
+┃ .admins | .مدیران
+┃ .groupname | .نام‌گروه
+┃ .groupdesc | .توضیحات‌گروه
+┃ .linkgroup | .لینک‌گروه
+┃ .revoke | .لغولینک
+┃ .mute | .سکوت
+┃ .unmute | .رفع‌سکوت
+┃ .leave | .ترک
 ╰━━━━━━━━━━━━━━━━━━━━━━━━╯
 
 ╭━━━〔 🛡️ 𝐒𝐄𝐂𝐔𝐑𝐈𝐓𝐘 〕━━━╮
-┃ .antilink      ⟡ .ضدلینک
-┃ .antibot       ⟡ .ضدربات
-┃ .antispam      ⟡ .ضداسپم
-┃ .antisticker   ⟡ .ضداستیکر
-┃ .antibadsticker ⟡ .ضداستیکرخراب
-┃ .antibadvideo  ⟡ .ضدویدیوی‌خراب
-┃ .antiinsult    ⟡ .ضدتوهین
-┃ .badword add <word>    ⟡ .کلمه‌ممنوع افزودن <word>
-┃ .badword remove <word> ⟡ .کلمه‌ممنوع حذف <word>
-┃ .badword list          ⟡ .کلمه‌ممنوع لیست
-┃ .badword clear         ⟡ .کلمه‌ممنوع پاکسازی
-┃ .linkallow     ⟡ .اجازه‌لینک
-┃ .warn          ⟡ .هشدار
-┃ .warnings      ⟡ .هشدارها
-┃ .resetwarn     ⟡ .پاک‌کردن‌هشدار
-┃ .welcome on/off        ⟡ .خوشامد روشن/خاموش
-┃ .setwelcome <text>     ⟡ .تنظیم‌خوشامد <text>
-┃ .goodbye on/off        ⟡ .خداحافظی روشن/خاموش
-┃ .setgoodbye <text>     ⟡ .تنظیم‌خداحافظی <text>
-┃ .settings      ⟡ .تنظیمات
+┃ .antilink | .ضدلینک
+┃ .antibot | .ضدربات
+┃ .antispam | .ضداسپم
+┃ .antisticker | .ضداستیکر
+┃ .antibadsticker | .ضداستیکرخراب
+┃ .antibadvideo | .ضدویدیوی‌خراب
+┃ .antiinsult | .ضدتوهین
+┃ .badword add | .کلمه‌ممنوع افزودن
+┃   <word> | <واژه>
+┃ .badword remove | .کلمه‌ممنوع حذف
+┃   <word> | <واژه>
+┃ .badword list | .کلمه‌ممنوع لیست
+┃ .badword clear | .کلمه‌ممنوع پاکسازی
+┃ .linkallow | .اجازه‌لینک
+┃ .warn | .هشدار
+┃ .warnings | .هشدارها
+┃ .resetwarn | .پاک‌کردن‌هشدار
+┃ .welcome on | .خوشامد روشن
+┃ .welcome off | .خوشامد خاموش
+┃ .setwelcome | .تنظیم‌خوشامد
+┃   <text> | <متن>
+┃ .goodbye on | .خداحافظی روشن
+┃ .goodbye off | .خداحافظی خاموش
+┃ .setgoodbye | .تنظیم‌خداحافظی
+┃   <text> | <متن>
+┃ .settings | .تنظیمات
 ╰━━━━━━━━━━━━━━━━━━━━━━━━╯
 
 ╭━━━〔 ⚙️ 𝐒𝐄𝐓𝐓𝐈𝐍𝐆𝐒 〕━━━╮
-┃ .lang          ⟡ .زبان
-┃ .mode          ⟡ .حالت
-┃ .botname       ⟡ .نام‌ربات
-┃ .setbotpic     ⟡ .تغییر‌پروفایل‌ربات
-┃ .setgrouppic   ⟡ .تغییر‌پروفایل‌گروه
-┃ .setonline     ⟡ .آنلاین
-┃ .ping          ⟡ .پینگ
-┃ .alive         ⟡ .زنده
-┃ .uptime        ⟡ .فعالیت
-┃ .jid           ⟡ .شناسه
-┃ .repo          ⟡ .مخزن
-┃ .updatebio     ⟡ .تغییر‌بیو
-┃ .getprivacy    ⟡ .حریم‌خصوصی
-┃ .groupsprivacy ⟡ .حریم‌گروه
-┃ .channelmenu   ⟡ .منوی‌کانال
-┃ .channelpost   ⟡ .اطلاعیه‌کانال
+┃ .lang | .زبان
+┃ .mode | .حالت
+┃ .botname | .نام‌ربات
+┃ .setbotpic | .تغییر‌پروفایل‌ربات
+┃ .setgrouppic | .تغییر‌پروفایل‌گروه
+┃ .setonline | .آنلاین
+┃ .ping | .پینگ
+┃ .alive | .زنده
+┃ .uptime | .فعالیت
+┃ .jid | .شناسه
+┃ .repo | .مخزن
+┃ .updatebio | .تغییر‌بیو
+┃ .getprivacy | .حریم‌خصوصی
+┃ .groupsprivacy | .حریم‌گروه
+┃ .channelmenu | .منوی‌کانال
+┃ .channelpost | .اطلاعیه‌کانال
 ╰━━━━━━━━━━━━━━━━━━━━━━━━╯
 
 ╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮
@@ -1373,89 +1379,95 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 🤖 𝐀𝐈 𝐒𝐘𝐒𝐓𝐄𝐌 〕━━━╮',
-      '┃ .ai       ⟡ .هوش',
-      '┃ .gpt      ⟡ .جی‌پی‌تی',
-      '┃ .gpt4     ⟡ .جی‌پی‌تی‌چهار',
-      '┃ .gemini   ⟡ .جمینای',
-      '┃ .translate ⟡ .ترجمه',
-      '┃ .summarize ⟡ .خلاصه',
-      '┃ .joke     ⟡ .جوک',
-      '┃ .fact     ⟡ .دانستنی',
-      '┃ .font     ⟡ .فونت',
-      '┃ .qr       ⟡ .کیوآرکد',
-      '┃ .weather  ⟡ .آب‌وهوا',
+      '┃ .ai | .هوش',
+      '┃ .gpt | .جی‌پی‌تی',
+      '┃ .gpt4 | .جی‌پی‌تی‌چهار',
+      '┃ .gemini | .جمینای',
+      '┃ .translate | .ترجمه',
+      '┃ .summarize | .خلاصه',
+      '┃ .joke | .جوک',
+      '┃ .fact | .دانستنی',
+      '┃ .font | .فونت',
+      '┃ .qr | .کیوآرکد',
+      '┃ .weather | .آب‌وهوا',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 🎬 𝐌𝐄𝐃𝐈𝐀 〕━━━╮',
-      '┃ .play      ⟡ .پخش',
-      '┃ .video     ⟡ .ویدیو',
-      '┃ .yt        ⟡ .یوتیوب',
-      '┃ .tiktok    ⟡ .تیک‌تاک',
-      '┃ .instagram ⟡ .اینستاگرام',
-      '┃ .sticker   ⟡ .استیکر',
-      '┃ .fullpp    ⟡ .عکس‌پروفایل',
-      '┃ .grouppp   ⟡ .عکس‌گروه',
-      '┃ .delete    ⟡ .حذف',
+      '┃ .play | .پخش',
+      '┃ .video | .ویدیو',
+      '┃ .yt | .یوتیوب',
+      '┃ .tiktok | .تیک‌تاک',
+      '┃ .instagram | .اینستاگرام',
+      '┃ .sticker | .استیکر',
+      '┃ .fullpp | .عکس‌پروفایل',
+      '┃ .grouppp | .عکس‌گروه',
+      '┃ .delete | .حذف',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 👥 𝐆𝐑𝐎𝐔𝐏 𝐌𝐀𝐍𝐀𝐆𝐄𝐌𝐄𝐍𝐓 〕━━━╮',
-      '┃ .kick      ⟡ .اخراج',
-      '┃ .add       ⟡ .افزودن',
-      '┃ .promote   ⟡ .ارتقا',
-      '┃ .demote    ⟡ .عزل',
-      '┃ .tagall    ⟡ .منشن‌همه',
-      '┃ .hidetag   ⟡ .تگ‌مخفی',
-      '┃ .groupinfo ⟡ .اطلاعات‌گروه',
-      '┃ .admins    ⟡ .مدیران',
-      '┃ .groupname ⟡ .نام‌گروه',
-      '┃ .groupdesc ⟡ .توضیحات‌گروه',
-      '┃ .linkgroup ⟡ .لینک‌گروه',
-      '┃ .revoke    ⟡ .لغولینک',
-      '┃ .mute      ⟡ .سکوت',
-      '┃ .unmute    ⟡ .رفع‌سکوت',
-      '┃ .leave     ⟡ .ترک',
+      '┃ .kick | .اخراج',
+      '┃ .add | .افزودن',
+      '┃ .promote | .ارتقا',
+      '┃ .demote | .عزل',
+      '┃ .tagall | .منشن‌همه',
+      '┃ .hidetag | .تگ‌مخفی',
+      '┃ .groupinfo | .اطلاعات‌گروه',
+      '┃ .admins | .مدیران',
+      '┃ .groupname | .نام‌گروه',
+      '┃ .groupdesc | .توضیحات‌گروه',
+      '┃ .linkgroup | .لینک‌گروه',
+      '┃ .revoke | .لغولینک',
+      '┃ .mute | .سکوت',
+      '┃ .unmute | .رفع‌سکوت',
+      '┃ .leave | .ترک',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 🛡️ 𝐒𝐄𝐂𝐔𝐑𝐈𝐓𝐘 〕━━━╮',
-      '┃ .antilink      ⟡ .ضدلینک',
-      '┃ .antibot       ⟡ .ضدربات',
-      '┃ .antispam      ⟡ .ضداسپم',
-      '┃ .antisticker   ⟡ .ضداستیکر',
-      '┃ .antibadsticker ⟡ .ضداستیکرخراب',
-      '┃ .antibadvideo  ⟡ .ضدویدیوی‌خراب',
-      '┃ .antiinsult    ⟡ .ضدتوهین',
-      '┃ .badword add <word>    ⟡ .کلمه‌ممنوع افزودن <word>',
-      '┃ .badword remove <word> ⟡ .کلمه‌ممنوع حذف <word>',
-      '┃ .badword list          ⟡ .کلمه‌ممنوع لیست',
-      '┃ .badword clear         ⟡ .کلمه‌ممنوع پاکسازی',
-      '┃ .linkallow     ⟡ .اجازه‌لینک',
-      '┃ .warn          ⟡ .هشدار',
-      '┃ .warnings      ⟡ .هشدارها',
-      '┃ .resetwarn     ⟡ .پاک‌کردن‌هشدار',
-      '┃ .welcome on/off        ⟡ .خوشامد روشن/خاموش',
-      '┃ .setwelcome <text>     ⟡ .تنظیم‌خوشامد <text>',
-      '┃ .goodbye on/off        ⟡ .خداحافظی روشن/خاموش',
-      '┃ .setgoodbye <text>     ⟡ .تنظیم‌خداحافظی <text>',
-      '┃ .settings      ⟡ .تنظیمات',
+      '┃ .antilink | .ضدلینک',
+      '┃ .antibot | .ضدربات',
+      '┃ .antispam | .ضداسپم',
+      '┃ .antisticker | .ضداستیکر',
+      '┃ .antibadsticker | .ضداستیکرخراب',
+      '┃ .antibadvideo | .ضدویدیوی‌خراب',
+      '┃ .antiinsult | .ضدتوهین',
+      '┃ .badword add | .کلمه‌ممنوع افزودن
+┃   <word> | <واژه>',
+      '┃ .badword remove | .کلمه‌ممنوع حذف
+┃   <word> | <واژه>',
+      '┃ .badword list | .کلمه‌ممنوع لیست',
+      '┃ .badword clear | .کلمه‌ممنوع پاکسازی',
+      '┃ .linkallow | .اجازه‌لینک',
+      '┃ .warn | .هشدار',
+      '┃ .warnings | .هشدارها',
+      '┃ .resetwarn | .پاک‌کردن‌هشدار',
+      '┃ .welcome on | .خوشامد روشن
+┃ .welcome off | .خوشامد خاموش',
+      '┃ .setwelcome | .تنظیم‌خوشامد
+┃   <text> | <متن>',
+      '┃ .goodbye on | .خداحافظی روشن
+┃ .goodbye off | .خداحافظی خاموش',
+      '┃ .setgoodbye | .تنظیم‌خداحافظی
+┃   <text> | <متن>',
+      '┃ .settings | .تنظیمات',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━〔 ⚙️ 𝐒𝐄𝐓𝐓𝐈𝐍𝐆𝐒 〕━━━╮',
-      '┃ .lang          ⟡ .زبان',
-      '┃ .mode          ⟡ .حالت',
-      '┃ .botname       ⟡ .نام‌ربات',
-      '┃ .setbotpic     ⟡ .تغییر‌پروفایل‌ربات',
-      '┃ .setgrouppic   ⟡ .تغییر‌پروفایل‌گروه',
-      '┃ .setonline     ⟡ .آنلاین',
-      '┃ .ping          ⟡ .پینگ',
-      '┃ .alive         ⟡ .زنده',
-      '┃ .uptime        ⟡ .فعالیت',
-      '┃ .jid           ⟡ .شناسه',
-      '┃ .repo          ⟡ .مخزن',
-      '┃ .updatebio     ⟡ .تغییر‌بیو',
-      '┃ .getprivacy    ⟡ .حریم‌خصوصی',
-      '┃ .groupsprivacy ⟡ .حریم‌گروه',
-      '┃ .channelmenu   ⟡ .منوی‌کانال',
-      '┃ .channelpost   ⟡ .اطلاعیه‌کانال',
+      '┃ .lang | .زبان',
+      '┃ .mode | .حالت',
+      '┃ .botname | .نام‌ربات',
+      '┃ .setbotpic | .تغییر‌پروفایل‌ربات',
+      '┃ .setgrouppic | .تغییر‌پروفایل‌گروه',
+      '┃ .setonline | .آنلاین',
+      '┃ .ping | .پینگ',
+      '┃ .alive | .زنده',
+      '┃ .uptime | .فعالیت',
+      '┃ .jid | .شناسه',
+      '┃ .repo | .مخزن',
+      '┃ .updatebio | .تغییر‌بیو',
+      '┃ .getprivacy | .حریم‌خصوصی',
+      '┃ .groupsprivacy | .حریم‌گروه',
+      '┃ .channelmenu | .منوی‌کانال',
+      '┃ .channelpost | .اطلاعیه‌کانال',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
