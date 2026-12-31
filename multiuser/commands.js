@@ -631,10 +631,22 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
     'lang', 'warn', 'warnings', 'resetwarn', 'badword', 'antilink', 'sticker', 'creator', 'status', 'time', 'linkallow', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye', 'setgoodbye', 'rps'
   ]);
   if (['autoad', 'rahmanad'].includes(command)) return true;
-  if (!registeredCommands.has(command)) {
-    await sendText(socket, jid, '❓ این دستور شناخته نشد. برای دیدن فرمان‌های فعال .menu را بفرستید.', '❓ Unknown command. Send .menu to see available commands.', 'bilingual');
-    return true;
-  }
+  // Only commands explicitly displayed in the public menu may run.
+  // Unknown, hidden, and unsupported commands are silently ignored.
+  const menuCommands = new Set([
+    'menu', 'help',
+    'ai', 'gpt', 'gemini', 'translate', 'summarize', 'joke', 'fact', 'font', 'qr', 'weather',
+    'play', 'video', 'yt', 'tiktok', 'instagram', 'image', 'sticker', 'fullpp', 'grouppp', 'delete',
+    'kick', 'add', 'promote', 'demote', 'tagall', 'hidetag', 'groupinfo', 'admins',
+    'groupname', 'groupdesc', 'linkgroup', 'revoke', 'mute', 'unmute', 'leave',
+    'antilink', 'antibot', 'antispam', 'antisticker', 'antibadsticker', 'antibadvideo',
+    'antiinsult', 'badword', 'linkallow', 'warn', 'warnings', 'resetwarn',
+    'welcome', 'goodbye', 'settings',
+    'lang', 'mode', 'botname', 'setbotpic', 'setgrouppic', 'setonline', 'ping',
+    'alive', 'uptime', 'jid', 'repo', 'updatebio', 'getprivacy', 'groupsprivacy',
+    'channelmenu', 'channelpost'
+  ]);
+  if (!menuCommands.has(command) || !registeredCommands.has(command)) return true;
   if (!validCommandInvocation(command, args, message)) {
     const usage = {
       promote: ['روی پیام عضو ریپلای کنید و .promote را بفرستید؛ یا عضو را منشن کنید.', 'Reply to a member and send .promote, or mention the member.'],
