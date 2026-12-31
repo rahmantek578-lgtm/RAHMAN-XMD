@@ -500,18 +500,18 @@ function buildChannelMenuText() {
 ┃ .antibadsticker ⟡ .ضداستیکرخراب
 ┃ .antibadvideo  ⟡ .ضدویدیوی‌خراب
 ┃ .antiinsult    ⟡ .ضدتوهین
-┃ .badword add <word>    ⟡ افزودن واژه ممنوع
-┃ .badword remove <word> ⟡ حذف واژه ممنوع
-┃ .badword list          ⟡ فهرست واژه‌ها
-┃ .badword clear         ⟡ پاک‌کردن فهرست
+┃ .badword add <word>    ⟡ .کلمه‌ممنوع افزودن <word>
+┃ .badword remove <word> ⟡ .کلمه‌ممنوع حذف <word>
+┃ .badword list          ⟡ .کلمه‌ممنوع لیست
+┃ .badword clear         ⟡ .کلمه‌ممنوع پاکسازی
 ┃ .linkallow     ⟡ .اجازه‌لینک
 ┃ .warn          ⟡ .هشدار
 ┃ .warnings      ⟡ .هشدارها
 ┃ .resetwarn     ⟡ .پاک‌کردن‌هشدار
-┃ .welcome on/off        ⟡ روشن/خاموش خوش‌آمدگویی
-┃ .setwelcome <text>     ⟡ تنظیم متن خوش‌آمدگویی
-┃ .goodbye on/off        ⟡ روشن/خاموش خداحافظی
-┃ .setgoodbye <text>     ⟡ تنظیم متن خداحافظی
+┃ .welcome on/off        ⟡ .خوشامد روشن/خاموش
+┃ .setwelcome <text>     ⟡ .تنظیم‌خوشامد <text>
+┃ .goodbye on/off        ⟡ .خداحافظی روشن/خاموش
+┃ .setgoodbye <text>     ⟡ .تنظیم‌خداحافظی <text>
 ┃ .settings      ⟡ .تنظیمات
 ╰━━━━━━━━━━━━━━━━━━━━━━━━╯
 
@@ -1424,18 +1424,18 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '┃ .antibadsticker ⟡ .ضداستیکرخراب',
       '┃ .antibadvideo  ⟡ .ضدویدیوی‌خراب',
       '┃ .antiinsult    ⟡ .ضدتوهین',
-      '┃ .badword add <word>    ⟡ افزودن واژه ممنوع',
-      '┃ .badword remove <word> ⟡ حذف واژه ممنوع',
-      '┃ .badword list          ⟡ فهرست واژه‌ها',
-      '┃ .badword clear         ⟡ پاک‌کردن فهرست',
+      '┃ .badword add <word>    ⟡ .کلمه‌ممنوع افزودن <word>',
+      '┃ .badword remove <word> ⟡ .کلمه‌ممنوع حذف <word>',
+      '┃ .badword list          ⟡ .کلمه‌ممنوع لیست',
+      '┃ .badword clear         ⟡ .کلمه‌ممنوع پاکسازی',
       '┃ .linkallow     ⟡ .اجازه‌لینک',
       '┃ .warn          ⟡ .هشدار',
       '┃ .warnings      ⟡ .هشدارها',
       '┃ .resetwarn     ⟡ .پاک‌کردن‌هشدار',
-      '┃ .welcome on/off        ⟡ روشن/خاموش خوش‌آمدگویی',
-      '┃ .setwelcome <text>     ⟡ تنظیم متن خوش‌آمدگویی',
-      '┃ .goodbye on/off        ⟡ روشن/خاموش خداحافظی',
-      '┃ .setgoodbye <text>     ⟡ تنظیم متن خداحافظی',
+      '┃ .welcome on/off        ⟡ .خوشامد روشن/خاموش',
+      '┃ .setwelcome <text>     ⟡ .تنظیم‌خوشامد <text>',
+      '┃ .goodbye on/off        ⟡ .خداحافظی روشن/خاموش',
+      '┃ .setgoodbye <text>     ⟡ .تنظیم‌خداحافظی <text>',
       '┃ .settings      ⟡ .تنظیمات',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
