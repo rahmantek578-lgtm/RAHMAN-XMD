@@ -1430,24 +1430,18 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '┃ .antibadsticker | .ضداستیکرخراب',
       '┃ .antibadvideo | .ضدویدیوی‌خراب',
       '┃ .antiinsult | .ضدتوهین',
-      '┃ .badword add | .کلمه‌ممنوع افزودن
-┃   <word> | <واژه>',
-      '┃ .badword remove | .کلمه‌ممنوع حذف
-┃   <word> | <واژه>',
+      '┃ .badword add | .کلمه‌ممنوع افزودن\\n┃   <word> | <واژه>',
+      '┃ .badword remove | .کلمه‌ممنوع حذف\\n┃   <word> | <واژه>',
       '┃ .badword list | .کلمه‌ممنوع لیست',
       '┃ .badword clear | .کلمه‌ممنوع پاکسازی',
       '┃ .linkallow | .اجازه‌لینک',
       '┃ .warn | .هشدار',
       '┃ .warnings | .هشدارها',
       '┃ .resetwarn | .پاک‌کردن‌هشدار',
-      '┃ .welcome on | .خوشامد روشن
-┃ .welcome off | .خوشامد خاموش',
-      '┃ .setwelcome | .تنظیم‌خوشامد
-┃   <text> | <متن>',
-      '┃ .goodbye on | .خداحافظی روشن
-┃ .goodbye off | .خداحافظی خاموش',
-      '┃ .setgoodbye | .تنظیم‌خداحافظی
-┃   <text> | <متن>',
+      '┃ .welcome on | .خوشامد روشن\\n┃ .welcome off | .خوشامد خاموش',
+      '┃ .setwelcome | .تنظیم‌خوشامد\\n┃   <text> | <متن>',
+      '┃ .goodbye on | .خداحافظی روشن\\n┃ .goodbye off | .خداحافظی خاموش',
+      '┃ .setgoodbye | .تنظیم‌خداحافظی\\n┃   <text> | <متن>',
       '┃ .settings | .تنظیمات',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
