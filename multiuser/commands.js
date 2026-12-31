@@ -29,8 +29,7 @@ const GROUP_ADMIN_COMMANDS = new Set([
   'tagall', 'hidetag', 'promote', 'demote', 'kick', 'add', 'groupname', 'groupdesc', 'setgrouppic',
   'linkgroup', 'mute', 'unmute', 'revoke', 'warn', 'warnings', 'resetwarn',
   'antibot', 'badword', 'linkallow', 'antilink', 'antispam', 'antisticker',
-  'antibadsticker', 'antibadvideo', 'antiinsult', 'welcome', 'goodbye',
-  'setwelcome', 'setgoodbye', 'lang', 'settings', 'delete'
+  'antibadsticker', 'antibadvideo', 'antiinsult', 'delete'
 ]);
 
 // Persian command aliases are disabled; English commands only.
