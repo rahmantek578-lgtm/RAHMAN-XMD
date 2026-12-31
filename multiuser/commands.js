@@ -500,13 +500,18 @@ function buildChannelMenuText() {
 ┃ .antibadsticker ⟡ .ضداستیکرخراب
 ┃ .antibadvideo  ⟡ .ضدویدیوی‌خراب
 ┃ .antiinsult    ⟡ .ضدتوهین
-┃ .badword       ⟡ .کلمه‌ممنوع
+┃ .badword add <word>    ⟡ افزودن واژه ممنوع
+┃ .badword remove <word> ⟡ حذف واژه ممنوع
+┃ .badword list          ⟡ فهرست واژه‌ها
+┃ .badword clear         ⟡ پاک‌کردن فهرست
 ┃ .linkallow     ⟡ .اجازه‌لینک
 ┃ .warn          ⟡ .هشدار
 ┃ .warnings      ⟡ .هشدارها
 ┃ .resetwarn     ⟡ .پاک‌کردن‌هشدار
-┃ .welcome       ⟡ .خوشامد
-┃ .goodbye       ⟡ .خداحافظی
+┃ .welcome on/off        ⟡ روشن/خاموش خوش‌آمدگویی
+┃ .setwelcome <text>     ⟡ تنظیم متن خوش‌آمدگویی
+┃ .goodbye on/off        ⟡ روشن/خاموش خداحافظی
+┃ .setgoodbye <text>     ⟡ تنظیم متن خداحافظی
 ┃ .settings      ⟡ .تنظیمات
 ╰━━━━━━━━━━━━━━━━━━━━━━━━╯
 
@@ -1419,13 +1424,18 @@ async function handleCommand(socket, message, settings, saveSettings, store, own
       '┃ .antibadsticker ⟡ .ضداستیکرخراب',
       '┃ .antibadvideo  ⟡ .ضدویدیوی‌خراب',
       '┃ .antiinsult    ⟡ .ضدتوهین',
-      '┃ .badword       ⟡ .کلمه‌ممنوع',
+      '┃ .badword add <word>    ⟡ افزودن واژه ممنوع',
+      '┃ .badword remove <word> ⟡ حذف واژه ممنوع',
+      '┃ .badword list          ⟡ فهرست واژه‌ها',
+      '┃ .badword clear         ⟡ پاک‌کردن فهرست',
       '┃ .linkallow     ⟡ .اجازه‌لینک',
       '┃ .warn          ⟡ .هشدار',
       '┃ .warnings      ⟡ .هشدارها',
       '┃ .resetwarn     ⟡ .پاک‌کردن‌هشدار',
-      '┃ .welcome       ⟡ .خوشامد',
-      '┃ .goodbye       ⟡ .خداحافظی',
+      '┃ .welcome on/off        ⟡ روشن/خاموش خوش‌آمدگویی',
+      '┃ .setwelcome <text>     ⟡ تنظیم متن خوش‌آمدگویی',
+      '┃ .goodbye on/off        ⟡ روشن/خاموش خداحافظی',
+      '┃ .setgoodbye <text>     ⟡ تنظیم متن خداحافظی',
       '┃ .settings      ⟡ .تنظیمات',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
